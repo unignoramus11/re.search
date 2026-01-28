@@ -206,7 +206,8 @@ async def search_arxiv(
         papers = fetch_arxiv_papers(query, max_results)
 
         for paper in papers:
-            summary = generate_paper_summary(paper["title"], paper["abstract"], "short")
+            summary = generate_paper_summary(
+                paper["title"], paper["abstract"], "short")
             paper["summary"] = summary
             paper["published_date"] = (
                 paper["published_date"].isoformat()
@@ -401,7 +402,8 @@ async def get_trending_papers(category: str = "cs.AI", max_results: int = 10):
         papers = fetch_arxiv_papers(query, max_results)
 
         for paper in papers:
-            summary = generate_paper_summary(paper["title"], paper["abstract"], "short")
+            summary = generate_paper_summary(
+                paper["title"], paper["abstract"], "short")
             paper["summary"] = summary
             paper["published_date"] = (
                 paper["published_date"].isoformat()
@@ -417,7 +419,7 @@ async def get_trending_papers(category: str = "cs.AI", max_results: int = 10):
         )
 
 
-@router.get("/papers/from-db", response_model=List[PaperResponse])
+@router.get("/papers/from-db")
 async def get_papers_from_database(
     category: Optional[str] = None,
     limit: int = 12,
@@ -430,9 +432,12 @@ async def get_papers_from_database(
         category: Optional category code to filter papers (e.g., 'cs.AI')
         limit: Maximum number of papers to return (default: 12)
     """
+    from sqlalchemy.orm import selectinload
+
     try:
-        # Build query
-        query = select(Paper).order_by(Paper.created_at.desc())
+        # Build query with posts relationship loaded
+        query = select(Paper).options(selectinload(Paper.posts)
+                                      ).order_by(Paper.created_at.desc())
 
         # Filter by category if provided
         if category:
@@ -463,6 +468,7 @@ async def get_papers_from_database(
                     if paper.abstract and len(paper.abstract) > 200
                     else paper.abstract
                 ),
+                "post_id": paper.posts[0].id if paper.posts else None,
             }
             result.append(paper_data)
 
@@ -486,13 +492,16 @@ async def get_paper_details(arxiv_id: str):
         papers = fetch_arxiv_papers(f"id:{arxiv_id}", max_results=1)
 
         if not papers:
-            raise HTTPException(status_code=404, detail=f"Paper {arxiv_id} not found")
+            raise HTTPException(
+                status_code=404, detail=f"Paper {arxiv_id} not found")
 
         paper = papers[0]
-        summary = generate_paper_summary(paper["title"], paper["abstract"], "detailed")
+        summary = generate_paper_summary(
+            paper["title"], paper["abstract"], "detailed")
         paper["summary"] = summary
         paper["published_date"] = (
-            paper["published_date"].isoformat() if paper.get("published_date") else None
+            paper["published_date"].isoformat() if paper.get(
+                "published_date") else None
         )
 
         return paper
@@ -500,7 +509,8 @@ async def get_paper_details(arxiv_id: str):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching paper: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Error fetching paper: {str(e)}")
 
 
 @router.post("/scan-categories", response_model=ScanCategoriesResponse)
@@ -580,7 +590,8 @@ async def add_paper_endpoint(
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error adding paper: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Error adding paper: {str(e)}")
 
 
 @router.post("/add-arxiv-link", response_model=AddArxivLinkResponse)
@@ -612,7 +623,8 @@ async def add_arxiv_link_endpoint(
         arxiv_id = parse_arxiv_link(request.arxiv_link)
 
         if not arxiv_id:
-            raise HTTPException(status_code=400, detail="Invalid arXiv link format")
+            raise HTTPException(
+                status_code=400, detail="Invalid arXiv link format")
 
         paper_existed = False
         post_existed = False
@@ -640,7 +652,8 @@ async def add_arxiv_link_endpoint(
             # Get lab
             from ..models import Lab
 
-            lab = session.exec(select(Lab).where(Lab.code == request.lab_code)).first()
+            lab = session.exec(select(Lab).where(
+                Lab.code == request.lab_code)).first()
 
             # Get primary category
             categories = paper_data.get("categories", [])
@@ -798,7 +811,8 @@ async def generate_multi_slide_post(
         papers = fetch_arxiv_papers(f"id:{arxiv_id}", max_results=1)
 
         if not papers:
-            raise HTTPException(status_code=404, detail=f"Paper {arxiv_id} not found")
+            raise HTTPException(
+                status_code=404, detail=f"Paper {arxiv_id} not found")
 
         paper = papers[0]
 
@@ -813,7 +827,8 @@ async def generate_multi_slide_post(
 
         slides = []
         for i, desc in enumerate(slide_descriptions):
-            img_prompt = generate_image_prompt(paper["title"], paper["abstract"], desc)
+            img_prompt = generate_image_prompt(
+                paper["title"], paper["abstract"], desc)
             image_url = generate_paper_image(img_prompt)
 
             slides.append(
@@ -832,7 +847,8 @@ async def generate_multi_slide_post(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error generating post: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Error generating post: {str(e)}")
 
 
 @router.post("/populate-feed")
@@ -877,12 +893,14 @@ async def populate_feed_with_papers(
                 )
                 image_url = generate_paper_image(img_prompt)
                 slides.append(
-                    {"image_url": image_url, "description": desc, "slide_number": i + 1}
+                    {"image_url": image_url, "description": desc,
+                        "slide_number": i + 1}
                 )
 
             # Check if paper exists
             existing_paper = session.exec(
-                select(Paper).where(Paper.arxiv_id == paper_data.get("arxiv_id"))
+                select(Paper).where(Paper.arxiv_id ==
+                                    paper_data.get("arxiv_id"))
             ).first()
 
             if existing_paper:
@@ -929,4 +947,5 @@ async def populate_feed_with_papers(
         }
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error populating feed: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Error populating feed: {str(e)}")

@@ -79,6 +79,7 @@ help:
 	@echo ""
 	@echo -e "$(YELLOW)UTILITIES$(NC)"
 	@echo -e "  $(GREEN)make seed$(NC)               Seed the database with initial data"
+	@echo -e "  $(GREEN)make add-papers$(NC)         Add papers without clearing the database"
 	@echo -e "  $(GREEN)make reset-db$(NC)           Reset database (WARNING: destructive)"
 	@echo ""
 	@echo -e "$(CYAN)=============================================================================$(NC)"
@@ -362,6 +363,9 @@ cron-status:
 # -----------------------------------------------------------------------------
 seed:
 	@./scripts/seed.sh
+
+add-papers:
+	@./scripts/add_papers.sh
 
 reset-db:
 	@echo -e "$(RED)$(WARN) This will delete all data in the database$(NC)"

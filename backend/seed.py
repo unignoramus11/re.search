@@ -47,7 +47,8 @@ def load_json_file(filename: str) -> list:
         f"seed_databank/{filename}",
         f"../seed_databank/{filename}",
         f"/app/seed_databank/{filename}",
-        os.path.join(os.path.dirname(__file__), "..", "seed_databank", filename),
+        os.path.join(os.path.dirname(__file__), "..",
+                     "seed_databank", filename),
     ]
 
     for path in paths_to_try:
@@ -130,7 +131,8 @@ def seed_labs(session: Session) -> dict:
     labs_map = {}
     for lab_data in labs_data:
         # Check if already exists
-        existing = session.exec(select(Lab).where(Lab.code == lab_data["code"])).first()
+        existing = session.exec(select(Lab).where(
+            Lab.code == lab_data["code"])).first()
 
         if existing:
             labs_map[lab_data["code"]] = existing
@@ -184,7 +186,8 @@ def seed_default_users(session: Session, categories_map: dict) -> list:
         username = email.split("@")[0].replace(".", "_")
 
         # Check if already exists
-        existing = session.exec(select(User).where(User.email == email)).first()
+        existing = session.exec(
+            select(User).where(User.email == email)).first()
 
         if existing:
             users.append(existing)
@@ -363,7 +366,8 @@ def seed_posts(session: Session, papers: list, users: list) -> list:
 
     posts = []
     for paper in papers:
-        post = session.exec(select(Post).where(Post.paper_id == paper.id)).first()
+        post = session.exec(select(Post).where(
+            Post.paper_id == paper.id)).first()
         if post:
             posts.append(post)
 
@@ -377,7 +381,8 @@ def seed_reels(session: Session, papers: list, users: list) -> list:
 
     reels = []
     for paper in papers:
-        reel = session.exec(select(Reel).where(Reel.paper_id == paper.id)).first()
+        reel = session.exec(select(Reel).where(
+            Reel.paper_id == paper.id)).first()
         if reel:
             reels.append(reel)
 
@@ -470,7 +475,7 @@ def seed_comments(session: Session, posts: list, users: list) -> list:
 def seed_data():
     """
     Main seeding function - resets database and seeds all initial data
-    NOTE: Papers are NOT seeded here. Use add_papers.sh to add papers separately.
+    NOTE: Papers are NOT seeded here. Use ./scripts/add_papers.sh to add papers separately.
     """
     # 1. Reset Database
     print("=" * 60)
@@ -495,7 +500,7 @@ def seed_data():
         communities = seed_sample_communities(session, users)
 
         # Papers, Posts, and Reels are NOT seeded here
-        # Use add_papers.sh to add papers separately without clearing the database
+        # Use ./scripts/add_papers.sh to add papers separately without clearing the database
         papers = []
         posts = []
         reels = []
@@ -514,7 +519,8 @@ def seed_data():
         print(f"  Labs: {len(labs_map)}")
         print(f"  Users: {len(users)}")
         print(f"  Communities: {len(communities)}")
-        print(f"  Papers: {len(papers)} (use add_papers.sh to add papers)")
+        print(
+            f"  Papers: {len(papers)} (use ./scripts/add_papers.sh to add papers)")
         print(f"  Posts: {len(posts)}")
         print(f"  Reels: {len(reels)}")
         print(f"  Podcasts: 0 (Admin-only)")
@@ -527,10 +533,11 @@ def seed_data():
             for user_data in load_json_file("default_user.json"):
                 email = user_data["email"]
                 username = email.split("@")[0].replace(".", "_")
-                print(f"   Username: {username}, Password: {user_data['password']}")
+                print(
+                    f"   Username: {username}, Password: {user_data['password']}")
 
         print("\n" + "=" * 60)
-        print("📄 To add papers, run: ./add_papers.sh")
+        print("📄 To add papers, run: ./scripts/add_papers.sh")
         print("=" * 60)
 
 

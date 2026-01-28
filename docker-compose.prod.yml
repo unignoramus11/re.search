@@ -18,6 +18,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       target: runner
+    image: project-hadron-frontend:prod
     restart: always
     ports:
       - "80:3000"

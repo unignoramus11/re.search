@@ -24,7 +24,7 @@ function getTimeAgo(dateString: string): string {
   const now = new Date();
   const date = new Date(dateString);
   const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-  
+
   if (seconds < 60) return "just now";
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes}m ago`;
@@ -39,7 +39,7 @@ function getTimeAgo(dateString: string): string {
 function getCommunityColor(name: string): string {
   const colors = [
     "from-orange-500 to-red-500",
-    "from-blue-500 to-indigo-500", 
+    "from-blue-500 to-indigo-500",
     "from-green-500 to-emerald-500",
     "from-purple-500 to-pink-500",
     "from-yellow-500 to-orange-500",
@@ -49,36 +49,61 @@ function getCommunityColor(name: string): string {
     "from-violet-500 to-purple-500",
     "from-amber-500 to-yellow-500",
   ];
-  
+
   // Simple hash function
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
-    hash = ((hash << 5) - hash) + name.charCodeAt(i);
+    hash = (hash << 5) - hash + name.charCodeAt(i);
     hash = hash & hash;
   }
-  
+
   return colors[Math.abs(hash) % colors.length];
 }
 
-async function handleShare(e: React.MouseEvent, id: number, title: string, communityName: string) {
+async function handleShare(e: React.MouseEvent, id: number) {
   e.stopPropagation();
-  const url = `${window.location.origin}/community/post/${id}`;
-  const shareData = {
-    title: title,
-    text: `${title} - r/${communityName}`,
-    url: url,
+  const shareUrl = `${window.location.origin}/community/post/${id}`;
+
+  // Helper function to copy using legacy method
+  const copyToClipboardLegacy = (text: string): boolean => {
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.style.position = "fixed";
+    textArea.style.left = "-9999px";
+    textArea.style.top = "-9999px";
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      const success = document.execCommand("copy");
+      document.body.removeChild(textArea);
+      return success;
+    } catch (err) {
+      document.body.removeChild(textArea);
+      return false;
+    }
   };
 
-  try {
-    if (navigator.share && navigator.canShare(shareData)) {
-      await navigator.share(shareData);
-    } else {
-      await navigator.clipboard.writeText(url);
-      alert("Link copied to clipboard!");
+  // Try Web Share API first (requires HTTPS)
+  if (navigator.share) {
+    try {
+      await navigator.share({ url: shareUrl });
+      return;
+    } catch (err: any) {
+      if (err?.name === "AbortError") return;
     }
-  } catch (err) {
-    console.error("Share failed:", err);
   }
+
+  // Try modern clipboard API
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    return;
+  } catch (err) {
+    // Fall through to legacy method
+  }
+
+  // Legacy clipboard method
+  copyToClipboardLegacy(shareUrl);
 }
 
 export function CommunityPostCard({
@@ -99,24 +124,28 @@ export function CommunityPostCard({
   const communityColor = explicitColor || getCommunityColor(communityName);
 
   return (
-    <div 
+    <div
       onClick={() => router.push(`/community/post/${id}`)}
       className="group bg-neutral-900/50 hover:bg-neutral-800/70 border border-neutral-800 hover:border-neutral-700 rounded-2xl overflow-hidden transition-all duration-200 cursor-pointer"
     >
       <div className="flex">
         {/* Vote Sidebar - Community Color */}
-        <div 
+        <div
           className={cn(
             "w-10 flex-shrink-0 flex flex-col items-center py-3 bg-opacity-20",
             !explicitColor && "bg-gradient-to-b",
-            !explicitColor && communityColor
+            !explicitColor && communityColor,
           )}
-          style={explicitColor ? { backgroundColor: explicitColor, opacity: 0.9 } : undefined}
+          style={
+            explicitColor
+              ? { backgroundColor: explicitColor, opacity: 0.9 }
+              : undefined
+          }
         >
-          <VoteControl 
-            initialUpvotes={upvotes} 
-            initialDownvotes={downvotes} 
-            targetId={id} 
+          <VoteControl
+            initialUpvotes={upvotes}
+            initialDownvotes={downvotes}
+            targetId={id}
             initialUserVote={userVote}
             orientation="vertical"
           />
@@ -126,8 +155,11 @@ export function CommunityPostCard({
         <div className="flex-1 p-3 pl-2">
           {/* Header - Community & Meta */}
           <div className="flex items-center gap-1.5 mb-2 text-xs flex-wrap">
-            <button 
-              onClick={(e) => { e.stopPropagation(); router.push(`/community/${communityName}`); }}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                router.push(`/community/${communityName}`);
+              }}
               className="font-bold text-white hover:underline"
             >
               r/{communityName}
@@ -138,13 +170,18 @@ export function CommunityPostCard({
             <span className="text-neutral-500">{getTimeAgo(createdAt)}</span>
 
             {/* Discussion Type Badge */}
-            <span className={cn(
-              "ml-auto px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide",
-              discussionType === "question" ? "bg-orange-500/20 text-orange-400 border border-orange-500/30" :
-              discussionType === "collab" ? "bg-blue-500/20 text-blue-400 border border-blue-500/30" :
-              discussionType === "news" ? "bg-green-500/20 text-green-400 border border-green-500/30" :
-              "bg-neutral-700/50 text-neutral-400 border border-neutral-600/30"
-            )}>
+            <span
+              className={cn(
+                "ml-auto px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide",
+                discussionType === "question"
+                  ? "bg-orange-500/20 text-orange-400 border border-orange-500/30"
+                  : discussionType === "collab"
+                    ? "bg-blue-500/20 text-blue-400 border border-blue-500/30"
+                    : discussionType === "news"
+                      ? "bg-green-500/20 text-green-400 border border-green-500/30"
+                      : "bg-neutral-700/50 text-neutral-400 border border-neutral-600/30",
+              )}
+            >
               {discussionType}
             </span>
           </div>
@@ -161,16 +198,18 @@ export function CommunityPostCard({
 
           {/* Action Bar */}
           <div className="flex items-center gap-1 -ml-1.5">
-            <button 
+            <button
               onClick={(e) => e.stopPropagation()}
               className="flex items-center gap-1.5 text-neutral-400 hover:bg-neutral-700/50 px-2.5 py-1.5 rounded-full transition-colors text-xs font-medium"
             >
               <MessageSquare className="w-4 h-4" />
-              <span>{commentsCount} {commentsCount === 1 ? "Comment" : "Comments"}</span>
+              <span>
+                {commentsCount} {commentsCount === 1 ? "Comment" : "Comments"}
+              </span>
             </button>
-            
-            <button 
-              onClick={(e) => handleShare(e, id, title, communityName)}
+
+            <button
+              onClick={(e) => handleShare(e, id)}
               className="flex items-center gap-1.5 text-neutral-400 hover:bg-neutral-700/50 px-2.5 py-1.5 rounded-full transition-colors text-xs font-medium"
             >
               <Share2 className="w-4 h-4" />

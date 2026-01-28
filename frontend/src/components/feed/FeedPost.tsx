@@ -155,41 +155,68 @@ export function FeedPost({
   }, [isLiked, handleLike]);
 
   // Touch handler for mobile double-tap
-  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
-    const now = Date.now();
-    const DOUBLE_TAP_DELAY = 300; // ms
+  const handleTouchEnd = useCallback(
+    (e: React.TouchEvent) => {
+      const now = Date.now();
+      const DOUBLE_TAP_DELAY = 300; // ms
 
-    if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
-      // Double tap detected
-      e.preventDefault();
-      handleDoubleTap();
-      lastTapRef.current = 0; // Reset
-    } else {
-      lastTapRef.current = now;
-    }
-  }, [handleDoubleTap]);
+      if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
+        // Double tap detected
+        e.preventDefault();
+        handleDoubleTap();
+        lastTapRef.current = 0; // Reset
+      } else {
+        lastTapRef.current = now;
+      }
+    },
+    [handleDoubleTap],
+  );
 
   const handleShare = useCallback(async () => {
     const shareUrl = `${window.location.origin}/post/${postId}`;
-    const shareData = {
-      title: title,
-      text: `Check out this research: ${title}`,
-      url: shareUrl,
+
+    // Helper function to copy using legacy method (works without HTTPS)
+    const copyToClipboardLegacy = (text: string): boolean => {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.style.position = "fixed";
+      textArea.style.left = "-9999px";
+      textArea.style.top = "-9999px";
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        const success = document.execCommand("copy");
+        document.body.removeChild(textArea);
+        return success;
+      } catch (err) {
+        document.body.removeChild(textArea);
+        return false;
+      }
     };
 
-    try {
-      if (navigator.share && navigator.canShare(shareData)) {
-        await navigator.share(shareData);
-      } else {
-        // Fallback: copy to clipboard
-        await navigator.clipboard.writeText(shareUrl);
-        // Could add a toast notification here
+    // Try Web Share API first (for native share sheet on mobile - requires HTTPS)
+    if (navigator.share) {
+      try {
+        await navigator.share({ url: shareUrl });
+        return;
+      } catch (err: any) {
+        if (err?.name === "AbortError") return; // User cancelled
+        // Fall through to clipboard
       }
-    } catch (err) {
-      // User cancelled share or error occurred
-      console.log("Share cancelled or failed");
     }
-  }, [postId, title]);
+
+    // Try modern clipboard API
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      return;
+    } catch (err) {
+      // Fall through to legacy method
+    }
+
+    // Legacy clipboard method (fallback)
+    copyToClipboardLegacy(shareUrl);
+  }, [postId]);
 
   const handleOpenPaper = useCallback(() => {
     if (paperUrl) {
@@ -203,18 +230,21 @@ export function FeedPost({
     >
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3">
-        <Link href={`/labs/${author.labCode || author.lab}`} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+        <Link
+          href={`/labs/${author.labCode || author.lab}`}
+          className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+        >
           {/* Avatar with gradient ring */}
           <div className="relative">
             <div className="w-9 h-9 rounded-full overflow-hidden border border-white/10 bg-black">
-                <img
-                  src={
-                    author.labLogo ||
-                    `https://ui-avatars.com/api/?name=${encodeURIComponent(author.lab)}&background=random&color=fff`
-                  }
-                  alt={author.lab}
-                  className="w-full h-full object-cover"
-                />
+              <img
+                src={
+                  author.labLogo ||
+                  `https://ui-avatars.com/api/?name=${encodeURIComponent(author.lab)}&background=random&color=fff`
+                }
+                alt={author.lab}
+                className="w-full h-full object-cover"
+              />
             </div>
           </div>
           <div className="flex flex-col">
@@ -231,7 +261,11 @@ export function FeedPost({
       </div>
 
       {/* Media Content */}
-      <div className="relative w-full bg-black" onDoubleClick={handleDoubleTap} onTouchEnd={handleTouchEnd}>
+      <div
+        className="relative w-full bg-black"
+        onDoubleClick={handleDoubleTap}
+        onTouchEnd={handleTouchEnd}
+      >
         {hasCarousel ? (
           <Carousel slides={parsedSlides!} showIndicators={true} />
         ) : hasImages ? (
@@ -345,8 +379,8 @@ export function FeedPost({
           >
             more
           </button>
-        )}  
-        
+        )}
+
         {isExpanded && description.length > 150 && (
           <button
             onClick={() => setIsExpanded(false)}

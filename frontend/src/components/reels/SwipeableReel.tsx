@@ -9,7 +9,7 @@ import {
   useTransform,
   useAnimation,
 } from "framer-motion";
-import { Heart, X, Volume2, VolumeX, Music2 } from "lucide-react";
+import { Heart, X, Volume2, VolumeX, Music2, Share2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 
@@ -117,6 +117,51 @@ export function SwipeableReel({
     }
   };
 
+  const handleShare = async () => {
+    const shareUrl = `${window.location.origin}/reels?id=${data.id}`;
+
+    // Helper function to copy using legacy method
+    const copyToClipboardLegacy = (text: string): boolean => {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.style.position = "fixed";
+      textArea.style.left = "-9999px";
+      textArea.style.top = "-9999px";
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        const success = document.execCommand("copy");
+        document.body.removeChild(textArea);
+        return success;
+      } catch (err) {
+        document.body.removeChild(textArea);
+        return false;
+      }
+    };
+
+    // Try Web Share API first (requires HTTPS)
+    if (navigator.share) {
+      try {
+        await navigator.share({ url: shareUrl });
+        return;
+      } catch (err: any) {
+        if (err?.name === "AbortError") return;
+      }
+    }
+
+    // Try modern clipboard API
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      return;
+    } catch (err) {
+      // Fall through to legacy method
+    }
+
+    // Legacy clipboard method
+    copyToClipboardLegacy(shareUrl);
+  };
+
   return (
     <motion.div
       drag={isFront ? "x" : false}
@@ -165,7 +210,7 @@ export function SwipeableReel({
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-6 pt-20 pointer-events-auto">
         <div className="flex items-end justify-between">
           <div className="flex-1 mr-4">
-            <div 
+            <div
               className="flex items-center gap-2 mb-2 cursor-pointer hover:opacity-80 transition-opacity"
               onClick={(e) => {
                 e.stopPropagation();
@@ -175,23 +220,23 @@ export function SwipeableReel({
               }}
             >
               <div className="w-8 h-8 rounded-full overflow-hidden border border-white/10 bg-black">
-                  <img
-                    src={
-                      data.lab_image ||
-                      `https://ui-avatars.com/api/?name=${encodeURIComponent(data.lab_name || "Research")}&background=random&color=fff`
-                    }
-                    alt={data.lab_name || "Research Lab"}
-                    className="w-full h-full object-cover"
-                  />
+                <img
+                  src={
+                    data.lab_image ||
+                    `https://ui-avatars.com/api/?name=${encodeURIComponent(data.lab_name || "Research")}&background=random&color=fff`
+                  }
+                  alt={data.lab_name || "Research Lab"}
+                  className="w-full h-full object-cover"
+                />
               </div>
-              <span className="text-white font-bold text-sm shadow-sm">
+              <span className="text-white font-bold text-sm">
                 {data.lab_name || "Research Lab"}
               </span>
             </div>
-            <p 
+            <p
               className={cn(
                 "text-white text-sm leading-relaxed mb-3 transition-all duration-200 cursor-pointer active:opacity-80",
-                !isExpanded && "line-clamp-2"
+                !isExpanded && "line-clamp-2",
               )}
               onClick={(e) => {
                 e.stopPropagation();
@@ -211,7 +256,15 @@ export function SwipeableReel({
               >
                 <span>📄</span> Read Paper
               </button>
-              {/* Placeholder for other tags */}
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleShare();
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-white/20 backdrop-blur-md rounded-lg hover:bg-white/30 transition-colors border border-white/30 text-xs font-semibold text-white"
+              >
+                <Share2 className="w-3.5 h-3.5" /> Share
+              </button>
             </div>
             {/* 
                 <div className="flex items-center gap-2 text-white/70 text-xs">

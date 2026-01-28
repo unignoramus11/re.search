@@ -16,6 +16,7 @@ services:
       - SQLITE_DB_PATH=/data/database.db
       - PYTHONUNBUFFERED=1
       - OLLAMA_HOST=http://host.docker.internal:11434
+      - BACKEND_HOST=${BACKEND_HOST:-localhost}
     env_file:
       - .env
     command: uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
@@ -33,7 +34,7 @@ services:
       - frontend_node_modules_new:/app/node_modules # Named volume to bypass stale anon volume
       - frontend_next_data:/app/.next
     environment:
-      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      - NEXT_PUBLIC_API_URL=http://${BACKEND_HOST:-localhost}:8000
       - WATCHPACK_POLLING=true # Often helps with hot reload in Docker
     depends_on:
       - backend

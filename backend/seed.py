@@ -45,8 +45,7 @@ def load_json_file(filename: str) -> list:
         f"seed_databank/{filename}",
         f"../seed_databank/{filename}",
         f"/app/seed_databank/{filename}",
-        os.path.join(os.path.dirname(__file__), "..",
-                     "seed_databank", filename),
+        os.path.join(os.path.dirname(__file__), "..", "seed_databank", filename),
     ]
 
     for path in paths_to_try:
@@ -197,8 +196,7 @@ def seed_labs(session: Session) -> dict:
     labs_map = {}
     for lab_data in labs_data:
         # Check if already exists
-        existing = session.exec(select(Lab).where(
-            Lab.code == lab_data["code"])).first()
+        existing = session.exec(select(Lab).where(Lab.code == lab_data["code"])).first()
 
         if existing:
             labs_map[lab_data["code"]] = existing
@@ -207,8 +205,10 @@ def seed_labs(session: Session) -> dict:
         # Fix image URL
         image_url = lab_data.get("logo")
         if image_url and image_url.startswith("./assets"):
+            backend_host = os.environ.get("BACKEND_HOST", "localhost")
             image_url = image_url.replace(
-                "./assets", "http://localhost:8000/assets")
+                "./assets", f"http://{backend_host}:8000/assets"
+            )
 
         lab = Lab(
             code=lab_data["code"],
@@ -250,8 +250,7 @@ def seed_default_users(session: Session, categories_map: dict) -> list:
         username = email.split("@")[0].replace(".", "_")
 
         # Check if already exists
-        existing = session.exec(
-            select(User).where(User.email == email)).first()
+        existing = session.exec(select(User).where(User.email == email)).first()
 
         if existing:
             users.append(existing)
@@ -351,7 +350,7 @@ def seed_sample_communities(session: Session, users: list) -> list:
             member_count=random.randint(50, 5000),
             creator_id=random.choice(users).id if users else None,
             tags=json.dumps([c_data["field"], "Research"]),
-            color=get_unique_community_color(session, Community)
+            color=get_unique_community_color(session, Community),
         )
         session.add(c)
         created_communities.append(c)
@@ -412,16 +411,14 @@ def seed_posts(session: Session, papers: list, users: list) -> list:
 
     for i, paper in enumerate(papers):
         # Check if post already exists for this paper
-        existing = session.exec(select(Post).where(
-            Post.paper_id == paper.id)).first()
+        existing = session.exec(select(Post).where(Post.paper_id == paper.id)).first()
 
         if existing:
             posts.append(existing)
             continue
 
         # Create post from paper
-        attractive_abstract = ATTRACTIVE_ABSTRACTS[i % len(
-            ATTRACTIVE_ABSTRACTS)]
+        attractive_abstract = ATTRACTIVE_ABSTRACTS[i % len(ATTRACTIVE_ABSTRACTS)]
 
         # Generate slides with images
         slides = [
@@ -470,8 +467,7 @@ def seed_reels(session: Session, papers: list, users: list) -> list:
 
     for paper in papers:
         # Check if reel already exists for this paper
-        existing = session.exec(select(Reel).where(
-            Reel.paper_id == paper.id)).first()
+        existing = session.exec(select(Reel).where(Reel.paper_id == paper.id)).first()
 
         if existing:
             reels.append(existing)
@@ -657,8 +653,7 @@ def seed_data():
             for user_data in load_json_file("default_user.json"):
                 email = user_data["email"]
                 username = email.split("@")[0].replace(".", "_")
-                print(
-                    f"   Username: {username}, Password: {user_data['password']}")
+                print(f"   Username: {username}, Password: {user_data['password']}")
 
 
 def seed_data_incremental():

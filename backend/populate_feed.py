@@ -5,13 +5,16 @@ Run this to add fresh research papers to your feed!
 
 import requests
 import sys
+import os
 
-BASE_URL = "http://localhost:8000"
+BACKEND_HOST = os.environ.get("BACKEND_HOST", "localhost")
+BASE_URL = f"http://{BACKEND_HOST}:8000"
+
 
 def populate_feed(category="cs.AI", max_papers=5):
     """
     Populate the feed with papers from arXiv.
-    
+
     Args:
         category: arXiv category (e.g., cs.AI, cs.LG, cs.CV)
         max_papers: Number of papers to fetch
@@ -25,34 +28,31 @@ def populate_feed(category="cs.AI", max_papers=5):
     print("   • Creating attractive abstracts with emojis")
     print("\n⏱️  This may take 3-5 minutes...")
     print("-" * 60)
-    
+
     try:
         response = requests.post(
             f"{BASE_URL}/api/arxiv/populate-feed",
-            params={
-                "category": category,
-                "max_papers": max_papers
-            },
-            timeout=300  # 5 minutes timeout
+            params={"category": category, "max_papers": max_papers},
+            timeout=300,  # 5 minutes timeout
         )
-        
+
         if response.status_code == 200:
             data = response.json()
             print(f"\n✅ Success! Created {data['created_posts']} posts\n")
-            
-            for post in data['posts']:
+
+            for post in data["posts"]:
                 print(f"  📄 {post['paper_title']}")
                 print(f"     └─ {post['slides_count']} slides generated\n")
-            
+
             print("🎉 Feed populated successfully!")
             print("Refresh your frontend to see the new posts!")
         else:
             print(f"\n❌ Error: {response.status_code}")
             print(response.text)
-            
+
     except requests.exceptions.ConnectionError:
         print("\n❌ Error: Could not connect to backend")
-        print("Make sure the backend server is running at http://localhost:8000")
+        print(f"Make sure the backend server is running at {BASE_URL}")
     except Exception as e:
         print(f"\n❌ Error: {e}")
 
@@ -61,13 +61,13 @@ if __name__ == "__main__":
     # Parse command line arguments
     category = sys.argv[1] if len(sys.argv) > 1 else "cs.AI"
     max_papers = int(sys.argv[2]) if len(sys.argv) > 2 else 5
-    
+
     print("=" * 60)
     print("⚛️ Hadron Feed Populator")
     print("=" * 60)
-    
+
     populate_feed(category, max_papers)
-    
+
     print("\n" + "=" * 60)
     print("\nAvailable categories:")
     print("  • cs.AI - Artificial Intelligence")

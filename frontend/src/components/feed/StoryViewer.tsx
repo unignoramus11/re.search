@@ -24,7 +24,11 @@ interface StoryViewerProps {
 
 const STORY_DURATION = 5000; // 5 seconds per story
 
-export function StoryViewer({ stories, initialIndex, onClose }: StoryViewerProps) {
+export function StoryViewer({
+  stories,
+  initialIndex,
+  onClose,
+}: StoryViewerProps) {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [progress, setProgress] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -80,26 +84,36 @@ export function StoryViewer({ stories, initialIndex, onClose }: StoryViewerProps
     window.open(stories[currentIndex].paper_url, "_blank");
   };
 
-  const handleDragEnd = (event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+  const handlePanEnd = (
+    event: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo,
+  ) => {
     setIsPaused(false);
-    const { offset } = info;
+    const { offset, velocity } = info;
     const swipeThreshold = 50;
+    const velocityThreshold = 500;
 
-    // Swipe Up (Negative Y) - Read Paper
-    if (offset.y < -swipeThreshold) {
-      openPaper();
-    }
-    // Swipe Down (Positive Y) - Close
-    else if (offset.y > swipeThreshold) {
-      onClose();
-    }
-    // Swipe Right (Positive X) - Next Story (Inverted per user request)
-    else if (offset.x > swipeThreshold) {
-      handleNext();
-    }
-    // Swipe Left (Negative X) - Prev Story (Inverted per user request)
-    else if (offset.x < -swipeThreshold) {
-      handlePrev();
+    // Determine if this is primarily a horizontal or vertical swipe
+    const isHorizontal = Math.abs(offset.x) > Math.abs(offset.y);
+
+    if (isHorizontal) {
+      // Swipe Left (Negative X) - Next Story
+      if (offset.x < -swipeThreshold || velocity.x < -velocityThreshold) {
+        handleNext();
+      }
+      // Swipe Right (Positive X) - Prev Story
+      else if (offset.x > swipeThreshold || velocity.x > velocityThreshold) {
+        handlePrev();
+      }
+    } else {
+      // Swipe Up (Negative Y) - Read Paper
+      if (offset.y < -swipeThreshold || velocity.y < -velocityThreshold) {
+        openPaper();
+      }
+      // Swipe Down (Positive Y) - Close
+      else if (offset.y > swipeThreshold || velocity.y > velocityThreshold) {
+        onClose();
+      }
     }
   };
 
@@ -128,13 +142,10 @@ export function StoryViewer({ stories, initialIndex, onClose }: StoryViewerProps
 
       {/* Main Story Container - using motion.div for gestures */}
       <motion.div
-        className="relative w-full max-w-md h-full md:h-[90vh] md:rounded-xl overflow-hidden bg-black shadow-2xl touch-none flex flex-col"
-        drag
-        dragDirectionLock
-        dragConstraints={{ top: 0, bottom: 0, left: 0, right: 0 }}
-        dragElastic={0.2}
-        onDragStart={() => setIsPaused(true)}
-        onDragEnd={handleDragEnd}
+        className="relative w-full max-w-md h-full md:h-[90vh] md:rounded-xl overflow-hidden bg-black shadow-2xl flex flex-col"
+        style={{ touchAction: "none" }}
+        onPanStart={() => setIsPaused(true)}
+        onPanEnd={handlePanEnd}
         onTapStart={() => setIsPaused(true)}
         onTapCancel={() => setIsPaused(false)}
         onTap={handleTap}
@@ -145,11 +156,19 @@ export function StoryViewer({ stories, initialIndex, onClose }: StoryViewerProps
         {/* Top Progress Bars */}
         <div className="absolute top-4 left-2 right-2 flex gap-1 z-20 pointer-events-none">
           {stories.map((_, idx) => (
-            <div key={idx} className="h-0.5 flex-1 bg-white/30 rounded-full overflow-hidden">
+            <div
+              key={idx}
+              className="h-0.5 flex-1 bg-white/30 rounded-full overflow-hidden"
+            >
               <div
                 className="h-full bg-white transition-all duration-100 ease-linear"
                 style={{
-                  width: idx < currentIndex ? '100%' : idx === currentIndex ? `${progress}%` : '0%'
+                  width:
+                    idx < currentIndex
+                      ? "100%"
+                      : idx === currentIndex
+                        ? `${progress}%`
+                        : "0%",
                 }}
               />
             </div>
@@ -159,7 +178,10 @@ export function StoryViewer({ stories, initialIndex, onClose }: StoryViewerProps
         {/* Header (Lab info) - Clickable to go to lab page */}
         <div className="absolute top-8 left-4 right-4 flex items-center justify-between z-20 text-white">
           <button
-            onClick={(e) => { e.stopPropagation(); goToLabPage(); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              goToLabPage();
+            }}
             className="flex items-center gap-2 hover:opacity-80 transition-opacity"
           >
             <img
@@ -167,13 +189,18 @@ export function StoryViewer({ stories, initialIndex, onClose }: StoryViewerProps
               alt={currentStory.lab_name}
               className="w-8 h-8 rounded-full border border-white/50"
             />
-            <span className="font-semibold text-sm">{currentStory.lab_name}</span>
+            <span className="font-semibold text-sm">
+              {currentStory.lab_name}
+            </span>
           </button>
         </div>
 
         {/* Close Button - NEEDS POINTER EVENTS */}
         <button
-          onClick={(e) => { e.stopPropagation(); onClose(); }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
           className="absolute top-8 right-4 p-1 hover:bg-white/10 rounded-full z-30 text-white"
         >
           <X className="w-6 h-6" />
@@ -182,7 +209,7 @@ export function StoryViewer({ stories, initialIndex, onClose }: StoryViewerProps
         {/* Main Content Layout */}
         <div className="flex flex-col h-full">
           {/* Square Slide Image at Top */}
-          <div className="w-full flex-shrink-0" style={{ aspectRatio: '1/1' }}>
+          <div className="w-full flex-shrink-0" style={{ aspectRatio: "1/1" }}>
             <img
               src={currentStory.story_image}
               alt={currentStory.title}
@@ -202,7 +229,9 @@ export function StoryViewer({ stories, initialIndex, onClose }: StoryViewerProps
               {/* Results Section */}
               {currentStory.result && (
                 <div className="space-y-1">
-                  <span className="text-purple-400 text-xs font-semibold uppercase tracking-wider">Results</span>
+                  <span className="text-purple-400 text-xs font-semibold uppercase tracking-wider">
+                    Results
+                  </span>
                   <p className="text-white/90 text-sm leading-relaxed">
                     {currentStory.result}
                   </p>
@@ -212,7 +241,9 @@ export function StoryViewer({ stories, initialIndex, onClose }: StoryViewerProps
               {/* Insights Section */}
               {currentStory.insight && (
                 <div className="space-y-1">
-                  <span className="text-blue-400 text-xs font-semibold uppercase tracking-wider">Key Insight</span>
+                  <span className="text-blue-400 text-xs font-semibold uppercase tracking-wider">
+                    Key Insight
+                  </span>
                   <p className="text-white/80 text-sm leading-relaxed">
                     {currentStory.insight}
                   </p>

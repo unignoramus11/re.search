@@ -1,0 +1,13 @@
+# Hadron - Research Platform
+# https://hadron.app
+
+User-agent: *
+Allow: /
+
+# Disallow private/admin areas
+Disallow: /admin
+Disallow: /api/
+Disallow: /_next/
+
+# Sitemap location
+Sitemap: /sitemap.xml

@@ -57,7 +57,7 @@ export default function PostPage() {
   };
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="bg-black" style={{ minHeight: "100dvh" }}>
       {/* Header */}
       <motion.header
         initial={{ opacity: 0, y: -10 }}

@@ -18,7 +18,10 @@ export function MobileLayoutWrapper({ children }: MobileLayoutWrapperProps) {
   // Show a loading skeleton instead of null to avoid blank screen
   if (!isClient) {
     return (
-      <div className="h-screen w-full bg-black text-white relative overflow-hidden md:flex md:items-center md:justify-center">
+      <div
+        className="w-full bg-black text-white relative overflow-hidden md:flex md:items-center md:justify-center"
+        style={{ height: "100dvh" }}
+      >
         <div
           className={clsx(
             "w-full h-full relative bg-black flex flex-col",
@@ -34,7 +37,10 @@ export function MobileLayoutWrapper({ children }: MobileLayoutWrapperProps) {
   }
 
   return (
-    <div className="h-screen w-full bg-black text-white relative overflow-hidden md:flex md:items-center md:justify-center">
+    <div
+      className="w-full bg-black text-white relative overflow-hidden md:flex md:items-center md:justify-center"
+      style={{ height: "100dvh" }}
+    >
       {/* Desktop Background Ambience usually - keeping it simple black for now */}
 
       <motion.div

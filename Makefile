@@ -1,0 +1,377 @@
+# =============================================================================
+# Project Hadron - Makefile
+# =============================================================================
+# Comprehensive build, deployment, and management tool
+# Run 'make help' for available commands
+# =============================================================================
+
+.PHONY: help build up down restart logs shell clean dev prod backup restore \
+        backup-versioned backup-cron-install backup-cron-remove status \
+        db-shell frontend-shell backend-shell lint test
+
+# -----------------------------------------------------------------------------
+# Configuration
+# -----------------------------------------------------------------------------
+SHELL := /bin/bash
+PROJECT_NAME := project-hadron
+BACKUP_DIR := db_backups
+MAX_BACKUP_VERSIONS := 10
+
+# Colors
+RED := \033[0;31m
+GREEN := \033[0;32m
+YELLOW := \033[1;33m
+BLUE := \033[0;34m
+MAGENTA := \033[0;35m
+CYAN := \033[0;36m
+WHITE := \033[1;37m
+NC := \033[0m
+
+# Symbols
+CHECK := [OK]
+CROSS := [FAIL]
+ARROW := -->
+INFO := [INFO]
+WARN := [WARN]
+
+# -----------------------------------------------------------------------------
+# Help
+# -----------------------------------------------------------------------------
+help:
+	@echo ""
+	@echo -e "$(CYAN)=============================================================================$(NC)"
+	@echo -e "$(WHITE)                    Project Hadron - Management Commands$(NC)"
+	@echo -e "$(CYAN)=============================================================================$(NC)"
+	@echo ""
+	@echo -e "$(YELLOW)CONTAINER MANAGEMENT$(NC)"
+	@echo -e "  $(GREEN)make build$(NC)              Build all Docker images"
+	@echo -e "  $(GREEN)make up$(NC)                 Start all containers in detached mode"
+	@echo -e "  $(GREEN)make down$(NC)               Stop and remove all containers"
+	@echo -e "  $(GREEN)make restart$(NC)            Restart all containers"
+	@echo -e "  $(GREEN)make logs$(NC)               View logs from all containers (follow mode)"
+	@echo -e "  $(GREEN)make logs-backend$(NC)       View backend logs only"
+	@echo -e "  $(GREEN)make logs-frontend$(NC)      View frontend logs only"
+	@echo -e "  $(GREEN)make status$(NC)             Show container and backup status"
+	@echo -e "  $(GREEN)make clean$(NC)              Remove containers, volumes, and images"
+	@echo ""
+	@echo -e "$(YELLOW)DEVELOPMENT$(NC)"
+	@echo -e "  $(GREEN)make dev$(NC)                Start development environment"
+	@echo -e "  $(GREEN)make dev-build$(NC)          Rebuild and start development environment"
+	@echo -e "  $(GREEN)make backend-shell$(NC)      Open shell in backend container"
+	@echo -e "  $(GREEN)make frontend-shell$(NC)     Open shell in frontend container"
+	@echo -e "  $(GREEN)make db-shell$(NC)           Open SQLite shell for database"
+	@echo ""
+	@echo -e "$(YELLOW)PRODUCTION$(NC)"
+	@echo -e "  $(GREEN)make prod$(NC)               Start production environment"
+	@echo -e "  $(GREEN)make prod-build$(NC)         Rebuild and start production environment"
+	@echo ""
+	@echo -e "$(YELLOW)BACKUP & RESTORE$(NC)"
+	@echo -e "  $(GREEN)make backup$(NC)             Create timestamped backup (keeps last $(MAX_BACKUP_VERSIONS))"
+	@echo -e "  $(GREEN)make restore$(NC)            Restore from most recent backup"
+	@echo -e "  $(GREEN)make restore V=<timestamp>$(NC)  Restore from specific backup"
+	@echo -e "  $(GREEN)make backup-status$(NC)      Show backup status and statistics"
+	@echo -e "  $(GREEN)make backup-list$(NC)        List all backups"
+	@echo ""
+	@echo -e "$(YELLOW)CRON JOBS$(NC)"
+	@echo -e "  $(GREEN)make cron-install$(NC)       Install daily backup cron job"
+	@echo -e "  $(GREEN)make cron-remove$(NC)        Remove backup cron job"
+	@echo -e "  $(GREEN)make cron-status$(NC)        Show cron job status"
+	@echo ""
+	@echo -e "$(YELLOW)UTILITIES$(NC)"
+	@echo -e "  $(GREEN)make seed$(NC)               Seed the database with initial data"
+	@echo -e "  $(GREEN)make reset-db$(NC)           Reset database (WARNING: destructive)"
+	@echo ""
+	@echo -e "$(CYAN)=============================================================================$(NC)"
+	@echo ""
+
+# -----------------------------------------------------------------------------
+# Container Management
+# -----------------------------------------------------------------------------
+build:
+	@echo -e "$(BLUE)$(ARROW) Building Docker images...$(NC)"
+	@docker compose build
+	@echo -e "$(GREEN)$(CHECK) Build complete$(NC)"
+
+# Auto-detect IP address for network access
+detect-ip:
+	@./scripts/get-local-ip.sh
+
+up:
+	@echo -e "$(BLUE)$(ARROW) Detecting network configuration...$(NC)"
+	@CURRENT_HOST=$$(grep -E "^BACKEND_HOST=" .env 2>/dev/null | cut -d= -f2); \
+	if [ "$$CURRENT_HOST" = "auto" ] || [ -z "$$CURRENT_HOST" ]; then \
+		DETECTED_IP=$$(./scripts/get-local-ip.sh); \
+		echo -e "$(INFO) Auto-detected IP: $$DETECTED_IP"; \
+		export BACKEND_HOST=$$DETECTED_IP; \
+	else \
+		DETECTED_IP=$$CURRENT_HOST; \
+		echo -e "$(INFO) Using configured host: $$DETECTED_IP"; \
+	fi; \
+	echo -e "$(BLUE)$(ARROW) Starting containers...$(NC)"; \
+	BACKEND_HOST=$$DETECTED_IP docker compose up -d; \
+	echo -e "$(GREEN)$(CHECK) Containers started$(NC)"; \
+	echo -e "$(INFO) Backend:  http://$$DETECTED_IP:8000"; \
+	echo -e "$(INFO) Frontend: http://$$DETECTED_IP:3000"; \
+	echo -e "$(INFO) Local:    http://localhost:3000"
+
+down:
+	@echo -e "$(BLUE)$(ARROW) Stopping containers...$(NC)"
+	@docker compose down
+	@echo -e "$(GREEN)$(CHECK) Containers stopped$(NC)"
+
+restart: down up
+
+logs:
+	@docker compose logs -f
+
+logs-backend:
+	@docker compose logs -f backend
+
+logs-frontend:
+	@docker compose logs -f frontend
+
+status:
+	@echo ""
+	@echo -e "$(CYAN)=============================================================================$(NC)"
+	@echo -e "$(WHITE)                         Container Status$(NC)"
+	@echo -e "$(CYAN)=============================================================================$(NC)"
+	@echo ""
+	@docker compose ps --format "table {{.Name}}\t{{.Status}}\t{{.Ports}}" 2>/dev/null || echo -e "$(YELLOW)$(WARN) No containers running$(NC)"
+	@echo ""
+	@echo -e "$(CYAN)=============================================================================$(NC)"
+	@echo -e "$(WHITE)                          Backup Status$(NC)"
+	@echo -e "$(CYAN)=============================================================================$(NC)"
+	@echo ""
+	@$(MAKE) -s backup-status
+	@echo ""
+
+clean:
+	@echo -e "$(RED)$(WARN) This will remove all containers, volumes, and images for this project$(NC)"
+	@read -p "Are you sure? [y/N] " confirm && [ "$$confirm" = "y" ] || exit 1
+	@echo -e "$(BLUE)$(ARROW) Cleaning up...$(NC)"
+	@docker compose down -v --rmi local 2>/dev/null || true
+	@echo -e "$(GREEN)$(CHECK) Cleanup complete$(NC)"
+
+# -----------------------------------------------------------------------------
+# Development
+# -----------------------------------------------------------------------------
+dev: up
+	@echo -e "$(GREEN)$(CHECK) Development environment ready$(NC)"
+
+dev-build: build up
+	@echo -e "$(GREEN)$(CHECK) Development environment rebuilt and started$(NC)"
+
+backend-shell:
+	@echo -e "$(BLUE)$(ARROW) Opening backend shell...$(NC)"
+	@docker compose exec backend /bin/bash || docker compose exec backend /bin/sh
+
+frontend-shell:
+	@echo -e "$(BLUE)$(ARROW) Opening frontend shell...$(NC)"
+	@docker compose exec frontend /bin/sh
+
+db-shell:
+	@echo -e "$(BLUE)$(ARROW) Opening database shell...$(NC)"
+	@docker compose exec backend sqlite3 /data/database.db
+
+# -----------------------------------------------------------------------------
+# Production
+# -----------------------------------------------------------------------------
+prod:
+	@echo -e "$(BLUE)$(ARROW) Starting production environment...$(NC)"
+	@docker compose -f docker-compose.prod.yml up -d
+	@echo -e "$(GREEN)$(CHECK) Production environment started$(NC)"
+
+prod-build:
+	@echo -e "$(BLUE)$(ARROW) Building and starting production environment...$(NC)"
+	@docker compose -f docker-compose.prod.yml up -d --build
+	@echo -e "$(GREEN)$(CHECK) Production environment ready$(NC)"
+
+# -----------------------------------------------------------------------------
+# Backup & Restore
+# -----------------------------------------------------------------------------
+backup:
+	@echo -e "$(BLUE)$(ARROW) Creating backup...$(NC)"
+	@mkdir -p $(BACKUP_DIR)
+	@TIMESTAMP=$$(date +%Y%m%d_%H%M%S); \
+	VERSION_DIR="$(BACKUP_DIR)/backup_$$TIMESTAMP"; \
+	mkdir -p "$$VERSION_DIR"; \
+	echo -e "$(INFO) Creating backup: $$VERSION_DIR"; \
+	if docker volume inspect $(PROJECT_NAME)_sqlite_data > /dev/null 2>&1; then \
+		docker run --rm \
+			-v $(PROJECT_NAME)_sqlite_data:/source:ro \
+			-v "$$(pwd)/$$VERSION_DIR":/backup \
+			alpine sh -c "cp /source/database.db /backup/ && mkdir -p /backup/podcasts && cp -a /source/audio/. /backup/podcasts/ 2>/dev/null || true"; \
+	else \
+		echo -e "$(YELLOW)$(WARN) No database volume found$(NC)"; \
+	fi; \
+	if docker volume inspect $(PROJECT_NAME)_generated_reels > /dev/null 2>&1; then \
+		mkdir -p "$$VERSION_DIR/reels"; \
+		docker run --rm \
+			-v $(PROJECT_NAME)_generated_reels:/source:ro \
+			-v "$$(pwd)/$$VERSION_DIR/reels":/backup \
+			alpine sh -c "cp -a /source/. /backup/"; \
+	fi; \
+	echo -e "$(GREEN)$(CHECK) Backup created: $$VERSION_DIR$(NC)"
+	@$(MAKE) -s backup-cleanup
+
+backup-cleanup:
+	@echo -e "$(BLUE)$(ARROW) Cleaning old backups (keeping last $(MAX_BACKUP_VERSIONS))...$(NC)"
+	@if [ -d "$(BACKUP_DIR)" ]; then \
+		cd $(BACKUP_DIR) && \
+		ls -dt backup_* 2>/dev/null | tail -n +$$(($(MAX_BACKUP_VERSIONS) + 1)) | xargs rm -rf 2>/dev/null || true; \
+	fi
+	@echo -e "$(GREEN)$(CHECK) Cleanup complete$(NC)"
+
+restore:
+	@echo -e "$(BLUE)$(ARROW) Restoring from backup...$(NC)"
+	@if [ -n "$(V)" ]; then \
+		RESTORE_DIR="$(BACKUP_DIR)/backup_$(V)"; \
+	else \
+		RESTORE_DIR=$$(ls -dt $(BACKUP_DIR)/backup_* 2>/dev/null | head -1); \
+	fi; \
+	if [ -z "$$RESTORE_DIR" ] || [ ! -d "$$RESTORE_DIR" ]; then \
+		echo -e "$(RED)$(CROSS) No backup found$(NC)"; \
+		exit 1; \
+	fi; \
+	if [ ! -f "$$RESTORE_DIR/database.db" ]; then \
+		echo -e "$(RED)$(CROSS) Invalid backup: $$RESTORE_DIR$(NC)"; \
+		exit 1; \
+	fi; \
+	echo -e "$(INFO) Restoring from: $$RESTORE_DIR"; \
+	docker volume create $(PROJECT_NAME)_sqlite_data 2>/dev/null || true; \
+	docker run --rm \
+		-v "$$RESTORE_DIR":/source:ro \
+		-v $(PROJECT_NAME)_sqlite_data:/dest \
+		alpine sh -c "cp /source/database.db /dest/ && mkdir -p /dest/audio && cp -a /source/podcasts/. /dest/audio/ 2>/dev/null || true"; \
+	if [ -d "$$RESTORE_DIR/reels" ]; then \
+		docker volume create $(PROJECT_NAME)_generated_reels 2>/dev/null || true; \
+		docker run --rm \
+			-v "$$RESTORE_DIR/reels":/source:ro \
+			-v $(PROJECT_NAME)_generated_reels:/dest \
+			alpine sh -c "cp -a /source/. /dest/"; \
+	fi; \
+	echo -e "$(GREEN)$(CHECK) Restore complete$(NC)"
+
+backup-status:
+	@LATEST=$$(ls -dt $(BACKUP_DIR)/backup_* 2>/dev/null | head -1); \
+	if [ -n "$$LATEST" ] && [ -f "$$LATEST/database.db" ]; then \
+		echo ""; \
+		echo -e "$(WHITE)Latest Backup: $$(basename $$LATEST)$(NC)"; \
+		echo ""; \
+		DB_SIZE=$$(du -h "$$LATEST/database.db" | cut -f1); \
+		DB_DATE=$$(stat -f "%Sm" -t "%Y-%m-%d %H:%M" "$$LATEST/database.db" 2>/dev/null || stat -c "%y" "$$LATEST/database.db" 2>/dev/null | cut -d'.' -f1); \
+		echo -e "$(GREEN)[OK]$(NC) Database: $$DB_SIZE (Modified: $$DB_DATE)"; \
+		if command -v sqlite3 > /dev/null 2>&1; then \
+			echo "    Records:"; \
+			sqlite3 "$$LATEST/database.db" "SELECT '    - Users: ' || COUNT(*) FROM user;" 2>/dev/null || true; \
+			sqlite3 "$$LATEST/database.db" "SELECT '    - Posts: ' || COUNT(*) FROM post;" 2>/dev/null || true; \
+			sqlite3 "$$LATEST/database.db" "SELECT '    - Reels: ' || COUNT(*) FROM reel;" 2>/dev/null || true; \
+			sqlite3 "$$LATEST/database.db" "SELECT '    - Papers: ' || COUNT(*) FROM paper;" 2>/dev/null || true; \
+			sqlite3 "$$LATEST/database.db" "SELECT '    - Podcasts: ' || COUNT(*) FROM podcast;" 2>/dev/null || true; \
+			sqlite3 "$$LATEST/database.db" "SELECT '    - Communities: ' || COUNT(*) FROM community;" 2>/dev/null || true; \
+		fi; \
+		echo ""; \
+		if [ -d "$$LATEST/reels" ]; then \
+			REELS_COUNT=$$(find "$$LATEST/reels" -name "*.mp4" 2>/dev/null | wc -l | tr -d ' '); \
+			REELS_SIZE=$$(du -sh "$$LATEST/reels" 2>/dev/null | cut -f1); \
+			echo -e "$(GREEN)[OK]$(NC) Reels: $$REELS_COUNT videos ($$REELS_SIZE)"; \
+		fi; \
+		if [ -d "$$LATEST/podcasts" ]; then \
+			PODCAST_COUNT=$$(find "$$LATEST/podcasts" -type f 2>/dev/null | wc -l | tr -d ' '); \
+			PODCAST_SIZE=$$(du -sh "$$LATEST/podcasts" 2>/dev/null | cut -f1); \
+			echo -e "$(GREEN)[OK]$(NC) Podcasts: $$PODCAST_COUNT files ($$PODCAST_SIZE)"; \
+		fi; \
+		echo ""; \
+	else \
+		echo -e "$(YELLOW)$(WARN) No backups found$(NC)"; \
+	fi
+
+backup-list:
+	@echo ""
+	@echo -e "$(WHITE)Backups in db_backups/:$(NC)"
+	@echo ""
+	@if [ -d "$(BACKUP_DIR)" ]; then \
+		FOUND=0; \
+		FIRST=1; \
+		for dir in $$(ls -dt $(BACKUP_DIR)/backup_* 2>/dev/null); do \
+			if [ -f "$$dir/database.db" ]; then \
+				SIZE=$$(du -sh "$$dir" 2>/dev/null | cut -f1); \
+				NAME=$$(basename "$$dir"); \
+				if [ "$$FIRST" = "1" ]; then \
+					echo -e "  $(GREEN)[LATEST]$(NC) $$NAME ($$SIZE)"; \
+					FIRST=0; \
+				else \
+					echo -e "  $(CYAN)[OK]$(NC)     $$NAME ($$SIZE)"; \
+				fi; \
+				FOUND=1; \
+			fi; \
+		done; \
+		if [ "$$FOUND" = "0" ]; then \
+			echo -e "  $(YELLOW)$(WARN) No backups found$(NC)"; \
+		else \
+			COUNT=$$(ls -d $(BACKUP_DIR)/backup_* 2>/dev/null | wc -l | tr -d ' '); \
+			echo ""; \
+			echo -e "  Total: $$COUNT backup(s) (max: $(MAX_BACKUP_VERSIONS))"; \
+			echo -e "  $(INFO) Restore latest: make restore"; \
+			echo -e "  $(INFO) Restore specific: make restore V=YYYYMMDD_HHMMSS"; \
+		fi; \
+	else \
+		echo -e "  $(YELLOW)$(WARN) No backups found$(NC)"; \
+	fi
+	@echo ""
+
+# -----------------------------------------------------------------------------
+# Cron Jobs
+# -----------------------------------------------------------------------------
+CRON_SCHEDULE := 0 2 * * *
+CRON_CMD := cd $(shell pwd) && make backup >> $(shell pwd)/$(BACKUP_DIR)/cron.log 2>&1
+CRON_MARKER := \# project-hadron-backup
+
+cron-install:
+	@echo -e "$(BLUE)$(ARROW) Installing backup cron job...$(NC)"
+	@(crontab -l 2>/dev/null | grep -v "$(CRON_MARKER)"; \
+		echo "$(CRON_SCHEDULE) $(CRON_CMD) $(CRON_MARKER)") | crontab -
+	@echo -e "$(GREEN)$(CHECK) Cron job installed$(NC)"
+	@echo -e "$(INFO) Schedule: Daily at 2:00 AM"
+	@echo -e "$(INFO) Log file: $(BACKUP_DIR)/cron.log"
+
+cron-remove:
+	@echo -e "$(BLUE)$(ARROW) Removing backup cron job...$(NC)"
+	@crontab -l 2>/dev/null | grep -v "$(CRON_MARKER)" | crontab - || true
+	@echo -e "$(GREEN)$(CHECK) Cron job removed$(NC)"
+
+cron-status:
+	@echo ""
+	@echo -e "$(WHITE)Cron Job Status:$(NC)"
+	@echo ""
+	@if crontab -l 2>/dev/null | grep -q "$(CRON_MARKER)"; then \
+		echo -e "  $(GREEN)[OK]$(NC) Backup cron job is installed"; \
+		echo -e "  $(INFO) Schedule: $(CRON_SCHEDULE) (Daily at 2:00 AM)"; \
+		if [ -f "$(BACKUP_DIR)/cron.log" ]; then \
+			echo -e "  $(INFO) Last run:"; \
+			tail -3 $(BACKUP_DIR)/cron.log 2>/dev/null | sed 's/^/       /'; \
+		fi; \
+	else \
+		echo -e "  $(YELLOW)$(WARN) Backup cron job is NOT installed$(NC)"; \
+		echo -e "  $(INFO) Run 'make cron-install' to enable automatic backups"; \
+	fi
+	@echo ""
+
+# -----------------------------------------------------------------------------
+# Utilities
+# -----------------------------------------------------------------------------
+seed:
+	@./scripts/seed.sh
+
+reset-db:
+	@echo -e "$(RED)$(WARN) This will delete all data in the database$(NC)"
+	@read -p "Are you sure? [y/N] " confirm && [ "$$confirm" = "y" ] || exit 1
+	@echo -e "$(BLUE)$(ARROW) Resetting database...$(NC)"
+	@docker compose exec backend rm -f /data/database.db
+	@docker compose restart backend
+	@echo -e "$(GREEN)$(CHECK) Database reset complete$(NC)"
+
+# -----------------------------------------------------------------------------
+# Default
+# -----------------------------------------------------------------------------
+.DEFAULT_GOAL := help

@@ -4,8 +4,17 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import {
-  Search, Loader2, X, FileText, Video, Headphones,
-  Users, MessageSquare, Sparkles, TrendingUp, FlaskConical
+  Search,
+  Loader2,
+  X,
+  FileText,
+  Video,
+  Headphones,
+  Users,
+  MessageSquare,
+  Sparkles,
+  TrendingUp,
+  FlaskConical,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -22,7 +31,14 @@ import { SearchResultSection } from "@/components/explore/SearchResultSection";
 import { PaperGridItem } from "@/components/explore/PaperGridItem";
 import { LabListItem } from "@/components/explore/LabListItem";
 
-type FilterType = "all" | "posts" | "reels" | "podcasts" | "users" | "communities" | "discussions";
+type FilterType =
+  | "all"
+  | "posts"
+  | "reels"
+  | "podcasts"
+  | "users"
+  | "communities"
+  | "discussions";
 
 const filters: { id: FilterType; label: string; icon: any }[] = [
   { id: "all", label: "All", icon: Sparkles },
@@ -62,7 +78,7 @@ export default function ExplorePage() {
   const {
     data: searchResults,
     isLoading: loadingSearch,
-    isFetching: fetchingSearch
+    isFetching: fetchingSearch,
   } = useQuery({
     queryKey: ["unified-search", debouncedQuery],
     queryFn: () => api.search.all(debouncedQuery, 15),
@@ -105,20 +121,22 @@ export default function ExplorePage() {
       reels: activeFilter === "reels" ? searchResults.reels : [],
       podcasts: activeFilter === "podcasts" ? searchResults.podcasts : [],
       users: activeFilter === "users" ? searchResults.users : [],
-      communities: activeFilter === "communities" ? searchResults.communities : [],
-      discussions: activeFilter === "discussions" ? searchResults.discussions : [],
+      communities:
+        activeFilter === "communities" ? searchResults.communities : [],
+      discussions:
+        activeFilter === "discussions" ? searchResults.discussions : [],
     };
   }, [searchResults, activeFilter]);
 
   // Check if we have any results
-  const hasResults = filteredResults && (
-    filteredResults.posts.length > 0 ||
-    filteredResults.reels.length > 0 ||
-    filteredResults.podcasts.length > 0 ||
-    filteredResults.users.length > 0 ||
-    filteredResults.communities.length > 0 ||
-    filteredResults.discussions.length > 0
-  );
+  const hasResults =
+    filteredResults &&
+    (filteredResults.posts.length > 0 ||
+      filteredResults.reels.length > 0 ||
+      filteredResults.podcasts.length > 0 ||
+      filteredResults.users.length > 0 ||
+      filteredResults.communities.length > 0 ||
+      filteredResults.discussions.length > 0);
 
   // Render search results
   const renderSearchResults = () => {
@@ -136,7 +154,9 @@ export default function ExplorePage() {
         <div className="flex flex-col items-center justify-center py-20 text-neutral-400">
           <Search className="w-12 h-12 mb-4 text-neutral-600" />
           <p className="text-base font-medium mb-1">No results found</p>
-          <p className="text-sm text-neutral-500">Try different keywords or filters</p>
+          <p className="text-sm text-neutral-500">
+            Try different keywords or filters
+          </p>
         </div>
       );
     }
@@ -151,7 +171,6 @@ export default function ExplorePage() {
             title="Posts"
             icon={FileText}
             count={filteredResults.posts.length}
-
             layout="grid"
             gridCols={3}
           >
@@ -175,7 +194,6 @@ export default function ExplorePage() {
             title="Reels"
             icon={Video}
             count={filteredResults.reels.length}
-
             layout="grid"
             gridCols={2}
           >
@@ -202,7 +220,6 @@ export default function ExplorePage() {
             title="Podcasts"
             icon={Headphones}
             count={filteredResults.podcasts.length}
-
             layout="list"
           >
             {filteredResults.podcasts.slice(0, 4).map((podcast: any) => (
@@ -225,7 +242,6 @@ export default function ExplorePage() {
             title="Users"
             icon={Users}
             count={filteredResults.users.length}
-
             layout="list"
           >
             {filteredResults.users.slice(0, 4).map((user: any) => (
@@ -250,7 +266,6 @@ export default function ExplorePage() {
             title="Communities"
             icon={MessageSquare}
             count={filteredResults.communities.length}
-
             layout="list"
           >
             {filteredResults.communities.slice(0, 4).map((community: any) => (
@@ -274,7 +289,6 @@ export default function ExplorePage() {
             title="Discussions"
             icon={MessageSquare}
             count={filteredResults.discussions.length}
-
             layout="list"
           >
             {filteredResults.discussions.slice(0, 4).map((discussion: any) => (
@@ -316,7 +330,6 @@ export default function ExplorePage() {
           title="Recommended Papers"
           icon={TrendingUp}
           count={trendingPapers?.length || 0}
-
           layout="grid"
           gridCols={3}
         >
@@ -328,6 +341,7 @@ export default function ExplorePage() {
               authors={paper.authors}
               publishedDate={paper.published_date}
               url={paper.url}
+              postId={paper.post_id}
             />
           ))}
         </SearchResultSection>
@@ -338,7 +352,7 @@ export default function ExplorePage() {
             title="Research Labs"
             icon={FlaskConical}
             count={labs.length}
-            onSeeAll={() => router.push('/labs')}
+            onSeeAll={() => router.push("/labs")}
             layout="list"
           >
             {labs.slice(0, 5).map((lab: any) => (
@@ -363,10 +377,14 @@ export default function ExplorePage() {
       <div className="sticky top-0 z-20 bg-black/90 backdrop-blur-xl border-b border-neutral-800">
         {/* Search Bar */}
         <div className="px-4 pt-4 pb-3">
-          <div className={cn(
-            "relative flex items-center bg-neutral-900/80 rounded-2xl border transition-all duration-200",
-            isSearchFocused ? "border-neutral-600 ring-1 ring-neutral-600" : "border-neutral-800"
-          )}>
+          <div
+            className={cn(
+              "relative flex items-center bg-neutral-900/80 rounded-2xl border transition-all duration-200",
+              isSearchFocused
+                ? "border-neutral-600 ring-1 ring-neutral-600"
+                : "border-neutral-800",
+            )}
+          >
             <Search className="absolute left-4 w-5 h-5 text-neutral-400" />
             <input
               type="text"
@@ -420,20 +438,25 @@ export default function ExplorePage() {
                   let count = 0;
                   if (searchResults) {
                     if (filter.id === "all") {
-                      count = (
+                      count =
                         searchResults.posts.length +
                         searchResults.reels.length +
                         searchResults.podcasts.length +
                         searchResults.users.length +
                         searchResults.communities.length +
-                        searchResults.discussions.length
-                      );
-                    } else if (filter.id === "posts") count = searchResults.posts.length;
-                    else if (filter.id === "reels") count = searchResults.reels.length;
-                    else if (filter.id === "podcasts") count = searchResults.podcasts.length;
-                    else if (filter.id === "users") count = searchResults.users.length;
-                    else if (filter.id === "communities") count = searchResults.communities.length;
-                    else if (filter.id === "discussions") count = searchResults.discussions.length;
+                        searchResults.discussions.length;
+                    } else if (filter.id === "posts")
+                      count = searchResults.posts.length;
+                    else if (filter.id === "reels")
+                      count = searchResults.reels.length;
+                    else if (filter.id === "podcasts")
+                      count = searchResults.podcasts.length;
+                    else if (filter.id === "users")
+                      count = searchResults.users.length;
+                    else if (filter.id === "communities")
+                      count = searchResults.communities.length;
+                    else if (filter.id === "discussions")
+                      count = searchResults.discussions.length;
                   }
 
                   return (
@@ -444,16 +467,18 @@ export default function ExplorePage() {
                         "flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200",
                         isActive
                           ? "bg-white text-black"
-                          : "bg-neutral-800/80 text-neutral-300 hover:bg-neutral-700"
+                          : "bg-neutral-800/80 text-neutral-300 hover:bg-neutral-700",
                       )}
                     >
                       <Icon className="w-4 h-4" />
                       {filter.label}
                       {count > 0 && (
-                        <span className={cn(
-                          "text-xs px-1.5 py-0.5 rounded-full",
-                          isActive ? "bg-black/20" : "bg-neutral-600"
-                        )}>
+                        <span
+                          className={cn(
+                            "text-xs px-1.5 py-0.5 rounded-full",
+                            isActive ? "bg-black/20" : "bg-neutral-600",
+                          )}
+                        >
                           {count}
                         </span>
                       )}
@@ -464,8 +489,6 @@ export default function ExplorePage() {
             </motion.div>
           )}
         </AnimatePresence>
-
-
       </div>
 
       {/* Main Content Area */}

@@ -178,14 +178,34 @@ db-shell:
 # Production
 # -----------------------------------------------------------------------------
 prod:
-	@echo -e "$(BLUE)$(ARROW) Starting production environment...$(NC)"
-	@docker compose -f docker-compose.prod.yml up -d
-	@echo -e "$(GREEN)$(CHECK) Production environment started$(NC)"
+	@echo -e "$(BLUE)$(ARROW) Detecting network configuration...$(NC)"
+	@CURRENT_HOST=$$(grep -E "^BACKEND_HOST=" .env 2>/dev/null | cut -d= -f2); \
+	if [ "$$CURRENT_HOST" = "auto" ] || [ -z "$$CURRENT_HOST" ]; then \
+		DETECTED_IP=$$(./scripts/get-local-ip.sh); \
+		echo -e "$(INFO) Auto-detected IP: $$DETECTED_IP"; \
+		export BACKEND_HOST=$$DETECTED_IP; \
+	else \
+		DETECTED_IP=$$CURRENT_HOST; \
+		echo -e "$(INFO) Using configured host: $$DETECTED_IP"; \
+	fi; \
+	echo -e "$(BLUE)$(ARROW) Starting production environment...$(NC)"; \
+	BACKEND_HOST=$$DETECTED_IP docker compose -f docker-compose.prod.yml up -d; \
+	echo -e "$(GREEN)$(CHECK) Production environment started$(NC)"
 
 prod-build:
-	@echo -e "$(BLUE)$(ARROW) Building and starting production environment...$(NC)"
-	@docker compose -f docker-compose.prod.yml up -d --build
-	@echo -e "$(GREEN)$(CHECK) Production environment ready$(NC)"
+	@echo -e "$(BLUE)$(ARROW) Detecting network configuration...$(NC)"
+	@CURRENT_HOST=$$(grep -E "^BACKEND_HOST=" .env 2>/dev/null | cut -d= -f2); \
+	if [ "$$CURRENT_HOST" = "auto" ] || [ -z "$$CURRENT_HOST" ]; then \
+		DETECTED_IP=$$(./scripts/get-local-ip.sh); \
+		echo -e "$(INFO) Auto-detected IP: $$DETECTED_IP"; \
+		export BACKEND_HOST=$$DETECTED_IP; \
+	else \
+		DETECTED_IP=$$CURRENT_HOST; \
+		echo -e "$(INFO) Using configured host: $$DETECTED_IP"; \
+	fi; \
+	echo -e "$(BLUE)$(ARROW) Building and starting production environment...$(NC)"; \
+	BACKEND_HOST=$$DETECTED_IP docker compose -f docker-compose.prod.yml up -d --build; \
+	echo -e "$(GREEN)$(CHECK) Production environment ready$(NC)"
 
 # -----------------------------------------------------------------------------
 # Backup & Restore

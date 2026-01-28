@@ -96,7 +96,14 @@ class ApiClient {
           }
         }
       }
-      throw new Error(`API Error: ${response.statusText}`);
+      let errorMessage = response.statusText;
+      try {
+        const errorData = await response.json();
+        errorMessage = errorData.detail || errorData.message || errorMessage;
+      } catch (e) {
+        // Ignore JSON parse error
+      }
+      throw new Error(errorMessage);
     }
 
     return response.json();

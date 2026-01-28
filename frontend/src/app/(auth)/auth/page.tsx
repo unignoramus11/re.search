@@ -49,7 +49,7 @@ export default function AuthPage() {
       }
     } catch (error) {
       toast.error(isLogin ? "Login failed" : "Registration failed", {
-        description: "Please check your credentials and try again.",
+        description: error instanceof Error ? error.message : "Please check your credentials and try again.",
       });
     } finally {
       setLoading(false);

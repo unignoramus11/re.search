@@ -19,10 +19,12 @@ from .models import (
     Vote,
     Category,
 )
+from .papers_service import add_paper_by_arxiv_id
 from datetime import datetime, timedelta
 import random
 import json
 import os
+import time
 from passlib.context import CryptContext
 from .utils.colors import get_unique_community_color
 
@@ -58,74 +60,6 @@ def load_json_file(filename: str) -> list:
     print(f"Warning: Could not find {filename} in seed_databank")
     return []
 
-
-# Sample research papers data for seeding
-SAMPLE_PAPERS = [
-    {
-        "arxiv_id": "2401.00001",
-        "title": "Attention Is All You Need: A Comprehensive Review",
-        "abstract": "The Transformer architecture has revolutionized natural language processing and beyond. This paper provides a comprehensive review of attention mechanisms, their applications, and future directions in deep learning research.",
-        "authors": "John Smith, Jane Doe, Alex Johnson",
-        "category_code": "cs.CL",
-        "categories": ["cs.CL", "cs.AI", "cs.LG"],
-    },
-    {
-        "arxiv_id": "2401.00002",
-        "title": "Deep Reinforcement Learning for Robotic Manipulation",
-        "abstract": "We present a novel deep reinforcement learning approach for robotic manipulation tasks. Our method achieves state-of-the-art performance on multiple benchmarks while requiring significantly less training time.",
-        "authors": "Sarah Chen, Michael Brown, Lisa Wang",
-        "category_code": "cs.RO",
-        "categories": ["cs.RO", "cs.AI", "cs.LG"],
-    },
-    {
-        "arxiv_id": "2401.00003",
-        "title": "Vision Transformers for Medical Image Analysis",
-        "abstract": "This paper explores the application of Vision Transformers (ViT) in medical imaging. We demonstrate significant improvements in disease detection accuracy compared to traditional CNN-based methods.",
-        "authors": "David Kim, Emily Zhang, Robert Lee",
-        "category_code": "cs.CV",
-        "categories": ["cs.CV", "cs.AI"],
-    },
-    {
-        "arxiv_id": "2401.00004",
-        "title": "Quantum Computing for Machine Learning: A Survey",
-        "abstract": "Quantum machine learning represents the intersection of quantum computing and machine learning. This comprehensive survey covers quantum algorithms for supervised and unsupervised learning.",
-        "authors": "Maria Garcia, James Wilson, Anna Martinez",
-        "category_code": "cs.LG",
-        "categories": ["cs.LG", "quant-ph"],
-    },
-    {
-        "arxiv_id": "2401.00005",
-        "title": "Neural Architecture Search: Methods and Applications",
-        "abstract": "Neural Architecture Search (NAS) automates the design of neural network architectures. We review recent advances in search strategies, evaluation methods, and practical applications.",
-        "authors": "Chris Taylor, Jennifer Adams, Kevin Brown",
-        "category_code": "cs.AI",
-        "categories": ["cs.AI", "cs.LG", "cs.NE"],
-    },
-    {
-        "arxiv_id": "2401.00006",
-        "title": "Federated Learning: Privacy-Preserving Machine Learning",
-        "abstract": "Federated learning enables collaborative model training without sharing raw data. This paper presents new algorithms for handling heterogeneous data distributions and communication efficiency.",
-        "authors": "Rachel Green, Thomas White, Nancy Black",
-        "category_code": "cs.CR",
-        "categories": ["cs.CR", "cs.LG", "cs.DC"],
-    },
-    {
-        "arxiv_id": "2401.00007",
-        "title": "Graph Neural Networks for Social Network Analysis",
-        "abstract": "We introduce a novel graph neural network architecture for analyzing social networks. Our approach captures both structural and temporal dynamics of user interactions.",
-        "authors": "Mark Johnson, Laura Davis, Peter Wilson",
-        "category_code": "cs.SI",
-        "categories": ["cs.SI", "cs.LG", "cs.AI"],
-    },
-    {
-        "arxiv_id": "2401.00008",
-        "title": "Explainable AI: Making Black-Box Models Interpretable",
-        "abstract": "As AI systems become more complex, interpretability becomes crucial. This paper surveys methods for explaining predictions of deep learning models in various domains.",
-        "authors": "Sophie Turner, Daniel Moore, Emma Harris",
-        "category_code": "cs.AI",
-        "categories": ["cs.AI", "cs.LG", "cs.HC"],
-    },
-]
 
 # Sample attractive abstracts for posts
 ATTRACTIVE_ABSTRACTS = [
@@ -361,151 +295,93 @@ def seed_sample_communities(session: Session, users: list) -> list:
 
 
 def seed_papers(session: Session, labs_map: dict) -> list:
-    """Seed sample research papers"""
+    """Seed papers by fetching from arXiv using arxiv_id from papers.json"""
     print("Seeding Papers...")
 
     papers = []
-    lab_codes = list(labs_map.keys())
+    papers_data = load_json_file("papers.json")
 
-    for paper_data in SAMPLE_PAPERS:
-        # Check if already exists
-        existing = session.exec(
-            select(Paper).where(Paper.arxiv_id == paper_data["arxiv_id"])
-        ).first()
+    if not papers_data:
+        print("  No papers data found in papers.json")
+        return papers
 
-        if existing:
-            papers.append(existing)
+    total = len(papers_data)
+    success_count = 0
+
+    for i, paper_data in enumerate(papers_data, 1):
+        arxiv_id = paper_data.get("arxiv_id")
+        lab_code = paper_data.get("lab_code", "EXT")
+
+        if not arxiv_id:
+            print(f"  [{i}/{total}] Skipping entry without arxiv_id")
             continue
 
-        # Assign to a random lab
-        lab_code = random.choice(lab_codes)
-        lab = labs_map.get(lab_code)
+        try:
+            print(f"  [{i}/{total}] Fetching {arxiv_id} from arXiv...")
 
-        paper = Paper(
-            arxiv_id=paper_data["arxiv_id"],
-            title=paper_data["title"],
-            abstract=paper_data["abstract"],
-            authors=paper_data["authors"],
-            url=f"https://arxiv.org/abs/{paper_data['arxiv_id']}",
-            pdf_url=f"https://arxiv.org/pdf/{paper_data['arxiv_id']}.pdf",
-            published_date=datetime.utcnow() - timedelta(days=random.randint(1, 30)),
-            category_code=paper_data["category_code"],
-            categories=json.dumps(paper_data["categories"]),
-            lab_id=lab.id if lab else None,
-        )
-        session.add(paper)
-        session.flush()
-        session.refresh(paper)
-        papers.append(paper)
+            # Use add_paper_by_arxiv_id to fetch from arXiv and create paper/post/reel
+            paper, post, reel, podcast = add_paper_by_arxiv_id(
+                session=session,
+                arxiv_id=arxiv_id,
+                lab_code=lab_code,
+                create_post=True,
+                create_reel=True,
+                create_podcast=False,
+            )
 
-    session.commit()
-    print(f"  Created/loaded {len(papers)} papers")
+            papers.append(paper)
+            success_count += 1
+
+            # Verify post and reel were created
+            post_status = "✓" if post else "✗"
+            reel_status = "✓" if reel else "✗"
+
+            print(f"      ✓ Paper: {paper.title[:50]}...")
+            print(f"      {post_status} Post | {reel_status} Reel")
+
+            # Add small delay between papers for system stability
+            # Carousel + reel generation already takes significant time per paper
+            if i < total:
+                delay = 3  # 3 seconds between papers
+                print(f"      Waiting {delay}s before next paper...")
+                time.sleep(delay)
+
+        except Exception as e:
+            print(f"  [{i}/{total}] ✗ Error fetching paper {arxiv_id}: {e}")
+            import traceback
+
+            traceback.print_exc()
+            continue
+
+    print(f"  Successfully added {success_count}/{total} papers")
     return papers
 
 
 def seed_posts(session: Session, papers: list, users: list) -> list:
-    """Seed sample posts from papers"""
-    print("Seeding Posts...")
+    """Get posts that were created by seed_papers (via add_paper_by_arxiv_id)"""
+    print("Checking Posts...")
 
     posts = []
+    for paper in papers:
+        post = session.exec(select(Post).where(Post.paper_id == paper.id)).first()
+        if post:
+            posts.append(post)
 
-    for i, paper in enumerate(papers):
-        # Check if post already exists for this paper
-        existing = session.exec(select(Post).where(Post.paper_id == paper.id)).first()
-
-        if existing:
-            posts.append(existing)
-            continue
-
-        # Create post from paper
-        attractive_abstract = ATTRACTIVE_ABSTRACTS[i % len(ATTRACTIVE_ABSTRACTS)]
-
-        # Generate slides with images
-        slides = [
-            {
-                "image_url": f"https://picsum.photos/seed/{paper.arxiv_id}_1/800/600",
-                "description": paper.title,
-            },
-            {
-                "image_url": f"https://picsum.photos/seed/{paper.arxiv_id}_2/800/600",
-                "description": "Key Findings",
-            },
-            {
-                "image_url": f"https://picsum.photos/seed/{paper.arxiv_id}_3/800/600",
-                "description": "Methodology",
-            },
-        ]
-
-        post = Post(
-            content=(
-                paper.abstract[:500] + "..."
-                if len(paper.abstract) > 500
-                else paper.abstract
-            ),
-            image_url=f"https://picsum.photos/seed/{paper.arxiv_id}/800/600",
-            type="paper",
-            slides=json.dumps(slides),
-            attractive_abstract=attractive_abstract,
-            like_count=random.randint(10, 500),
-            user_id=random.choice(users).id if users else None,
-            paper_id=paper.id,
-            created_at=datetime.utcnow() - timedelta(hours=random.randint(1, 72)),
-        )
-        session.add(post)
-        posts.append(post)
-
-    session.commit()
-    print(f"  Created/loaded {len(posts)} posts")
+    print(f"  Found {len(posts)} posts")
     return posts
 
 
 def seed_reels(session: Session, papers: list, users: list) -> list:
-    """Seed sample reels from papers"""
-    print("Seeding Reels...")
+    """Get reels that were created by seed_papers (via add_paper_by_arxiv_id)"""
+    print("Checking Reels...")
 
     reels = []
-
     for paper in papers:
-        # Check if reel already exists for this paper
-        existing = session.exec(select(Reel).where(Reel.paper_id == paper.id)).first()
+        reel = session.exec(select(Reel).where(Reel.paper_id == paper.id)).first()
+        if reel:
+            reels.append(reel)
 
-        if existing:
-            reels.append(existing)
-            continue
-
-        # Create script from paper abstract
-        script = f"""Welcome to this research summary!
-
-Today we're exploring: {paper.title}
-
-{paper.abstract[:300]}...
-
-Key takeaways:
-- Revolutionary approach in {paper.category_code or 'AI research'}
-- Authored by {paper.authors.split(',')[0]} and colleagues
-- Published on arXiv
-
-Don't forget to like and follow for more research content!"""
-
-        reel = Reel(
-            video_url=None,  # Will be generated or placeholder
-            caption=f"🔬 {paper.title[:100]}... #Research #AI #Science",
-            script=script,
-            status="pending",  # Can be generated later
-            generation_mode="idea",
-            duration=30.0,
-            like_count=random.randint(50, 1000),
-            dislike_count=random.randint(0, 50),
-            paper_id=paper.id,
-            user_id=random.choice(users).id if users else None,
-            arxiv_id=paper.arxiv_id,
-            created_at=datetime.utcnow() - timedelta(hours=random.randint(1, 48)),
-        )
-        session.add(reel)
-        reels.append(reel)
-
-    session.commit()
-    print(f"  Created/loaded {len(reels)} reels")
+    print(f"  Found {len(reels)} reels")
     return reels
 
 
@@ -594,6 +470,7 @@ def seed_comments(session: Session, posts: list, users: list) -> list:
 def seed_data():
     """
     Main seeding function - resets database and seeds all initial data
+    NOTE: Papers are NOT seeded here. Use add_papers.sh to add papers separately.
     """
     # 1. Reset Database
     print("=" * 60)
@@ -617,21 +494,18 @@ def seed_data():
         # 5. Seed Sample Communities
         communities = seed_sample_communities(session, users)
 
-        # 6. Seed Sample Papers
-        papers = seed_papers(session, labs_map)
-
-        # 7. Seed Posts from Papers
-        posts = seed_posts(session, papers, users)
-
-        # 8. Seed Reels from Papers
-        reels = seed_reels(session, papers, users)
+        # Papers, Posts, and Reels are NOT seeded here
+        # Use add_papers.sh to add papers separately without clearing the database
+        papers = []
+        posts = []
+        reels = []
 
         # 9. Seed Discussions in Communities - DISABLED (communities exist, no topics)
         # discussions = seed_discussions(session, communities, users)
         discussions = []
 
-        # 11. Seed Comments on Posts
-        comments = seed_comments(session, posts, users)
+        # 11. Seed Comments (none since no posts)
+        comments = []
 
         print("\n" + "=" * 60)
         print("✅ Seeding Complete!")
@@ -640,7 +514,7 @@ def seed_data():
         print(f"  Labs: {len(labs_map)}")
         print(f"  Users: {len(users)}")
         print(f"  Communities: {len(communities)}")
-        print(f"  Papers: {len(papers)}")
+        print(f"  Papers: {len(papers)} (use add_papers.sh to add papers)")
         print(f"  Posts: {len(posts)}")
         print(f"  Reels: {len(reels)}")
         print(f"  Podcasts: 0 (Admin-only)")
@@ -654,6 +528,10 @@ def seed_data():
                 email = user_data["email"]
                 username = email.split("@")[0].replace(".", "_")
                 print(f"   Username: {username}, Password: {user_data['password']}")
+
+        print("\n" + "=" * 60)
+        print("📄 To add papers, run: ./add_papers.sh")
+        print("=" * 60)
 
 
 def seed_data_incremental():

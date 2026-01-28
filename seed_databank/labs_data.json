@@ -1,0 +1,107 @@
+[
+    {
+        "code": "EXT",
+        "name": "Global Researcher",
+        "field_of_study": "Everything",
+        "website": "",
+        "logo": "./assets/lab_logos/placeholder.png"
+    },
+    {
+        "code": "IIIT",
+        "name": "International Institute of Information Technology",
+        "field_of_study": "Computer Science & Engineering",
+        "website": "https://iiit.ac.in",
+        "logo": "./assets/lab_logos/iiit.png"
+    },
+    {
+        "code": "CVIT",
+        "name": "Center for Visual Information Technology",
+        "field_of_study": "Computer Vision",
+        "website": "https://cvit.iiit.ac.in",
+        "logo": "./assets/lab_logos/cvit.png"
+    },
+    {
+        "code": "LTRC",
+        "name": "Language Technologies Research Center",
+        "field_of_study": "NLP & Linguistics",
+        "website": "https://ltrc.iiit.ac.in",
+        "logo": "./assets/lab_logos/ltrc.png"
+    },
+    {
+        "code": "RRC",
+        "name": "Robotics Research Center",
+        "field_of_study": "Robotics & Control",
+        "website": "https://robotics.iiit.ac.in",
+        "logo": "./assets/lab_logos/rrc.png"
+    },
+    {
+        "code": "CSTAR",
+        "name": "Center for Security, Theory and Algorithmic Research",
+        "field_of_study": "Theory & Crypto",
+        "website": "https://cstar.iiit.ac.in",
+        "logo": "./assets/lab_logos/cstar.png"
+    },
+    {
+        "code": "MLL",
+        "name": "Machine Learning Lab",
+        "field_of_study": "Machine Learning",
+        "website": "https://mll.iiit.ac.in",
+        "logo": "./assets/lab_logos/mll.png"
+    },
+    {
+        "code": "DSAC",
+        "name": "Data Sciences and Analytics Center",
+        "field_of_study": "Data Science & Analytics",
+        "website": "https://dsac.iiit.ac.in",
+        "logo": "./assets/lab_logos/placeholder.png"
+    },
+    {
+        "code": "SERC",
+        "name": "Software Engineering Research Center",
+        "field_of_study": "Software Engineering",
+        "website": "https://serc.iiit.ac.in",
+        "logo": "./assets/lab_logos/serc.png"
+    },
+    {
+        "code": "CSG",
+        "name": "Computer Systems Group",
+        "field_of_study": "Computer Systems & Networks",
+        "website": "https://csg.iiit.ac.in",
+        "logo": "./assets/lab_logos/placeholder.png"
+    },
+    {
+        "code": "HSRC",
+        "name": "Human Sciences Research Center",
+        "field_of_study": "Human Sciences",
+        "website": "https://hsrc.iiit.ac.in",
+        "logo": "./assets/lab_logos/placeholder.png"
+    },
+    {
+        "code": "CQST",
+        "name": "Center for Quantum Science and Technology",
+        "field_of_study": "Quantum Computing",
+        "website": "https://cqst.iiit.ac.in",
+        "logo": "./assets/lab_logos/placeholder.png"
+    },
+    {
+        "code": "SPCRC",
+        "name": "Signal Processing and Communications Research Center",
+        "field_of_study": "Signal Processing & Communications",
+        "website": "https://spcrc.iiit.ac.in",
+        "logo": "./assets/lab_logos/spcrc.png"
+    },
+    {
+        "code": "CVEST",
+        "name": "Center for VLSI and Embedded Systems Technologies",
+        "field_of_study": "VLSI & Embedded Systems",
+        "website": "https://cvest.iiit.ac.in",
+        "logo": "./assets/lab_logos/placeholder.png"
+    },
+    {
+        "code": "CCNSB",
+        "name": "Center for Computational Natural Sciences and Bioinformatics",
+        "field_of_study": "Natural Sciences & Bioinformatics",
+        "website": "https://ccnsb.iiit.ac.in",
+        "logo": "./assets/lab_logos/ccnsb.png"
+    }
+]

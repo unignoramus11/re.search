@@ -1,0 +1,70 @@
+"use client";
+
+import { ChevronRight, LucideIcon } from "lucide-react";
+import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
+
+interface SearchResultSectionProps {
+  title: string;
+  icon: LucideIcon;
+  count: number;
+  accentColor?: string;
+  children: React.ReactNode;
+  layout?: "grid" | "list";
+  gridCols?: 2 | 3;
+  onSeeAll?: () => void;
+  isExpanded?: boolean;
+}
+
+export function SearchResultSection({
+  title,
+  icon: Icon,
+  count,
+  accentColor = "text-white",
+  children,
+  layout = "list",
+  gridCols = 3,
+  onSeeAll,
+  isExpanded = true,
+}: SearchResultSectionProps) {
+  if (count === 0) return null;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2 }}
+      className="mb-6"
+    >
+      {/* Section Header */}
+      <div className="flex items-center justify-between px-4 mb-3">
+        <div className="flex items-center gap-2">
+          <Icon className={cn("w-5 h-5", accentColor)} />
+          <h2 className="text-base font-bold text-white">{title}</h2>
+          <span className="text-xs text-neutral-400 bg-neutral-800 px-2 py-0.5 rounded-full">
+            {count}
+          </span>
+        </div>
+        
+        {onSeeAll && count > 3 && (
+          <button 
+            onClick={onSeeAll}
+            className="flex items-center gap-1 text-sm text-blue-400 hover:text-blue-300 transition-colors"
+          >
+            See all
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      {/* Content */}
+      <div className={cn(
+        layout === "grid" 
+          ? `grid gap-0.5 ${gridCols === 2 ? "grid-cols-2" : "grid-cols-3"}` 
+          : "flex flex-col gap-2 px-4"
+      )}>
+        {children}
+      </div>
+    </motion.div>
+  );
+}

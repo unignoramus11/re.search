@@ -1,0 +1,16 @@
+The Atom feed for each entry includes detailed metadata fields about the e-print, such as:
+<title>: The title of the article.
+<summary>: The abstract for the article.
+<author>: An element for each author, including their name and, if provided, affiliation in an <arxiv:affiliation> sub-element.
+<id>: A URL that links to the abstract page of the article on arXiv.org (e.g., http://arxiv.org/abs/hep-ex/0307015v1).
+<published>: The initial submission date and time of the first version of the article.
+<updated>: The date and time the specific version of the article in the entry was last updated.
+<category>: The subject classifications (arXiv, ACM, or MSC) for the article.
+<arxiv:primary_category>: The primary arXiv classification for the e-print.
+<link>: Links related to the article, including:
+rel="alternate": Link to the abstract page.
+title="pdf": Link to the PDF version of the paper.
+title="doi": Link to the resolved Digital Object Identifier (DOI), if available.
+<arxiv:comment>: Author comments, which might include details like the number of pages, figures, or tables.
+<arxiv:journal_ref>: The journal reference, if the paper has been published or submitted to a journal.
+<arxiv:doi>: The DOI of the article, if available. 

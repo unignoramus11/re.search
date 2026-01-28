@@ -1,0 +1,29 @@
+"use client";
+
+import { motion } from "framer-motion";
+
+interface PodcastInfoSlideProps {
+  title: string;
+  description: string;
+}
+
+export function PodcastInfoSlide({ title, description }: PodcastInfoSlideProps) {
+  return (
+    <div className="flex flex-col items-center justify-center h-full px-8 text-center">
+      <motion.h2 
+        layoutId="podcast-title"
+        className="text-2xl font-bold text-white mb-4 leading-tight w-full break-words"
+      >
+        {title}
+      </motion.h2>
+      <motion.div 
+        layoutId="podcast-desc"
+        className="w-full max-h-[40vh] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent"
+      >
+        <p className="text-white/70 text-base leading-relaxed whitespace-pre-wrap">
+          {description}
+        </p>
+      </motion.div>
+    </div>
+  );
+}

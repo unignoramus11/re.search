@@ -1,0 +1,23 @@
+[
+  {
+    "name": "Super Admin",
+    "email": "admin@iiit.ac.in",
+    "bio": "Definitely not a student hater!",
+    "password": "iiitsux123",
+    "role": "super_admin"
+  },
+  {
+    "name": "Test Student",
+    "email": "student@iiit.ac.in",
+    "bio": "Research enthusiast exploring the frontiers of knowledge.",
+    "password": "student123",
+    "role": "student"
+  },
+  {
+    "name": "Faculty Member",
+    "email": "faculty@iiit.ac.in",
+    "bio": "Professor focused on cutting-edge AI research.",
+    "password": "faculty123",
+    "role": "faculty"
+  }
+]

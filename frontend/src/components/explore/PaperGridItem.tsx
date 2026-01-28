@@ -1,0 +1,61 @@
+"use client";
+
+import { FileText, ExternalLink, Bookmark } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface PaperGridItemProps {
+  title: string;
+  category: string;
+  authors: string;
+  publishedDate: string;
+  url: string;
+}
+
+export function PaperGridItem({ title, category, authors, publishedDate, url }: PaperGridItemProps) {
+  // Generate a deterministic gradient based on title length or char codes for visual variety
+  const getGradient = (text: string) => {
+    const gradients = [
+      "from-purple-600 to-blue-600",
+      "from-cyan-500 to-blue-500",
+      "from-emerald-500 to-teal-500",
+      "from-orange-500 to-red-500",
+      "from-pink-500 to-rose-500",
+      "from-indigo-500 to-purple-500",
+    ];
+    const index = text.length % gradients.length;
+    return gradients[index];
+  };
+
+  return (
+    <a 
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group relative aspect-square bg-ig-elevated overflow-hidden border border-ig-stroke block"
+    >
+      {/* Background Gradient / Visual */}
+      <div className={cn(
+        "absolute inset-0 bg-gradient-to-br opacity-20 group-hover:opacity-30 transition-opacity",
+        getGradient(title)
+      )} />
+
+      <div className="absolute inset-0 p-3 flex flex-col justify-between">
+         <div className="flex justify-between items-start">
+             <span className="text-[10px] font-bold uppercase tracking-wider text-white/70 bg-black/50 px-1.5 py-0.5 rounded backdrop-blur-sm">
+                 {category}
+             </span>
+             <FileText className="w-4 h-4 text-white/50" />
+         </div>
+
+         <div className="space-y-1">
+             <h3 className="text-sm font-semibold text-white leading-tight line-clamp-3 group-hover:underline decoration-white/50 underline-offset-2">
+                 {title}
+             </h3>
+             <p className="text-[10px] text-white/60 line-clamp-1">
+                 {authors}
+             </p>
+         </div>
+      </div>
+    </a>
+  );
+}

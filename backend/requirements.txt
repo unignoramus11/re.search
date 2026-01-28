@@ -1,0 +1,26 @@
+fastapi
+uvicorn
+sqlmodel
+google-genai
+python-multipart
+python-dotenv
+requests
+bcrypt==4.0.1
+passlib[bcrypt]
+python-jose[cryptography]
+feedparser
+gtts
+Pillow
+aiofiles
+pydub
+numpy
+
+# ArXiv carousel generation
+arxiv
+PyMuPDF
+
+# Video reel generation
+edge-tts
+openai-whisper
+torch
+torchaudio

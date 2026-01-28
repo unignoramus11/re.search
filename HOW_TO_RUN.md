@@ -26,18 +26,18 @@ cp .env.example .env
 docker compose up --build
 
 # 4. Seed the database (in a new terminal)
-sudo ./seed.sh
-# Or manually: docker compose exec backend python -m backend.seed
+./scripts/seed.sh
+# Or: make seed
 ```
 
 ### 🌐 Access Points
 
-| Service           | URL                                                      | Description                 |
-| ----------------- | -------------------------------------------------------- | --------------------------- |
-| Frontend          | [http://localhost:3000](http://localhost:3000)           | Main application UI         |
-| Backend API       | [http://localhost:8000](http://localhost:8000)           | REST API endpoints          |
-| API Docs (Swagger)| [http://localhost:8000/docs](http://localhost:8000/docs) | Interactive API docs        |
-| API Docs (ReDoc)  | [http://localhost:8000/redoc](http://localhost:8000/redoc)| Alternative API docs        |
+| Service            | URL                                                        | Description          |
+| ------------------ | ---------------------------------------------------------- | -------------------- |
+| Frontend           | [http://localhost:3000](http://localhost:3000)             | Main application UI  |
+| Backend API        | [http://localhost:8000](http://localhost:8000)             | REST API endpoints   |
+| API Docs (Swagger) | [http://localhost:8000/docs](http://localhost:8000/docs)   | Interactive API docs |
+| API Docs (ReDoc)   | [http://localhost:8000/redoc](http://localhost:8000/redoc) | Alternative API docs |
 
 ### 🛠️ Useful Docker Commands
 
@@ -133,11 +133,12 @@ source venv/bin/activate
 python -m backend.seed
 
 # Or use the shell script (Unix/Linux/macOS)
-cd ..
-./seed.sh
+./scripts/seed.sh
+# Or: make seed
 ```
 
 **What gets seeded:**
+
 - Default users (admin, student, faculty)
 - ArXiv categories
 - IIIT-H research labs (CVIT, LTRC, SERC, RRC, etc.)
@@ -327,7 +328,7 @@ NEXT_PUBLIC_API_URL=https://api.hadron.yourdomain.com
 1. **Hot Reload**: Both frontend and backend support hot reload. Changes will reflect automatically.
 2. **Database Reset**: Run `docker compose down -v` to completely reset the database.
 3. **API Testing**: Use the Swagger UI at `/docs` for interactive API testing.
-4. **Seeding**: Re-run `./seed.sh` anytime to reset data to defaults.
+4. **Seeding**: Re-run `make seed` or `./scripts/seed.sh` anytime to reset data to defaults.
 5. **Logs**: Use `docker compose logs -f <service>` to debug specific services.
 
 ---

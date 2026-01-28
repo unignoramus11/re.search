@@ -14,8 +14,7 @@
 # -----------------------------------------------------------------------------
 SHELL := /bin/bash
 PROJECT_NAME := project-hadron
-BACKUP_DIR := db_backup
-BACKUP_VERSIONS_DIR := db_backup/versions
+BACKUP_DIR := db_backups
 MAX_BACKUP_VERSIONS := 10
 
 # Colors
@@ -67,11 +66,11 @@ help:
 	@echo -e "  $(GREEN)make prod-build$(NC)         Rebuild and start production environment"
 	@echo ""
 	@echo -e "$(YELLOW)BACKUP & RESTORE$(NC)"
-	@echo -e "  $(GREEN)make backup$(NC)             Create backup of database and media"
-	@echo -e "  $(GREEN)make backup-versioned$(NC)   Create timestamped backup (keeps last $(MAX_BACKUP_VERSIONS))"
-	@echo -e "  $(GREEN)make restore$(NC)            Restore from latest backup"
+	@echo -e "  $(GREEN)make backup$(NC)             Create timestamped backup (keeps last $(MAX_BACKUP_VERSIONS))"
+	@echo -e "  $(GREEN)make restore$(NC)            Restore from most recent backup"
+	@echo -e "  $(GREEN)make restore V=<timestamp>$(NC)  Restore from specific backup"
 	@echo -e "  $(GREEN)make backup-status$(NC)      Show backup status and statistics"
-	@echo -e "  $(GREEN)make backup-list$(NC)        List all versioned backups"
+	@echo -e "  $(GREEN)make backup-list$(NC)        List all backups"
 	@echo ""
 	@echo -e "$(YELLOW)CRON JOBS$(NC)"
 	@echo -e "  $(GREEN)make cron-install$(NC)       Install daily backup cron job"
@@ -93,12 +92,27 @@ build:
 	@docker compose build
 	@echo -e "$(GREEN)$(CHECK) Build complete$(NC)"
 
+# Auto-detect IP address for network access
+detect-ip:
+	@./scripts/get-local-ip.sh
+
 up:
-	@echo -e "$(BLUE)$(ARROW) Starting containers...$(NC)"
-	@docker compose up -d
-	@echo -e "$(GREEN)$(CHECK) Containers started$(NC)"
-	@echo -e "$(INFO) Backend:  http://localhost:8000"
-	@echo -e "$(INFO) Frontend: http://localhost:3000"
+	@echo -e "$(BLUE)$(ARROW) Detecting network configuration...$(NC)"
+	@CURRENT_HOST=$$(grep -E "^BACKEND_HOST=" .env 2>/dev/null | cut -d= -f2); \
+	if [ "$$CURRENT_HOST" = "auto" ] || [ -z "$$CURRENT_HOST" ]; then \
+		DETECTED_IP=$$(./scripts/get-local-ip.sh); \
+		echo -e "$(INFO) Auto-detected IP: $$DETECTED_IP"; \
+		export BACKEND_HOST=$$DETECTED_IP; \
+	else \
+		DETECTED_IP=$$CURRENT_HOST; \
+		echo -e "$(INFO) Using configured host: $$DETECTED_IP"; \
+	fi; \
+	echo -e "$(BLUE)$(ARROW) Starting containers...$(NC)"; \
+	BACKEND_HOST=$$DETECTED_IP docker compose up -d; \
+	echo -e "$(GREEN)$(CHECK) Containers started$(NC)"; \
+	echo -e "$(INFO) Backend:  http://$$DETECTED_IP:8000"; \
+	echo -e "$(INFO) Frontend: http://$$DETECTED_IP:3000"; \
+	echo -e "$(INFO) Local:    http://localhost:3000"
 
 down:
 	@echo -e "$(BLUE)$(ARROW) Stopping containers...$(NC)"
@@ -177,21 +191,18 @@ prod-build:
 # -----------------------------------------------------------------------------
 backup:
 	@echo -e "$(BLUE)$(ARROW) Creating backup...$(NC)"
-	@./$(BACKUP_DIR)/backup_restore.sh backup
-	@echo -e "$(GREEN)$(CHECK) Backup complete$(NC)"
-
-backup-versioned:
-	@echo -e "$(BLUE)$(ARROW) Creating versioned backup...$(NC)"
-	@mkdir -p $(BACKUP_VERSIONS_DIR)
+	@mkdir -p $(BACKUP_DIR)
 	@TIMESTAMP=$$(date +%Y%m%d_%H%M%S); \
-	VERSION_DIR="$(BACKUP_VERSIONS_DIR)/backup_$$TIMESTAMP"; \
+	VERSION_DIR="$(BACKUP_DIR)/backup_$$TIMESTAMP"; \
 	mkdir -p "$$VERSION_DIR"; \
-	echo -e "$(INFO) Creating backup in $$VERSION_DIR"; \
+	echo -e "$(INFO) Creating backup: $$VERSION_DIR"; \
 	if docker volume inspect $(PROJECT_NAME)_sqlite_data > /dev/null 2>&1; then \
 		docker run --rm \
 			-v $(PROJECT_NAME)_sqlite_data:/source:ro \
 			-v "$$(pwd)/$$VERSION_DIR":/backup \
 			alpine sh -c "cp /source/database.db /backup/ && mkdir -p /backup/podcasts && cp -a /source/audio/. /backup/podcasts/ 2>/dev/null || true"; \
+	else \
+		echo -e "$(YELLOW)$(WARN) No database volume found$(NC)"; \
 	fi; \
 	if docker volume inspect $(PROJECT_NAME)_generated_reels > /dev/null 2>&1; then \
 		mkdir -p "$$VERSION_DIR/reels"; \
@@ -200,42 +211,112 @@ backup-versioned:
 			-v "$$(pwd)/$$VERSION_DIR/reels":/backup \
 			alpine sh -c "cp -a /source/. /backup/"; \
 	fi; \
-	echo -e "$(GREEN)$(CHECK) Versioned backup created: $$VERSION_DIR$(NC)"
+	echo -e "$(GREEN)$(CHECK) Backup created: $$VERSION_DIR$(NC)"
 	@$(MAKE) -s backup-cleanup
 
 backup-cleanup:
 	@echo -e "$(BLUE)$(ARROW) Cleaning old backups (keeping last $(MAX_BACKUP_VERSIONS))...$(NC)"
-	@if [ -d "$(BACKUP_VERSIONS_DIR)" ]; then \
-		cd $(BACKUP_VERSIONS_DIR) && \
+	@if [ -d "$(BACKUP_DIR)" ]; then \
+		cd $(BACKUP_DIR) && \
 		ls -dt backup_* 2>/dev/null | tail -n +$$(($(MAX_BACKUP_VERSIONS) + 1)) | xargs rm -rf 2>/dev/null || true; \
 	fi
 	@echo -e "$(GREEN)$(CHECK) Cleanup complete$(NC)"
 
 restore:
 	@echo -e "$(BLUE)$(ARROW) Restoring from backup...$(NC)"
-	@./$(BACKUP_DIR)/backup_restore.sh restore
-	@echo -e "$(GREEN)$(CHECK) Restore complete$(NC)"
+	@if [ -n "$(V)" ]; then \
+		RESTORE_DIR="$(BACKUP_DIR)/backup_$(V)"; \
+	else \
+		RESTORE_DIR=$$(ls -dt $(BACKUP_DIR)/backup_* 2>/dev/null | head -1); \
+	fi; \
+	if [ -z "$$RESTORE_DIR" ] || [ ! -d "$$RESTORE_DIR" ]; then \
+		echo -e "$(RED)$(CROSS) No backup found$(NC)"; \
+		exit 1; \
+	fi; \
+	if [ ! -f "$$RESTORE_DIR/database.db" ]; then \
+		echo -e "$(RED)$(CROSS) Invalid backup: $$RESTORE_DIR$(NC)"; \
+		exit 1; \
+	fi; \
+	echo -e "$(INFO) Restoring from: $$RESTORE_DIR"; \
+	docker volume create $(PROJECT_NAME)_sqlite_data 2>/dev/null || true; \
+	docker run --rm \
+		-v "$$RESTORE_DIR":/source:ro \
+		-v $(PROJECT_NAME)_sqlite_data:/dest \
+		alpine sh -c "cp /source/database.db /dest/ && mkdir -p /dest/audio && cp -a /source/podcasts/. /dest/audio/ 2>/dev/null || true"; \
+	if [ -d "$$RESTORE_DIR/reels" ]; then \
+		docker volume create $(PROJECT_NAME)_generated_reels 2>/dev/null || true; \
+		docker run --rm \
+			-v "$$RESTORE_DIR/reels":/source:ro \
+			-v $(PROJECT_NAME)_generated_reels:/dest \
+			alpine sh -c "cp -a /source/. /dest/"; \
+	fi; \
+	echo -e "$(GREEN)$(CHECK) Restore complete$(NC)"
 
 backup-status:
-	@./$(BACKUP_DIR)/backup_restore.sh status
+	@LATEST=$$(ls -dt $(BACKUP_DIR)/backup_* 2>/dev/null | head -1); \
+	if [ -n "$$LATEST" ] && [ -f "$$LATEST/database.db" ]; then \
+		echo ""; \
+		echo -e "$(WHITE)Latest Backup: $$(basename $$LATEST)$(NC)"; \
+		echo ""; \
+		DB_SIZE=$$(du -h "$$LATEST/database.db" | cut -f1); \
+		DB_DATE=$$(stat -f "%Sm" -t "%Y-%m-%d %H:%M" "$$LATEST/database.db" 2>/dev/null || stat -c "%y" "$$LATEST/database.db" 2>/dev/null | cut -d'.' -f1); \
+		echo -e "$(GREEN)[OK]$(NC) Database: $$DB_SIZE (Modified: $$DB_DATE)"; \
+		if command -v sqlite3 > /dev/null 2>&1; then \
+			echo "    Records:"; \
+			sqlite3 "$$LATEST/database.db" "SELECT '    - Users: ' || COUNT(*) FROM user;" 2>/dev/null || true; \
+			sqlite3 "$$LATEST/database.db" "SELECT '    - Posts: ' || COUNT(*) FROM post;" 2>/dev/null || true; \
+			sqlite3 "$$LATEST/database.db" "SELECT '    - Reels: ' || COUNT(*) FROM reel;" 2>/dev/null || true; \
+			sqlite3 "$$LATEST/database.db" "SELECT '    - Papers: ' || COUNT(*) FROM paper;" 2>/dev/null || true; \
+			sqlite3 "$$LATEST/database.db" "SELECT '    - Podcasts: ' || COUNT(*) FROM podcast;" 2>/dev/null || true; \
+			sqlite3 "$$LATEST/database.db" "SELECT '    - Communities: ' || COUNT(*) FROM community;" 2>/dev/null || true; \
+		fi; \
+		echo ""; \
+		if [ -d "$$LATEST/reels" ]; then \
+			REELS_COUNT=$$(find "$$LATEST/reels" -name "*.mp4" 2>/dev/null | wc -l | tr -d ' '); \
+			REELS_SIZE=$$(du -sh "$$LATEST/reels" 2>/dev/null | cut -f1); \
+			echo -e "$(GREEN)[OK]$(NC) Reels: $$REELS_COUNT videos ($$REELS_SIZE)"; \
+		fi; \
+		if [ -d "$$LATEST/podcasts" ]; then \
+			PODCAST_COUNT=$$(find "$$LATEST/podcasts" -type f 2>/dev/null | wc -l | tr -d ' '); \
+			PODCAST_SIZE=$$(du -sh "$$LATEST/podcasts" 2>/dev/null | cut -f1); \
+			echo -e "$(GREEN)[OK]$(NC) Podcasts: $$PODCAST_COUNT files ($$PODCAST_SIZE)"; \
+		fi; \
+		echo ""; \
+	else \
+		echo -e "$(YELLOW)$(WARN) No backups found$(NC)"; \
+	fi
 
 backup-list:
 	@echo ""
-	@echo -e "$(WHITE)Versioned Backups:$(NC)"
+	@echo -e "$(WHITE)Backups in db_backups/:$(NC)"
 	@echo ""
-	@if [ -d "$(BACKUP_VERSIONS_DIR)" ]; then \
-		for dir in $$(ls -dt $(BACKUP_VERSIONS_DIR)/backup_* 2>/dev/null); do \
+	@if [ -d "$(BACKUP_DIR)" ]; then \
+		FOUND=0; \
+		FIRST=1; \
+		for dir in $$(ls -dt $(BACKUP_DIR)/backup_* 2>/dev/null); do \
 			if [ -f "$$dir/database.db" ]; then \
 				SIZE=$$(du -sh "$$dir" 2>/dev/null | cut -f1); \
-				DATE=$$(basename "$$dir" | sed 's/backup_//' | sed 's/_/ /'); \
-				echo -e "  $(GREEN)[OK]$(NC) $$dir ($$SIZE)"; \
+				NAME=$$(basename "$$dir"); \
+				if [ "$$FIRST" = "1" ]; then \
+					echo -e "  $(GREEN)[LATEST]$(NC) $$NAME ($$SIZE)"; \
+					FIRST=0; \
+				else \
+					echo -e "  $(CYAN)[OK]$(NC)     $$NAME ($$SIZE)"; \
+				fi; \
+				FOUND=1; \
 			fi; \
 		done; \
-		COUNT=$$(ls -d $(BACKUP_VERSIONS_DIR)/backup_* 2>/dev/null | wc -l | tr -d ' '); \
-		echo ""; \
-		echo -e "  Total: $$COUNT backup(s)"; \
+		if [ "$$FOUND" = "0" ]; then \
+			echo -e "  $(YELLOW)$(WARN) No backups found$(NC)"; \
+		else \
+			COUNT=$$(ls -d $(BACKUP_DIR)/backup_* 2>/dev/null | wc -l | tr -d ' '); \
+			echo ""; \
+			echo -e "  Total: $$COUNT backup(s) (max: $(MAX_BACKUP_VERSIONS))"; \
+			echo -e "  $(INFO) Restore latest: make restore"; \
+			echo -e "  $(INFO) Restore specific: make restore V=YYYYMMDD_HHMMSS"; \
+		fi; \
 	else \
-		echo -e "  $(YELLOW)$(WARN) No versioned backups found$(NC)"; \
+		echo -e "  $(YELLOW)$(WARN) No backups found$(NC)"; \
 	fi
 	@echo ""
 
@@ -243,7 +324,7 @@ backup-list:
 # Cron Jobs
 # -----------------------------------------------------------------------------
 CRON_SCHEDULE := 0 2 * * *
-CRON_CMD := cd $(shell pwd) && make backup-versioned >> $(shell pwd)/$(BACKUP_DIR)/cron.log 2>&1
+CRON_CMD := cd $(shell pwd) && make backup >> $(shell pwd)/$(BACKUP_DIR)/cron.log 2>&1
 CRON_MARKER := \# project-hadron-backup
 
 cron-install:
@@ -280,9 +361,7 @@ cron-status:
 # Utilities
 # -----------------------------------------------------------------------------
 seed:
-	@echo -e "$(BLUE)$(ARROW) Seeding database...$(NC)"
-	@docker compose exec backend python -m backend.seed
-	@echo -e "$(GREEN)$(CHECK) Database seeded$(NC)"
+	@./scripts/seed.sh
 
 reset-db:
 	@echo -e "$(RED)$(WARN) This will delete all data in the database$(NC)"

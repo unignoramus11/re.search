@@ -96,10 +96,10 @@ def get_story_image_from_post(session: Session, paper_id: int) -> Optional[str]:
     post = session.exec(
         select(Post).where(Post.paper_id == paper_id)
     ).first()
-    
+
     if not post:
         return None
-    
+
     # Try to get the first slide's image_url from slides JSON
     if post.slides:
         try:
@@ -111,11 +111,11 @@ def get_story_image_from_post(session: Session, paper_id: int) -> Optional[str]:
                     return first_slide_image
         except (json.JSONDecodeError, TypeError):
             pass
-    
+
     # Fallback to post's image_url if slides don't have images
     if post.image_url:
         return post.image_url
-    
+
     return None
 
 
@@ -127,28 +127,28 @@ def get_story_content_from_slides(session: Session, paper_id: int) -> dict:
     post = session.exec(
         select(Post).where(Post.paper_id == paper_id)
     ).first()
-    
+
     result = {
         "result": None,
         "insight": None
     }
-    
+
     if not post or not post.slides:
         return result
-    
+
     try:
         slides = json.loads(post.slides)
         for slide in slides:
             slide_type = slide.get("type", "").lower()
             slide_text = slide.get("text", "")
-            
+
             if slide_type == "result" and not result["result"]:
                 result["result"] = slide_text
             elif slide_type == "insight" and not result["insight"]:
                 result["insight"] = slide_text
     except (json.JSONDecodeError, TypeError):
         pass
-    
+
     return result
 
 
@@ -177,14 +177,15 @@ def get_stories(session: Session = Depends(get_session)):
         if latest_paper:
             # Try to get the first slide image from the associated post
             story_image = get_story_image_from_post(session, latest_paper.id)
-            
+
             # Get result and insight from slides
-            slide_content = get_story_content_from_slides(session, latest_paper.id)
-            
+            slide_content = get_story_content_from_slides(
+                session, latest_paper.id)
+
             # Use fallback if no slide image available
             if not story_image:
                 story_image = DEFAULT_STORY_IMAGE
-            
+
             stories.append(
                 {
                     "id": lab.id,  # Using Lab ID as story ID since it's one per lab
@@ -262,7 +263,8 @@ def get_post_by_id(post_id: int, session: Session = Depends(get_session)):
     query = (
         select(Post)
         .options(
-            selectinload(Post.author), selectinload(Post.paper).selectinload(Paper.lab)
+            selectinload(Post.author), selectinload(
+                Post.paper).selectinload(Paper.lab)
         )
         .where(Post.id == post_id)
     )
@@ -273,7 +275,8 @@ def get_post_by_id(post_id: int, session: Session = Depends(get_session)):
         print(f"Post {post_id} not found")
         raise HTTPException(status_code=404, detail="Post not found")
 
-    print(f"Found post: id={post.id}, uuid={post.uuid}, paper_id={post.paper_id}")
+    print(
+        f"Found post: id={post.id}, uuid={post.uuid}, paper_id={post.paper_id}")
     result = serialize_post(post)
     print(f"Serialized post: {list(result.keys())}")
     return result
@@ -290,7 +293,8 @@ def get_posts(session: Session = Depends(get_session)):
     query = (
         select(Post)
         .options(
-            selectinload(Post.author), selectinload(Post.paper).selectinload(Paper.lab)
+            selectinload(Post.author), selectinload(
+                Post.paper).selectinload(Paper.lab)
         )
         .order_by(Post.created_at.desc())
     )
@@ -362,7 +366,8 @@ def get_reels(session: Session = Depends(get_session)):
     print("=== GET ALL REELS ===")
 
     query = (
-        select(Reel).options(selectinload(Reel.paper).selectinload(Paper.lab)).order_by(Reel.created_at.desc())
+        select(Reel).options(selectinload(Reel.paper).selectinload(
+            Paper.lab)).order_by(Reel.created_at.desc())
     )
     reels = session.exec(query).all()
     print(f"Found {len(reels)} reels in database")
@@ -380,7 +385,7 @@ def get_reels(session: Session = Depends(get_session)):
         if reel.paper and reel.paper.lab:
             lab_name = reel.paper.lab.code
             lab_image = reel.paper.lab.image_url
-        
+
         reel_dict = {
             "id": reel.id,
             "uuid": reel.uuid,
@@ -415,7 +420,8 @@ def get_reels(session: Session = Depends(get_session)):
         if reel_dict["video_url"]:
             result.append(reel_dict)
         else:
-            print(f"  Skipping reel {reel.id} - no video_url (status={reel.status})")
+            print(
+                f"  Skipping reel {reel.id} - no video_url (status={reel.status})")
 
     print(f"Returning {len(result)} reels with video_url")
     return result
@@ -429,7 +435,8 @@ def get_all_reels(session: Session = Depends(get_session)):
     print("=== GET ALL REELS (INCLUDING PENDING) ===")
 
     query = (
-        select(Reel).options(selectinload(Reel.paper)).order_by(Reel.created_at.desc())
+        select(Reel).options(selectinload(Reel.paper)
+                             ).order_by(Reel.created_at.desc())
     )
     reels = session.exec(query).all()
     print(f"Found {len(reels)} total reels")
@@ -501,19 +508,19 @@ async def like_post(
             # We'll update just the primary category, not all categories like reels
             from ..models import UserCategoryPreference, Category
             from datetime import datetime
-            
+
             category_code = paper.category_code
             if category_code:
                 # Ensure category exists
                 category = session.exec(
                     select(Category).where(Category.code == category_code)
                 ).first()
-                
+
                 if not category:
                     category = Category(code=category_code, name=category_code)
                     session.add(category)
                     session.flush()
-                
+
                 # Get or create preference
                 preference = session.exec(
                     select(UserCategoryPreference).where(
@@ -521,7 +528,7 @@ async def like_post(
                         UserCategoryPreference.category_code == category_code
                     )
                 ).first()
-                
+
                 if preference:
                     preference.score = max(1.0, preference.score + 1.0)
                     preference.interaction_count += 1
@@ -599,17 +606,18 @@ async def unlike_post(
         if paper and paper.category_code:
             from ..models import UserCategoryPreference
             from datetime import datetime
-            
+
             preference = session.exec(
                 select(UserCategoryPreference).where(
                     UserCategoryPreference.user_id == user.id,
                     UserCategoryPreference.category_code == paper.category_code
                 )
             ).first()
-            
+
             if preference:
                 preference.score = max(1.0, preference.score - 1.0)
-                preference.interaction_count = max(0, preference.interaction_count - 1)
+                preference.interaction_count = max(
+                    0, preference.interaction_count - 1)
                 preference.updated_at = datetime.utcnow()
 
     # Keep legacy support
@@ -662,7 +670,8 @@ async def check_post_liked(
         if not username:
             return {"liked": False}
 
-        user = session.exec(select(User).where(User.username == username)).first()
+        user = session.exec(select(User).where(
+            User.username == username)).first()
         if not user:
             return {"liked": False}
 
@@ -698,7 +707,8 @@ def get_user_interests(user_id: int, session: Session = Depends(get_session)):
     interests = get_user_category_interests(user)
 
     # Sort by score descending
-    sorted_interests = dict(sorted(interests.items(), key=lambda x: x[1], reverse=True))
+    sorted_interests = dict(
+        sorted(interests.items(), key=lambda x: x[1], reverse=True))
 
     return {"user_id": user_id, "interests": sorted_interests}
 
@@ -720,7 +730,8 @@ def get_personalized_feed(
     query = (
         select(Post)
         .options(
-            selectinload(Post.author), selectinload(Post.paper).selectinload(Paper.lab)
+            selectinload(Post.author), selectinload(
+                Post.paper).selectinload(Paper.lab)
         )
         .order_by(Post.created_at.desc())
     )

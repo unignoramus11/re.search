@@ -68,17 +68,24 @@ export function PodcastPlayer({
   const [playbackRate, setPlaybackRate] = useState(1.0);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isScriptOpen, setIsScriptOpen] = useState(false);
+  const [isAudioReady, setIsAudioReady] = useState(false);
 
-  // Sync play/pause with parent prop
+  // Reset audio ready state when audioUrl changes
   useEffect(() => {
-    if (audioRef.current) {
+    setIsAudioReady(false);
+    setCurrentTime(0);
+  }, [audioUrl]);
+
+  // Sync play/pause with parent prop (only when audio is ready)
+  useEffect(() => {
+    if (audioRef.current && isAudioReady) {
       if (isPlaying) {
         audioRef.current.play().catch(e => console.error("Playback failed", e));
       } else {
         audioRef.current.pause();
       }
     }
-  }, [isPlaying]);
+  }, [isPlaying, isAudioReady]);
 
   const formatTime = (time: number) => {
     if (isNaN(time)) return "00:00";
@@ -98,6 +105,7 @@ export function PodcastPlayer({
   const handleLoadedMetadata = () => {
     if (audioRef.current) {
       setDuration(audioRef.current.duration);
+      setIsAudioReady(true);
     }
   };
 

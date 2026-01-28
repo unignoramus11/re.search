@@ -125,3 +125,4 @@ src_full_vids/*
 !src_full_vids/subway_surfers.mp4
 
 output
+db_backups/

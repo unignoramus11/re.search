@@ -11,7 +11,8 @@ Get content into your Hadron feed in minutes!
 docker compose up -d
 
 # 2. Seed the database with sample content
-./seed.sh
+make seed
+# Or: ./scripts/seed.sh
 ```
 
 **Done!** Open [http://localhost:3000](http://localhost:3000) and you'll see:
@@ -95,7 +96,7 @@ curl http://localhost:8000/api/podcast/episodes | jq 'length'
 ### No content showing?
 
 1. Check if backend is running: `curl http://localhost:8000/health`
-2. Run the seed script: `./seed.sh`
+2. Run the seed script: `make seed` or `./scripts/seed.sh`
 
 ### Gemini errors?
 

@@ -3,27 +3,29 @@
 @theme {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  
+
   --color-ig-black: #000000;
   --color-ig-surface: #121212;
   --color-ig-elevated: #262626;
-  --color-ig-primary: #FAFAFA;
-  --color-ig-secondary: #A8A8A8;
+  --color-ig-primary: #fafafa;
+  --color-ig-secondary: #a8a8a8;
   --color-ig-stroke: #262626;
-  --color-ig-blue: #0095F6;
-  --color-ig-red: #ED4956;
+  --color-ig-blue: #0095f6;
+  --color-ig-red: #ed4956;
 }
 
 :root {
   /* Default to Dark Mode for this specific app style */
   --background: #000000;
-  --foreground: #FAFAFA;
+  --foreground: #fafafa;
 }
 
 body {
   background: #000000; /* Desktop background */
   color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 

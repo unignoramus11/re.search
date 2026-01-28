@@ -8,7 +8,10 @@ export default function OfflinePage() {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-black text-white p-6">
+    <div
+      className="flex flex-col items-center justify-center bg-black text-white p-6"
+      style={{ minHeight: "100dvh" }}
+    >
       <div className="flex flex-col items-center text-center max-w-md">
         <div className="w-20 h-20 rounded-full bg-neutral-900 flex items-center justify-center mb-6">
           <WifiOff className="w-10 h-10 text-neutral-400" />

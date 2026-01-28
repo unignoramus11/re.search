@@ -3,18 +3,79 @@ import "./globals.css";
 import { MobileLayoutWrapper } from "@/components/MobileLayoutWrapper";
 import { Toaster } from "sonner";
 import { QueryProvider } from "@/components/providers/QueryProvider";
+import { ServiceWorkerProvider } from "@/components/providers/ServiceWorkerProvider";
+
+const APP_NAME = "Hadron";
+const APP_DEFAULT_TITLE = "Hadron - Where IIIT Ideas Collide";
+const APP_TITLE_TEMPLATE = "%s | Hadron";
+const APP_DESCRIPTION =
+  "A modern social platform for researchers featuring AI-powered content generation, podcast creation, video reels, and community discussions.";
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  maximumScale: 5,
+  userScalable: true,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#000000" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
 };
 
 export const metadata: Metadata = {
-  title: "Hadron - Where IIIT Ideas Collide",
-  description:
-    "A modern social platform for researchers featuring AI-powered content generation, podcast creation, video reels, and community discussions.",
+  // Base URL for resolving relative URLs
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || "https://hadron.app",
+  ),
+
+  // Basic metadata
+  title: {
+    default: APP_DEFAULT_TITLE,
+    template: APP_TITLE_TEMPLATE,
+  },
+  description: APP_DESCRIPTION,
+  applicationName: APP_NAME,
+  generator: "Next.js",
+  keywords: [
+    "research",
+    "academic",
+    "arxiv",
+    "AI",
+    "podcast",
+    "reels",
+    "community",
+    "IIIT",
+    "papers",
+    "science",
+    "education",
+  ],
+  authors: [{ name: "Hadron Team" }],
+  creator: "Hadron",
+  publisher: "Hadron",
+
+  // PWA & Mobile
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: APP_NAME,
+    startupImage: [
+      {
+        url: "/apple-icon-180x180.png",
+        media:
+          "(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2)",
+      },
+    ],
+  },
+  formatDetection: {
+    telephone: false,
+    date: false,
+    email: false,
+    address: false,
+  },
+
+  // Icons
   icons: {
     icon: [
       { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
@@ -40,9 +101,67 @@ export const metadata: Metadata = {
         sizes: "192x192",
         url: "/android-icon-192x192.png",
       },
+      {
+        rel: "mask-icon",
+        url: "/logo.png",
+        color: "#000000",
+      },
     ],
   },
-  manifest: "/manifest.json",
+
+  // Open Graph (Social sharing)
+  openGraph: {
+    type: "website",
+    siteName: APP_NAME,
+    title: {
+      default: APP_DEFAULT_TITLE,
+      template: APP_TITLE_TEMPLATE,
+    },
+    description: APP_DESCRIPTION,
+    locale: "en_US",
+    images: [
+      {
+        url: "/android-icon-192x192.png",
+        width: 192,
+        height: 192,
+        alt: "Hadron Logo",
+      },
+    ],
+  },
+
+  // Twitter Card
+  twitter: {
+    card: "summary_large_image",
+    title: {
+      default: APP_DEFAULT_TITLE,
+      template: APP_TITLE_TEMPLATE,
+    },
+    description: APP_DESCRIPTION,
+    images: ["/android-icon-192x192.png"],
+  },
+
+  // Robots & Indexing
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+
+  // Other
+  category: "technology",
+  classification: "Education, Research, Social",
+  other: {
+    "mobile-web-app-capable": "yes",
+    "msapplication-TileColor": "#000000",
+    "msapplication-TileImage": "/ms-icon-144x144.png",
+    "msapplication-config": "/browserconfig.xml",
+  },
 };
 
 export default function RootLayout({
@@ -53,14 +172,16 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className="antialiased bg-black text-foreground">
-        <QueryProvider>
-          <MobileLayoutWrapper>
-            <main className="flex-1 w-full h-full overflow-y-auto overflow-x-hidden relative scrollbar-hide bg-black">
-              {children}
-            </main>
-            <Toaster theme="dark" position="top-center" />
-          </MobileLayoutWrapper>
-        </QueryProvider>
+        <ServiceWorkerProvider>
+          <QueryProvider>
+            <MobileLayoutWrapper>
+              <main className="flex-1 w-full h-full overflow-y-auto overflow-x-hidden relative scrollbar-hide bg-black">
+                {children}
+              </main>
+              <Toaster theme="dark" position="top-center" />
+            </MobileLayoutWrapper>
+          </QueryProvider>
+        </ServiceWorkerProvider>
       </body>
     </html>
   );

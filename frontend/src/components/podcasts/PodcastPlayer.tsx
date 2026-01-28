@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState, RefObject } from "react";
 import {
   Play,
   Pause,
@@ -37,6 +37,7 @@ function VisuallyHidden({ children }: { children: React.ReactNode }) {
 
 interface PodcastPlayerProps {
   id: number;
+  title?: string;
   audioUrl?: string;
   script?: string;
   transcript?: string;
@@ -48,10 +49,16 @@ interface PodcastPlayerProps {
   onEnded: () => void;
   onNext: () => void;
   onPrev: () => void;
+  // Transcript state controlled by parent (for swipe gestures)
+  isTranscriptOpen: boolean;
+  onTranscriptOpenChange: (open: boolean) => void;
+  onSeekTo: (time: number) => void;
+  audioRef: RefObject<HTMLAudioElement | null>;
 }
 
 export function PodcastPlayer({
   id,
+  title,
   audioUrl,
   script,
   transcript,
@@ -62,12 +69,14 @@ export function PodcastPlayer({
   onEnded,
   onNext,
   onPrev,
+  isTranscriptOpen,
+  onTranscriptOpenChange,
+  onSeekTo,
+  audioRef,
 }: PodcastPlayerProps) {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(initialDuration || 0);
   const [playbackRate, setPlaybackRate] = useState(1.0);
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const [isScriptOpen, setIsScriptOpen] = useState(false);
   const [isAudioReady, setIsAudioReady] = useState(false);
 
   // Reset audio ready state when audioUrl changes
@@ -75,6 +84,49 @@ export function PodcastPlayer({
     setIsAudioReady(false);
     setCurrentTime(0);
   }, [audioUrl]);
+
+  // Set up Media Session API for background playback
+  useEffect(() => {
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: title || 'Podcast',
+        artist: 'Project Hadron',
+        album: 'Podcasts',
+      });
+
+      navigator.mediaSession.setActionHandler('play', () => {
+        if (!isPlaying) onPlayPause();
+      });
+      navigator.mediaSession.setActionHandler('pause', () => {
+        if (isPlaying) onPlayPause();
+      });
+      navigator.mediaSession.setActionHandler('previoustrack', onPrev);
+      navigator.mediaSession.setActionHandler('nexttrack', onNext);
+      navigator.mediaSession.setActionHandler('seekbackward', () => {
+        if (audioRef.current) {
+          audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 10);
+        }
+      });
+      navigator.mediaSession.setActionHandler('seekforward', () => {
+        if (audioRef.current) {
+          audioRef.current.currentTime = Math.min(duration, audioRef.current.currentTime + 10);
+        }
+      });
+      navigator.mediaSession.setActionHandler('seekto', (details) => {
+        if (audioRef.current && details.seekTime !== undefined) {
+          audioRef.current.currentTime = details.seekTime;
+          setCurrentTime(details.seekTime);
+        }
+      });
+    }
+  }, [title, isPlaying, onPlayPause, onPrev, onNext, duration]);
+
+  // Update media session playback state
+  useEffect(() => {
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+    }
+  }, [isPlaying]);
 
   // Sync play/pause with parent prop (only when audio is ready)
   useEffect(() => {
@@ -101,13 +153,40 @@ export function PodcastPlayer({
       const time = audioRef.current.currentTime;
       setCurrentTime(time);
       onTimeUpdate(time);
+      
+      // Update Media Session position state
+      if ('mediaSession' in navigator && 'setPositionState' in navigator.mediaSession) {
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: duration || 0,
+            playbackRate: playbackRate,
+            position: time,
+          });
+        } catch (e) {
+          // Ignore errors from invalid state
+        }
+      }
     }
   };
 
   const handleLoadedMetadata = () => {
     if (audioRef.current) {
-      setDuration(audioRef.current.duration);
+      const audioDuration = audioRef.current.duration;
+      setDuration(audioDuration);
       setIsAudioReady(true);
+      
+      // Initialize Media Session position state with proper duration
+      if ('mediaSession' in navigator && 'setPositionState' in navigator.mediaSession) {
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: audioDuration,
+            playbackRate: playbackRate,
+            position: 0,
+          });
+        } catch (e) {
+          // Ignore errors
+        }
+      }
     }
   };
 
@@ -222,12 +301,12 @@ export function PodcastPlayer({
           </button>
         </div>
 
-        <Drawer.Root open={isScriptOpen} onOpenChange={setIsScriptOpen}>
+        <Drawer.Root open={isTranscriptOpen} onOpenChange={onTranscriptOpenChange}>
           <Drawer.Trigger asChild>
             <button
               className={cn(
                 "text-white/50 hover:text-white transition-colors w-8 flex justify-end",
-                isScriptOpen && "text-white",
+                isTranscriptOpen && "text-white",
               )}
             >
               <FileText className="w-5 h-5" />
@@ -241,14 +320,15 @@ export function PodcastPlayer({
               </VisuallyHidden>
               <div className="p-4 bg-ig-surface rounded-t-[10px] flex-1 overflow-hidden flex flex-col h-full">
                 <div className="mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-ig-stroke mb-8" />
-                <div className="max-w-md mx-auto w-full overflow-y-auto pb-10 flex-1">
-                  <h3 className="font-bold text-lg text-white mb-4 flex items-center gap-2 sticky top-0 bg-ig-surface py-2 z-10">
+                <div className="max-w-md mx-auto w-full flex-1 flex flex-col overflow-hidden">
+                  <h3 className="font-bold text-lg text-white mb-4 flex items-center gap-2 bg-ig-surface py-2 z-10">
                     <FileText className="w-5 h-5" /> Transcript
                   </h3>
                   <LiveTranscript
                     transcriptJson={transcript || ""}
                     currentTime={currentTime}
                     fallbackScript={script}
+                    onSeekTo={onSeekTo}
                   />
                 </div>
               </div>
@@ -275,16 +355,22 @@ function LiveTranscript({
   transcriptJson,
   currentTime,
   fallbackScript,
+  onSeekTo,
 }: {
   transcriptJson: string;
   currentTime: number;
   fallbackScript?: string;
+  onSeekTo: (time: number) => void;
 }) {
   const [parsedTranscript, setParsedTranscript] = useState<
     Array<{ word: string; start: number; end: number }>
   >([]);
   const activeWordRef = useRef<HTMLSpanElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const [isFollowing, setIsFollowing] = useState(true);
+  const userScrolling = useRef(false);
+  const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
+  const programmaticScroll = useRef(false);
 
   useEffect(() => {
     try {
@@ -296,50 +382,120 @@ function LiveTranscript({
     }
   }, [transcriptJson]);
 
-  // Auto-scroll to active word
+  // Auto-scroll to active word (only when following)
   useEffect(() => {
-    if (activeWordRef.current) {
+    if (isFollowing && activeWordRef.current && !userScrolling.current) {
+      programmaticScroll.current = true;
       activeWordRef.current.scrollIntoView({
         behavior: "smooth",
         block: "center",
         inline: "center",
       });
+      // Reset programmatic scroll flag after animation
+      setTimeout(() => {
+        programmaticScroll.current = false;
+      }, 500);
     }
-  }, [currentTime]);
+  }, [currentTime, isFollowing]);
+
+  // Handle user scroll - detect manual scrolling and pause auto-follow
+  const handleScroll = () => {
+    // Ignore scroll events triggered by programmatic scrolling
+    if (programmaticScroll.current) {
+      return;
+    }
+    
+    if (!userScrolling.current) {
+      userScrolling.current = true;
+      setIsFollowing(false);
+    }
+    
+    // Reset the scroll timeout
+    if (scrollTimeout.current) {
+      clearTimeout(scrollTimeout.current);
+    }
+    
+    // After 150ms of no scrolling, mark scroll as complete
+    scrollTimeout.current = setTimeout(() => {
+      userScrolling.current = false;
+    }, 150);
+  };
+
+  const handleSyncClick = () => {
+    setIsFollowing(true);
+    // Immediately scroll to current position
+    if (activeWordRef.current) {
+      programmaticScroll.current = true;
+      activeWordRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+        inline: "center",
+      });
+      setTimeout(() => {
+        programmaticScroll.current = false;
+      }, 500);
+    }
+  };
+
+  const handleWordClick = (startTime: number) => {
+    onSeekTo(startTime);
+    setIsFollowing(true);
+  };
 
   if (parsedTranscript.length === 0) {
     return (
-      <div className="text-sm text-ig-secondary whitespace-pre-wrap leading-relaxed">
+      <div className="text-sm text-ig-secondary whitespace-pre-wrap leading-relaxed overflow-y-auto flex-1 pb-10">
         {fallbackScript || "Transcript loading..."}
       </div>
     );
   }
 
   return (
-    <div ref={containerRef} className="space-y-6 pb-20">
-      <p className="text-lg leading-relaxed font-medium">
-        {parsedTranscript.map((item, index) => {
-          const isActive = currentTime >= item.start && currentTime <= item.end;
-          const isPast = currentTime > item.end;
+    <div className="relative flex-1 flex flex-col overflow-hidden">
+      <div 
+        ref={containerRef} 
+        className="space-y-6 pb-20 overflow-y-auto flex-1"
+        onScroll={handleScroll}
+      >
+        <p className="text-lg leading-relaxed font-medium">
+          {parsedTranscript.map((item, index) => {
+            const isActive = currentTime >= item.start && currentTime <= item.end;
+            const isPast = currentTime > item.end;
+            const nextWord = parsedTranscript[index + 1]?.word;
+            // Don't add space if current word ends with hyphen or next word starts with hyphen
+            const skipSpace = item.word.endsWith('-') || nextWord?.startsWith('-');
 
-          return (
-            <span
-              key={index}
-              ref={isActive ? activeWordRef : null}
-              className={cn(
-                "transition-colors duration-200 inline-block mr-1.5 mb-1 cursor-pointer",
-                isActive
-                  ? "text-white"
-                  : isPast
-                    ? "text-white/80"
-                    : "text-white/30",
-              )}
-            >
-              {item.word}
-            </span>
-          );
-        })}
-      </p>
+            return (
+              <span key={index}>
+                <span
+                  ref={isActive ? activeWordRef : null}
+                  onClick={() => handleWordClick(item.start)}
+                  className={cn(
+                    "transition-colors duration-200 cursor-pointer hover:bg-white/10 rounded px-0.5",
+                    isActive
+                      ? "text-white bg-white/20"
+                      : isPast
+                        ? "text-white/80"
+                        : "text-white/30",
+                  )}
+                >
+                  {item.word}
+                </span>{skipSpace ? "" : " "}
+              </span>
+            );
+          })}
+        </p>
+      </div>
+      
+      {/* Sync button - appears when not following */}
+      {!isFollowing && (
+        <button
+          onClick={handleSyncClick}
+          className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-ig-blue text-white px-4 py-2 rounded-full shadow-lg hover:bg-ig-blue/90 transition-colors animate-in fade-in slide-in-from-bottom-2 duration-200"
+        >
+          <span className="text-sm font-medium">Sync to Podcast</span>
+        </button>
+      )}
     </div>
   );
 }

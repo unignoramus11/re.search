@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Headphones, ExternalLink, Loader2, List } from "lucide-react";
 import { api } from "@/lib/api";
@@ -16,6 +16,8 @@ export default function PodcastsPage() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [queue, setQueue] = useState<any[]>([]);
   const [isQueueOpen, setIsQueueOpen] = useState(false);
+  const [isTranscriptOpen, setIsTranscriptOpen] = useState(false);
+  const audioRef = useRef<HTMLAudioElement>(null);
 
   // Fetch all podcasts
   const { data: podcasts, isLoading, error } = useQuery({
@@ -51,11 +53,29 @@ export default function PodcastsPage() {
   };
 
   const handleDragEnd = (event: any, info: any) => {
-    const swipeThreshold = 50;
-    if (info.offset.x < -swipeThreshold) {
-      handleNext();
-    } else if (info.offset.x > swipeThreshold) {
-      handlePrev();
+    const swipeThresholdX = 50;
+    const swipeThresholdY = 50;
+    
+    // Prioritize horizontal swipe if it's more significant
+    if (Math.abs(info.offset.x) > Math.abs(info.offset.y)) {
+      if (info.offset.x < -swipeThresholdX) {
+        handleNext();
+      } else if (info.offset.x > swipeThresholdX) {
+        handlePrev();
+      }
+    } else {
+      // Vertical swipe: up opens transcript, down opens queue
+      if (info.offset.y < -swipeThresholdY) {
+        setIsTranscriptOpen(true);
+      } else if (info.offset.y > swipeThresholdY) {
+        setIsQueueOpen(true);
+      }
+    }
+  };
+
+  const handleSeekTo = (time: number) => {
+    if (audioRef.current) {
+      audioRef.current.currentTime = time;
     }
   };
 
@@ -121,9 +141,9 @@ export default function PodcastsPage() {
         <AnimatePresence mode="wait">
             <motion.div
                 key={currentPodcast.id}
-                className="flex-1 flex items-center justify-center w-full absolute inset-0 pb-32 pt-16" // Padding for header/footer
-                drag="x"
-                dragConstraints={{ left: 0, right: 0 }}
+                className="flex-1 flex items-center justify-center w-full absolute inset-0 pb-32 pt-16 touch-pan-none" // Padding for header/footer
+                drag
+                dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
                 dragElastic={0.2}
                 onDragEnd={handleDragEnd}
                 initial={{ opacity: 0, scale: 0.9, x: 20 }}
@@ -144,17 +164,22 @@ export default function PodcastsPage() {
           <div className="w-full max-w-2xl pointer-events-auto">
               <PodcastPlayer 
                 id={currentPodcast.id}
-            audioUrl={currentPodcast.audio_url ? (currentPodcast.audio_url.startsWith('http') ? currentPodcast.audio_url : `${process.env.NEXT_PUBLIC_API_URL}${currentPodcast.audio_url}`) : undefined}
-            script={currentPodcast.script}
-            transcript={currentPodcast.transcript_json}
-            duration={currentPodcast.duration}
-            isPlaying={isPlaying}
-            onPlayPause={() => setIsPlaying(!isPlaying)}
-            onTimeUpdate={() => {}} 
-            onEnded={handleNext}
-            onNext={handleNext}
-            onPrev={handlePrev}
-          />
+                title={currentPodcast.title}
+                audioUrl={currentPodcast.audio_url ? (currentPodcast.audio_url.startsWith('http') ? currentPodcast.audio_url : `${process.env.NEXT_PUBLIC_API_URL}${currentPodcast.audio_url}`) : undefined}
+                script={currentPodcast.script}
+                transcript={currentPodcast.transcript_json}
+                duration={currentPodcast.duration}
+                isPlaying={isPlaying}
+                onPlayPause={() => setIsPlaying(!isPlaying)}
+                onTimeUpdate={() => {}} 
+                onEnded={handleNext}
+                onNext={handleNext}
+                onPrev={handlePrev}
+                isTranscriptOpen={isTranscriptOpen}
+                onTranscriptOpenChange={setIsTranscriptOpen}
+                onSeekTo={handleSeekTo}
+                audioRef={audioRef}
+              />
           </div>
       </div>
 

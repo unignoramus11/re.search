@@ -18,7 +18,7 @@ export function PodcastInfoSlide({ title, description }: PodcastInfoSlideProps) 
       </motion.h2>
       <motion.div 
         layoutId="podcast-desc"
-        className="w-full max-h-[40vh] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent"
+        className="w-full max-h-[40vh] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent touch-none pointer-events-none md:pointer-events-auto md:touch-auto"
       >
         <p className="text-white/70 text-base leading-relaxed whitespace-pre-wrap">
           {description}

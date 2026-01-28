@@ -84,29 +84,36 @@ export function StoryViewer({
     window.open(stories[currentIndex].paper_url, "_blank");
   };
 
-  const handleDragEnd = (
+  const handlePanEnd = (
     event: MouseEvent | TouchEvent | PointerEvent,
     info: PanInfo,
   ) => {
     setIsPaused(false);
-    const { offset } = info;
+    const { offset, velocity } = info;
     const swipeThreshold = 50;
+    const velocityThreshold = 500;
 
-    // Swipe Up (Negative Y) - Read Paper
-    if (offset.y < -swipeThreshold) {
-      openPaper();
-    }
-    // Swipe Down (Positive Y) - Close
-    else if (offset.y > swipeThreshold) {
-      onClose();
-    }
-    // Swipe Left (Negative X) - Next Story
-    else if (offset.x < -swipeThreshold) {
-      handleNext();
-    }
-    // Swipe Right (Positive X) - Prev Story
-    else if (offset.x > swipeThreshold) {
-      handlePrev();
+    // Determine if this is primarily a horizontal or vertical swipe
+    const isHorizontal = Math.abs(offset.x) > Math.abs(offset.y);
+
+    if (isHorizontal) {
+      // Swipe Left (Negative X) - Next Story
+      if (offset.x < -swipeThreshold || velocity.x < -velocityThreshold) {
+        handleNext();
+      }
+      // Swipe Right (Positive X) - Prev Story
+      else if (offset.x > swipeThreshold || velocity.x > velocityThreshold) {
+        handlePrev();
+      }
+    } else {
+      // Swipe Up (Negative Y) - Read Paper
+      if (offset.y < -swipeThreshold || velocity.y < -velocityThreshold) {
+        openPaper();
+      }
+      // Swipe Down (Positive Y) - Close
+      else if (offset.y > swipeThreshold || velocity.y > velocityThreshold) {
+        onClose();
+      }
     }
   };
 
@@ -135,13 +142,10 @@ export function StoryViewer({
 
       {/* Main Story Container - using motion.div for gestures */}
       <motion.div
-        className="relative w-full max-w-md h-full md:h-[90vh] md:rounded-xl overflow-hidden bg-black shadow-2xl touch-none flex flex-col"
-        drag
-        dragDirectionLock
-        dragConstraints={{ top: 0, bottom: 0, left: 0, right: 0 }}
-        dragElastic={0.2}
-        onDragStart={() => setIsPaused(true)}
-        onDragEnd={handleDragEnd}
+        className="relative w-full max-w-md h-full md:h-[90vh] md:rounded-xl overflow-hidden bg-black shadow-2xl flex flex-col"
+        style={{ touchAction: "none" }}
+        onPanStart={() => setIsPaused(true)}
+        onPanEnd={handlePanEnd}
         onTapStart={() => setIsPaused(true)}
         onTapCancel={() => setIsPaused(false)}
         onTap={handleTap}

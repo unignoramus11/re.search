@@ -165,7 +165,15 @@ export function CommunityPostCard({
               h/{communityName}
             </button>
             <span className="text-neutral-500">•</span>
-            <span className="text-neutral-400">u/{author}</span>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                router.push(`/profile/${author}`);
+              }}
+              className="text-neutral-400 hover:text-white hover:underline transition-colors"
+            >
+              u/{author}
+            </button>
             <span className="text-neutral-500">•</span>
             <span className="text-neutral-500">{getTimeAgo(createdAt)}</span>
 

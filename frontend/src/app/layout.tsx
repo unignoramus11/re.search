@@ -180,7 +180,7 @@ export default function RootLayout({
                 <main className="flex-1 w-full h-full overflow-y-auto overflow-x-hidden relative scrollbar-hide bg-black">
                   {children}
                 </main>
-                <Toaster theme="dark" position="top-center" />
+                <Toaster theme="dark" position="top-center" closeButton />
               </AuthGuard>
             </MobileLayoutWrapper>
           </QueryProvider>

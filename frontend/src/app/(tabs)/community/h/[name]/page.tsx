@@ -13,10 +13,12 @@ import {
   Settings,
   X,
   Share2,
+  Filter,
 } from "lucide-react";
 import { CommunityPostCard } from "@/components/community/CommunityPostCard";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { DISCUSSION_TYPES } from "@/lib/constants";
 
 interface Community {
   id: number;
@@ -57,11 +59,29 @@ export default function CommunityDetailPage() {
   const queryClient = useQueryClient();
   const communityName = params.name as string;
   const [sortBy, setSortBy] = useState("new");
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
   const [isMember, setIsMember] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [showMembers, setShowMembers] = useState(false);
   const [userRole, setUserRole] = useState<string | null>(null);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (filterRef.current && !filterRef.current.contains(event.target as Node)) {
+        setShowFilters(false);
+      }
+    }
+
+    if (showFilters) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [showFilters]);
 
   // Check if user is logged in
   useEffect(() => {
@@ -265,6 +285,10 @@ export default function CommunityDetailPage() {
   if (!community) {
     return <div className="text-white p-10">Community not found</div>;
   }
+
+  const filteredDiscussions = discussions?.filter((post) =>
+    !selectedTag || post.discussion_type === selectedTag
+  );
 
   return (
     <div className="min-h-full bg-black pb-24">
@@ -478,6 +502,56 @@ export default function CommunityDetailPage() {
         </button>
       </div>
 
+      {/* Floating Filter Button */}
+      <div ref={filterRef} className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2">
+         {showFilters && (
+            <div className="bg-neutral-900/95 backdrop-blur border border-neutral-800 p-2 rounded-xl shadow-2xl flex flex-col gap-1.5 min-w-[140px] animate-in slide-in-from-bottom-2 fade-in duration-200">
+               <button
+                  onClick={() => {
+                      setSelectedTag(null);
+                      setShowFilters(false);
+                  }}
+                  className={cn(
+                    "px-3 py-2 rounded-lg text-sm font-medium transition-colors text-left w-full hover:bg-neutral-800",
+                     !selectedTag 
+                       ? "bg-white/10 text-white" 
+                       : "text-neutral-400"
+                  )}
+              >
+                  All Posts
+              </button>
+              {DISCUSSION_TYPES.map((type: any) => (
+                  <button
+                    key={type.value}
+                    onClick={() => {
+                        setSelectedTag(type.value === selectedTag ? null : type.value);
+                        setShowFilters(false);
+                    }}
+                    className={cn(
+                        "px-3 py-2 rounded-lg text-sm font-medium transition-colors text-left w-full hover:bg-neutral-800",
+                        selectedTag === type.value
+                            ? "bg-white/10 text-white"
+                            : "text-neutral-400"
+                    )}
+                  >
+                      {type.label}
+                  </button>
+              ))}
+            </div>
+         )}
+         <button 
+           onClick={() => setShowFilters(!showFilters)}
+           className={cn(
+               "p-3 rounded-full shadow-lg transition-all active:scale-95 border",
+               selectedTag || showFilters
+                ? "bg-white text-black border-white"
+                : "bg-neutral-900 text-white border-neutral-800 hover:bg-neutral-800"
+           )}
+         >
+           {showFilters ? <X className="w-6 h-6" /> : <Filter className="w-6 h-6" />}
+         </button>
+      </div>
+
       {/* Posts */}
       <div className="p-2 sm:p-4 max-w-2xl mx-auto">
         {loadingDiscussions ? (
@@ -486,7 +560,7 @@ export default function CommunityDetailPage() {
           </div>
         ) : (
           <div className="space-y-3">
-            {discussions?.map((post) => (
+            {filteredDiscussions?.map((post) => (
               <CommunityPostCard
                 id={post.id}
                 key={post.id}
@@ -504,9 +578,9 @@ export default function CommunityDetailPage() {
               />
             ))}
 
-            {!discussions?.length && (
+            {!filteredDiscussions?.length && (
               <div className="text-center py-20 text-neutral-500">
-                <p>No discussions in this community yet.</p>
+                <p>No discussions found{selectedTag ? ` for ${DISCUSSION_TYPES.find(t => t.value === selectedTag)?.label}` : ""}.</p>
                 <button
                   onClick={handleCreatePost}
                   className="mt-4 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-full text-sm font-medium transition-colors"

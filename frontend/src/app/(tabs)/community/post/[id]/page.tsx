@@ -3,6 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   Loader2,
   ArrowLeft,
@@ -134,9 +135,13 @@ function CommentThread({
     >
       <div className="py-2">
         <div className="flex items-center gap-2 text-xs text-neutral-400 mb-1.5">
-          <span className="font-semibold text-white">
+          <Link 
+            href={`/profile/${reply.author_username}`}
+            onClick={(e: React.MouseEvent) => e.stopPropagation()}
+            className="font-semibold text-white hover:underline"
+          >
             {reply.author_username}
-          </span>
+          </Link>
           <span className="text-neutral-600">•</span>
           <span className="text-neutral-500">
             {getTimeAgo(reply.created_at)}
@@ -333,7 +338,7 @@ export default function PostDetailPage() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto pb-32">
+      <div className="flex-1 overflow-y-auto pb-4">
         {/* Main Post */}
         <div className="bg-neutral-900/50 border-b border-neutral-800">
           {/* Post Header */}
@@ -349,7 +354,12 @@ export default function PostDetailPage() {
               </button>
               <span className="text-neutral-500">•</span>
               <span className="text-neutral-400 text-xs">
-                u/{discussion.author_username} •{" "}
+                 <button
+                  onClick={() => router.push(`/profile/${discussion.author_username}`)}
+                  className="hover:text-white hover:underline transition-colors"
+                >
+                  u/{discussion.author_username}
+                </button> •{" "}
                 {getTimeAgo(discussion.created_at)}
               </span>
             </div>
@@ -435,7 +445,7 @@ export default function PostDetailPage() {
       </div>
 
       {/* Comment Input - Sticky at bottom */}
-      <div className="sticky bottom-3 left-0 right-0 z-40 bg-neutral-900/95 backdrop-blur-lg border-t border-neutral-800 w-full mb-16">
+      <div className="sticky bottom-3 left-0 right-0 z-40 bg-neutral-900/95 backdrop-blur-lg border-t border-neutral-800 w-full">
         {discussion.is_locked ? (
           <div className="p-4 flex items-center justify-center gap-2 text-neutral-500">
             <Lock className="w-4 h-4" />

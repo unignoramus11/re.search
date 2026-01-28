@@ -1079,6 +1079,7 @@ async def get_my_communities(
                 created_at=community.created_at.isoformat(),
                 tags=eval(
                     community.tags) if community.tags and community.tags != "[]" else [],
+                color=community.color,
                 is_member=True,
                 user_role=m.role  # Include user's role in this community
             ))
@@ -1094,11 +1095,33 @@ async def get_my_communities(
 async def get_all_discussions(
     limit: int = 50,
     sort_by: str = "new",
+    joined_only: bool = False,
     current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session)
 ):
-    """Get all discussions across communities (no auth required)"""
+    """Get all discussions across communities (no auth required unless joined_only=True)"""
     query = select(Discussion)
+
+    if joined_only:
+        if not current_user:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication required for joined_only filter",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        
+        # Get user's communities
+        memberships = session.exec(
+            select(CommunityMembership.community_id).where(
+                CommunityMembership.user_id == current_user.id
+            )
+        ).all()
+        
+        if not memberships:
+            # If user hasn't joined any communities, return empty list
+            return []
+            
+        query = query.where(Discussion.community_id.in_(memberships))
 
     if sort_by == "top":
         query = query.order_by(

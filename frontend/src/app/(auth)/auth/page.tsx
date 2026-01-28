@@ -7,6 +7,7 @@ import { Sparkles, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import Image from "next/image";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -118,13 +119,12 @@ export default function AuthPage() {
               </>
             )}
 
-            <input
-              type="password"
+            <PasswordInput
               required
               placeholder="Password"
               value={formData.password}
-              onChange={(e) =>
-                setFormData({ ...formData, password: e.target.value })
+              onChange={(value) =>
+                setFormData({ ...formData, password: value })
               }
               className="w-full px-4 py-3 bg-ig-elevated border border-ig-stroke rounded-[4px] text-sm text-white placeholder-ig-secondary focus:outline-none focus:border-ig-secondary transition-colors"
             />

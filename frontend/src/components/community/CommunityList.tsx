@@ -6,9 +6,12 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
-export function CommunityList() {
-  const [showJoined, setShowJoined] = useState(false);
+interface CommunityListProps {
+  showJoined: boolean;
+  setShowJoined: (show: boolean) => void;
+}
 
+export function CommunityList({ showJoined, setShowJoined }: CommunityListProps) {
   const { data: communities, isLoading } = useQuery({
     queryKey: ["communities", showJoined], // Add dependency on showJoined
     queryFn: () => api.communities.getAll(showJoined), // Pass filter to API
@@ -49,7 +52,7 @@ export function CommunityList() {
               : "bg-ig-elevated border border-ig-stroke text-white hover:bg-white/10",
           )}
         >
-          Joined ({myCommunities?.length || 0})
+          Joined ({Array.isArray(myCommunities) ? myCommunities.length : 0})
         </button>
 
         <div className="w-px h-6 border border-ig-stroke mx-1" />

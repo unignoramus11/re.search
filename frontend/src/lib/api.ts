@@ -424,9 +424,9 @@ class ApiClient {
 
   // Discussion endpoints
   discussions = {
-    getAll: (communityId?: number, sortBy: string = "new") =>
+    getAll: (communityId?: number, sortBy: string = "new", joinedOnly: boolean = false) =>
       this.request<any[]>(
-        `/api/community${communityId ? `/communities/${communityId}` : ""}/discussions?sort_by=${sortBy}`,
+        `/api/community${communityId ? `/communities/${communityId}` : ""}/discussions?sort_by=${sortBy}${joinedOnly ? "&joined_only=true" : ""}`,
       ),
     getById: (id: number) => this.request(`/api/community/discussions/${id}`),
     create: (communityId: number, data: any) =>

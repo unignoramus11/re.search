@@ -333,7 +333,7 @@ export default function PostDetailPage() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto pb-32">
         {/* Main Post */}
         <div className="bg-neutral-900/50 border-b border-neutral-800">
           {/* Post Header */}
@@ -434,44 +434,54 @@ export default function PostDetailPage() {
         </div>
       </div>
 
-      {/* Comment Input - At bottom of flex container */}
-      {discussion.is_locked ? (
-        <div className="bg-neutral-900 border-t border-neutral-800 p-4 pb-6 flex items-center justify-center gap-2 text-neutral-500">
-          <Lock className="w-4 h-4" />
-          <span className="text-sm">This discussion is locked</span>
-        </div>
-      ) : (
-        <div className="bg-neutral-900 border-t border-neutral-800 p-3 pb-6">
-          {replyingTo && (
-            <div className="flex items-center gap-2 mb-2 px-1">
-              <span className="text-xs text-neutral-400">
-                Replying to a comment
-              </span>
+      {/* Comment Input - Sticky at bottom */}
+      <div className="sticky bottom-3 left-0 right-0 z-40 bg-neutral-900/95 backdrop-blur-lg border-t border-neutral-800 w-full mb-16">
+        {discussion.is_locked ? (
+          <div className="p-4 flex items-center justify-center gap-2 text-neutral-500">
+            <Lock className="w-4 h-4" />
+            <span className="text-sm">This discussion is locked</span>
+          </div>
+        ) : (
+          <div className="p-3">
+            {replyingTo && (
+              <div className="flex items-center gap-2 mb-2 px-1">
+                <span className="text-xs text-neutral-400">
+                  Replying to a comment
+                </span>
+                <button
+                  onClick={cancelReply}
+                  className="text-xs text-red-400 hover:text-red-300"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+            <div className="flex gap-2">
+              <input
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                placeholder={
+                  replyingTo ? "Write a reply..." : "Add a comment..."
+                }
+                className="flex-1 bg-neutral-800 border border-neutral-700 rounded-full px-4 py-2 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    if (commentText.trim()) handleSubmitComment(e);
+                  }
+                }}
+              />
               <button
-                onClick={cancelReply}
-                className="text-xs text-red-400 hover:text-red-300"
+                onClick={handleSubmitComment}
+                disabled={!commentText.trim()}
+                className="bg-orange-500 hover:bg-orange-600 text-white p-2.5 rounded-full disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
-                Cancel
+                <Send className="w-4 h-4" />
               </button>
             </div>
-          )}
-          <div className="flex gap-2">
-            <input
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              placeholder={replyingTo ? "Write a reply..." : "Add a comment..."}
-              className="flex-1 bg-neutral-800 border border-neutral-700 rounded-full px-4 py-2 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
-            />
-            <button
-              onClick={handleSubmitComment}
-              disabled={!commentText.trim()}
-              className="bg-orange-500 hover:bg-orange-600 text-white p-2.5 rounded-full disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <Send className="w-4 h-4" />
-            </button>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

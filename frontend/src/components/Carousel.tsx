@@ -18,6 +18,7 @@ export function Carousel({ slides, showIndicators = true }: CarouselProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const startXRef = useRef(0);
   const currentXRef = useRef(0);
@@ -103,11 +104,66 @@ export function Carousel({ slides, showIndicators = true }: CarouselProps) {
     setDragOffset(0);
   }, [isDragging, currentIndex, slides.length, getContainerWidth]);
 
+  const handleMouseEnter = useCallback(() => {
+    setIsHovered(true);
+  }, []);
+
   const handleMouseLeave = useCallback(() => {
+    setIsHovered(false);
     if (isDragging) {
       handleMouseUp();
     }
   }, [isDragging, handleMouseUp]);
+
+  // Keyboard navigation support on hover
+  useEffect(() => {
+    if (!isHovered) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        goToSlide(currentIndex - 1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        goToSlide(currentIndex + 1);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isHovered, currentIndex, goToSlide]);
+
+  // Horizontal scroll support (Trackpad/Mouse Wheel)
+  const lastScrollTimeRef = useRef(0);
+  const handleWheel = useCallback(
+    (e: React.WheelEvent) => {
+      // Prevent default to stop page swipe navigation if supported by browser
+      // and only if we are scrolling horizontally
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+        // e.preventDefault(); // React synthetic events might not support this reliably for passive listeners, but standard practice
+      } else {
+        return; // Vertical scroll, ignore
+      }
+
+      const now = Date.now();
+      const SCROLL_COOLDOWN = 500; // ms
+
+      if (now - lastScrollTimeRef.current < SCROLL_COOLDOWN) return;
+
+      const threshold = 20; // Sensitivity
+
+      if (e.deltaX > threshold && currentIndex < slides.length - 1) {
+        // Scroll right -> Next slide
+        setCurrentIndex((prev) => prev + 1);
+        lastScrollTimeRef.current = now;
+      } else if (e.deltaX < -threshold && currentIndex > 0) {
+        // Scroll left -> Prev slide
+        setCurrentIndex((prev) => prev - 1);
+        lastScrollTimeRef.current = now;
+      }
+    },
+    [currentIndex, slides.length],
+  );
 
   if (!slides || slides.length === 0) {
     return (
@@ -131,8 +187,11 @@ export function Carousel({ slides, showIndicators = true }: CarouselProps) {
         onTouchEnd={handleTouchEnd}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
+
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseLeave}
+        onMouseEnter={handleMouseEnter}
+        onWheel={handleWheel}
       >
         <div
           className="flex h-full"

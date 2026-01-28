@@ -10,8 +10,8 @@ export function CommunityList() {
   const [showJoined, setShowJoined] = useState(false);
 
   const { data: communities, isLoading } = useQuery({
-    queryKey: ["communities"],
-    queryFn: () => api.communities.getAll(),
+    queryKey: ["communities", showJoined], // Add dependency on showJoined
+    queryFn: () => api.communities.getAll(showJoined), // Pass filter to API
   });
 
   const { data: myCommunities } = useQuery({
@@ -22,7 +22,7 @@ export function CommunityList() {
   if (isLoading)
     return <div className="h-10 w-full animate-pulse bg-white/5 rounded-lg" />;
 
-  const displayCommunities = showJoined ? myCommunities : communities;
+  const displayCommunities = communities;
   const joinedIds = new Set(myCommunities?.map((c: any) => c.id) || []);
 
   return (

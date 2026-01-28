@@ -4,6 +4,7 @@ import { MobileLayoutWrapper } from "@/components/MobileLayoutWrapper";
 import { Toaster } from "sonner";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import { ServiceWorkerProvider } from "@/components/providers/ServiceWorkerProvider";
+import { AuthGuard } from "@/components/providers/AuthGuard";
 
 const APP_NAME = "Hadron";
 const APP_DEFAULT_TITLE = "Hadron - Where IIIT Ideas Collide";
@@ -175,10 +176,12 @@ export default function RootLayout({
         <ServiceWorkerProvider>
           <QueryProvider>
             <MobileLayoutWrapper>
-              <main className="flex-1 w-full h-full overflow-y-auto overflow-x-hidden relative scrollbar-hide bg-black">
-                {children}
-              </main>
-              <Toaster theme="dark" position="top-center" />
+              <AuthGuard>
+                <main className="flex-1 w-full h-full overflow-y-auto overflow-x-hidden relative scrollbar-hide bg-black">
+                  {children}
+                </main>
+                <Toaster theme="dark" position="top-center" />
+              </AuthGuard>
             </MobileLayoutWrapper>
           </QueryProvider>
         </ServiceWorkerProvider>

@@ -86,6 +86,16 @@ class ApiClient {
     });
 
     if (!response.ok) {
+      if (response.status === 401) {
+        // Clear token and redirect to auth if unauthorized
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("token");
+          // Only redirect if not already on auth page to avoid loops
+          if (!window.location.pathname.startsWith("/auth")) {
+            window.location.href = "/auth";
+          }
+        }
+      }
       throw new Error(`API Error: ${response.statusText}`);
     }
 
@@ -369,7 +379,7 @@ class ApiClient {
 
   // Community endpoints
   communities = {
-    getAll: () => this.request<any[]>("/api/community/communities"),
+    getAll: (joinedOnly?: boolean) => this.request<any[]>(`/api/community/communities${joinedOnly ? "?joined_only=true" : ""}`),
     getMy: () => this.request<any[]>("/api/community/my-communities"),
     getById: (id: string | number) =>
       this.request<any>(`/api/community/communities/${id}`),

@@ -47,6 +47,32 @@ export function SwipeableReel({
     if (isFront && videoRef.current) {
       videoRef.current.currentTime = 0;
       videoRef.current.play().catch(() => {});
+
+      // Keyboard navigation for reels
+      const handleKeyDown = (e: KeyboardEvent) => {
+        if (e.key === "ArrowRight") {
+          // Like
+          handleLike();
+          controls.start({
+            x: 500,
+            opacity: 0,
+            transition: { duration: 0.2 },
+          });
+          onSwipe("right");
+        } else if (e.key === "ArrowLeft") {
+          // Dislike
+          handleDislike();
+          controls.start({
+            x: -500,
+            opacity: 0,
+            transition: { duration: 0.2 },
+          });
+          onSwipe("left");
+        }
+      };
+
+      window.addEventListener("keydown", handleKeyDown);
+      return () => window.removeEventListener("keydown", handleKeyDown);
     } else if (videoRef.current) {
       videoRef.current.pause();
     }

@@ -117,6 +117,7 @@ export function StoryViewer({
     }
   };
 
+  /* Existing handleTap function remains the same */
   const handleTap = (event: any, info: any) => {
     setIsPaused(false);
     const width = window.innerWidth;
@@ -129,6 +130,29 @@ export function StoryViewer({
       handleNext();
     }
   };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      switch (e.key) {
+        case "ArrowLeft":
+          handlePrev();
+          break;
+        case "ArrowRight":
+          handleNext();
+          break;
+        case "ArrowUp":
+          openPaper();
+          break;
+        case "ArrowDown":
+          onClose();
+          break;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [currentIndex]); // Re-bind when index changes to capture correct closure state if needed, though mostly using stable refs/functions
+
 
   const currentStory = stories[currentIndex];
 

@@ -258,13 +258,26 @@ def build_discussion_response(
 @router.get("/communities", response_model=List[CommunityResponse])
 async def get_communities(
     research_field: Optional[str] = None,
+    joined_only: bool = False,
     current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session)
 ):
-    """Get all communities (no auth required)"""
+    """Get all communities (no auth required unless joined_only is True)"""
     query = select(Community)
     if research_field:
         query = query.where(Community.research_field == research_field)
+
+    if joined_only:
+        if not current_user:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication required for joined_only filter",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        # Filter for communities where the user has a membership
+        query = query.join(CommunityMembership).where(
+            CommunityMembership.user_id == current_user.id
+        )
 
     communities = session.exec(query.order_by(
         Community.member_count.desc())).all()

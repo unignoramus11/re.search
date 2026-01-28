@@ -8,7 +8,10 @@ import { StoryViewer } from "./StoryViewer";
 
 export function Stories() {
   const [stories, setStories] = useState<any[]>([]);
-  const [selectedStoryIndex, setSelectedStoryIndex] = useState<number | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [selectedStoryIndex, setSelectedStoryIndex] = useState<number | null>(
+    null,
+  );
 
   useEffect(() => {
     const loadStories = async () => {
@@ -17,23 +20,31 @@ export function Stories() {
         setStories(data);
       } catch (e) {
         console.error("Failed to load stories", e);
+      } finally {
+        setIsLoading(false);
       }
     };
     loadStories();
   }, []);
 
-  if (stories.length === 0) {
+  if (isLoading) {
     return (
-        <div className="w-full overflow-x-auto scrollbar-hide py-2 border-b border-ig-stroke/50 bg-black">
-          <div className="flex gap-4 px-4 min-w-max">
-             {/* Skeleton / Loading state could go here, or just empty */}
-             <div className="flex flex-col items-center gap-1.5">
-                <div className="w-[72px] h-[72px] rounded-full p-[3px] bg-gray-800 animate-pulse" />
-                <div className="w-16 h-2 bg-gray-800 rounded animate-pulse" />
-             </div>
-          </div>
+      <div className="w-full overflow-x-auto scrollbar-hide py-2 border-b border-ig-stroke/50 bg-black">
+        <div className="flex gap-4 px-4 min-w-max">
+          {/* Loading skeleton */}
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="flex flex-col items-center gap-1.5">
+              <div className="w-[72px] h-[72px] rounded-full p-[3px] bg-gray-800 animate-pulse" />
+              <div className="w-16 h-2 bg-gray-800 rounded animate-pulse" />
+            </div>
+          ))}
         </div>
+      </div>
     );
+  }
+
+  if (stories.length === 0) {
+    return null; // No stories, don't render the section
   }
 
   return (
@@ -41,18 +52,18 @@ export function Stories() {
       <div className="w-full overflow-x-auto scrollbar-hide py-2 border-b border-ig-stroke/50 bg-black">
         <div className="flex gap-4 px-4 min-w-max">
           {stories.map((story, i) => (
-            <div 
-                key={story.id} 
-                className="flex flex-col items-center gap-1.5 cursor-pointer active:opacity-80 transition-opacity"
-                onClick={() => setSelectedStoryIndex(i)}
+            <div
+              key={story.id}
+              className="flex flex-col items-center gap-1.5 cursor-pointer active:opacity-80 transition-opacity"
+              onClick={() => setSelectedStoryIndex(i)}
             >
               <div className="w-[72px] h-[72px] rounded-full p-[3px] bg-[linear-gradient(45deg,#540863,#92487A,#E49BA6,#FFD3D5)]">
                 <div className="w-full h-full rounded-full border-[3px] border-black bg-black flex items-center justify-center overflow-hidden relative">
-                   <img 
-                      src={story.lab_image || story.story_image} 
-                      alt={story.lab_name}
-                      className="w-full h-full object-cover"
-                   />
+                  <img
+                    src={story.lab_image || story.story_image}
+                    alt={story.lab_name}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
               </div>
               <span className="text-[11px] text-white truncate w-[74px] text-center">
@@ -64,10 +75,10 @@ export function Stories() {
       </div>
 
       {selectedStoryIndex !== null && (
-        <StoryViewer 
-            stories={stories}
-            initialIndex={selectedStoryIndex}
-            onClose={() => setSelectedStoryIndex(null)}
+        <StoryViewer
+          stories={stories}
+          initialIndex={selectedStoryIndex}
+          onClose={() => setSelectedStoryIndex(null)}
         />
       )}
     </>

@@ -158,11 +158,11 @@ export function CommunityPostCard({
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                router.push(`/community/${communityName}`);
+                router.push(`/community/h/${communityName}`);
               }}
               className="font-bold text-white hover:underline"
             >
-              r/{communityName}
+              h/{communityName}
             </button>
             <span className="text-neutral-500">•</span>
             <span className="text-neutral-400">u/{author}</span>

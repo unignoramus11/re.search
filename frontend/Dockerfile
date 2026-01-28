@@ -4,10 +4,11 @@ COPY package*.json ./
 RUN npm ci
 
 # Development Stage
-FROM base AS dev
+FROM node:20-alpine AS dev
+WORKDIR /app
 ENV NODE_ENV=development
-# Copy the rest of the application code
-COPY . .
+# Copy package files for npm install at runtime
+COPY package*.json ./
 CMD ["npm", "run", "dev"]
 
 # Builder Stage

@@ -35,7 +35,16 @@ export default function FeedPage() {
           </div>
         )}
 
-        {posts && (
+        {!isLoading && !error && posts && posts.length === 0 && (
+          <div className="p-10 text-center text-ig-secondary">
+            <p className="text-lg mb-2">No posts yet</p>
+            <p className="text-sm">
+              Check back later for new research updates!
+            </p>
+          </div>
+        )}
+
+        {posts && posts.length > 0 && (
           <div className="py-2">
             {posts.map((post: any) => {
               // Adapter to convert API response to FeedPost props
@@ -55,8 +64,8 @@ export default function FeedPage() {
                 images = post.image_url
                   ? [post.image_url]
                   : [
-                    "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&h=600&fit=crop",
-                  ];
+                      "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&h=600&fit=crop",
+                    ];
               }
 
               let tags = ["Research"];

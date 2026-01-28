@@ -4,9 +4,11 @@ Handles user profiles, following/followers, activity feeds, and notifications
 """
 
 from fastapi import APIRouter, HTTPException, Depends
+from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel
 from typing import List, Optional
 from sqlmodel import Session, select
+from jose import JWTError, jwt
 from .auth import get_current_user
 from ..database import get_session
 from ..models import (
@@ -18,7 +20,33 @@ from ..models import (
     Discussion,
 )
 
+# Auth configuration for optional auth
+SECRET_KEY = "SECRET_KEY_GOES_HERE_CHANGE_IN_PROD"
+ALGORITHM = "HS256"
+oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl="api/auth/token", auto_error=False)
+
 router = APIRouter(prefix="/api/users", tags=["users"])
+
+
+# --- Auth Helper for optional authentication ---
+async def get_current_user_optional(
+    token: Optional[str] = Depends(oauth2_scheme),
+    session: Session = Depends(get_session)
+) -> Optional[User]:
+    """Get current user if authenticated, None otherwise"""
+    if not token:
+        return None
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        username: str = payload.get("sub")
+        if username is None:
+            return None
+        user = session.exec(select(User).where(
+            User.username == username)).first()
+        return user
+    except JWTError:
+        return None
 
 
 # --- Request/Response Models ---
@@ -97,7 +125,7 @@ class NotificationResponse(BaseModel):
 @router.get("/profile/{username}", response_model=UserProfileResponse)
 async def get_user_profile(
     username: str,
-    current_user_id: int = 1,  # TODO: Get from auth
+    current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session),
 ):
     """Get user profile by username"""
@@ -108,10 +136,10 @@ async def get_user_profile(
 
     # Check if current user is following this user
     is_following = False
-    if current_user_id != user.id:
+    if current_user and current_user.id != user.id:
         following_relationship = session.exec(
             select(UserFollowing).where(
-                UserFollowing.follower_id == current_user_id,
+                UserFollowing.follower_id == current_user.id,
                 UserFollowing.followed_id == user.id,
             )
         ).first()
@@ -232,23 +260,24 @@ async def update_my_profile(
 @router.post("/follow")
 async def follow_user(
     follow_request: FollowRequest,
-    current_user_id: int = 1,  # TODO: Get from auth
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
     """Follow a user"""
-    if current_user_id == follow_request.user_id:
+    if current_user.id == follow_request.user_id:
         raise HTTPException(status_code=400, detail="Cannot follow yourself")
 
     # Check if already following
     existing = session.exec(
         select(UserFollowing).where(
-            UserFollowing.follower_id == current_user_id,
+            UserFollowing.follower_id == current_user.id,
             UserFollowing.followed_id == follow_request.user_id,
         )
     ).first()
 
     if existing:
-        raise HTTPException(status_code=400, detail="Already following this user")
+        raise HTTPException(
+            status_code=400, detail="Already following this user")
 
     # Check if target user exists
     target_user = session.get(User, follow_request.user_id)
@@ -257,33 +286,31 @@ async def follow_user(
 
     # Create following relationship
     following = UserFollowing(
-        follower_id=current_user_id,
+        follower_id=current_user.id,
         followed_id=follow_request.user_id,
         relationship_type=follow_request.relationship_type,
     )
     session.add(following)
 
     # Update counts
-    current_user = session.get(User, current_user_id)
     current_user.following_count += 1
     target_user.followers_count += 1
 
     # Create notification
-    current_user_data = session.get(User, current_user_id)
     notification = Notification(
         user_id=follow_request.user_id,
-        sender_id=current_user_id,
+        sender_id=current_user.id,
         notification_type="new_follower",
         title="New Follower",
-        message=f"{current_user_data.username} started following you",
-        reference_id=current_user_id,
+        message=f"{current_user.username} started following you",
+        reference_id=current_user.id,
         reference_type="user",
     )
     session.add(notification)
 
     # Create activity
     activity = UserActivity(
-        user_id=current_user_id,
+        user_id=current_user.id,
         activity_type="followed_user",
         activity_data=f'{{"followed_user_id": {follow_request.user_id}, "relationship_type": "{follow_request.relationship_type}"}}',
         reference_id=follow_request.user_id,
@@ -297,13 +324,13 @@ async def follow_user(
 @router.delete("/follow/{user_id}")
 async def unfollow_user(
     user_id: int,
-    current_user_id: int = 1,  # TODO: Get from auth
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
     """Unfollow a user"""
     following = session.exec(
         select(UserFollowing).where(
-            UserFollowing.follower_id == current_user_id,
+            UserFollowing.follower_id == current_user.id,
             UserFollowing.followed_id == user_id,
         )
     ).first()
@@ -315,10 +342,8 @@ async def unfollow_user(
     session.delete(following)
 
     # Update counts
-    current_user = session.get(User, current_user_id)
     target_user = session.get(User, user_id)
-    if current_user:
-        current_user.following_count = max(0, current_user.following_count - 1)
+    current_user.following_count = max(0, current_user.following_count - 1)
     if target_user:
         target_user.followers_count = max(0, target_user.followers_count - 1)
 
@@ -391,7 +416,8 @@ async def get_user_following(username: str, session: Session = Depends(get_sessi
             try:
                 import json
 
-                research_interests = json.loads(followed_user.research_interests)
+                research_interests = json.loads(
+                    followed_user.research_interests)
             except:
                 research_interests = []
 
@@ -419,7 +445,7 @@ async def get_user_following(username: str, session: Session = Depends(get_sessi
 
 @router.get("/feed/activity", response_model=List[ActivityResponse])
 async def get_activity_feed(
-    current_user_id: int = 1,  # TODO: Get from auth
+    current_user: User = Depends(get_current_user),
     limit: int = 50,
     session: Session = Depends(get_session),
 ):
@@ -427,7 +453,7 @@ async def get_activity_feed(
     # Get users that current user is following
     following_users = session.exec(
         select(UserFollowing.followed_id).where(
-            UserFollowing.follower_id == current_user_id
+            UserFollowing.follower_id == current_user.id
         )
     ).all()
 
@@ -481,7 +507,7 @@ async def get_activity_feed(
 
 @router.get("/notifications", response_model=List[NotificationResponse])
 async def get_notifications(
-    current_user_id: int = 1,  # TODO: Get from auth
+    current_user: User = Depends(get_current_user),
     limit: int = 20,
     session: Session = Depends(get_session),
 ):
@@ -489,7 +515,7 @@ async def get_notifications(
     notifications = session.exec(
         select(Notification, User)
         .join(User, Notification.sender_id == User.id)
-        .where(Notification.user_id == current_user_id)
+        .where(Notification.user_id == current_user.id)
         .order_by(Notification.created_at.desc())
         .limit(limit)
     ).all()
@@ -517,12 +543,12 @@ async def get_notifications(
 @router.put("/notifications/{notification_id}/read")
 async def mark_notification_read(
     notification_id: int,
-    current_user_id: int = 1,  # TODO: Get from auth
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
     """Mark notification as read"""
     notification = session.get(Notification, notification_id)
-    if not notification or notification.user_id != current_user_id:
+    if not notification or notification.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="Notification not found")
 
     notification.is_read = True
@@ -535,23 +561,18 @@ async def mark_notification_read(
 
 @router.get("/suggested", response_model=List[UserProfileResponse])
 async def get_suggested_users(
-    current_user_id: int = 1,  # TODO: Get from auth
+    current_user: User = Depends(get_current_user),
     limit: int = 10,
     session: Session = Depends(get_session),
 ):
     """Get suggested users to follow based on research interests and mutual connections"""
-    # Get current user's research interests
-    current_user = session.get(User, current_user_id)
-    if not current_user:
-        raise HTTPException(status_code=404, detail="User not found")
-
     # Get users current user is already following
     following_ids = session.exec(
         select(UserFollowing.followed_id).where(
-            UserFollowing.follower_id == current_user_id
+            UserFollowing.follower_id == current_user.id
         )
     ).all()
-    following_ids.append(current_user_id)  # Exclude self
+    following_ids.append(current_user.id)  # Exclude self
 
     # Find users with similar research interests (simple implementation)
     suggested_users = session.exec(

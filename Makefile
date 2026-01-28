@@ -241,13 +241,13 @@ restore:
 	echo -e "$(INFO) Restoring from: $$RESTORE_DIR"; \
 	docker volume create $(PROJECT_NAME)_sqlite_data 2>/dev/null || true; \
 	docker run --rm \
-		-v "$$RESTORE_DIR":/source:ro \
+		-v "$$(pwd)/$$RESTORE_DIR":/source:ro \
 		-v $(PROJECT_NAME)_sqlite_data:/dest \
 		alpine sh -c "cp /source/database.db /dest/ && mkdir -p /dest/audio && cp -a /source/podcasts/. /dest/audio/ 2>/dev/null || true"; \
 	if [ -d "$$RESTORE_DIR/reels" ]; then \
 		docker volume create $(PROJECT_NAME)_generated_reels 2>/dev/null || true; \
 		docker run --rm \
-			-v "$$RESTORE_DIR/reels":/source:ro \
+			-v "$$(pwd)/$$RESTORE_DIR/reels":/source:ro \
 			-v $(PROJECT_NAME)_generated_reels:/dest \
 			alpine sh -c "cp -a /source/. /dest/"; \
 	fi; \

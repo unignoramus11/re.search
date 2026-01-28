@@ -28,7 +28,7 @@ const communityColors = [
 function getCommunityColor(name: string): string {
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
-    hash = ((hash << 5) - hash) + name.charCodeAt(i);
+    hash = (hash << 5) - hash + name.charCodeAt(i);
     hash = hash & hash;
   }
   return communityColors[Math.abs(hash) % communityColors.length];
@@ -54,16 +54,22 @@ export function SearchCommunityCard({
 
   return (
     <div
-      onClick={() => router.push(`/community/${name}`)}
+      onClick={() => router.push(`/community/h/${name}`)}
       className="group flex items-center gap-3 p-3 bg-neutral-900/50 hover:bg-neutral-800/70 border border-neutral-800 hover:border-neutral-700 rounded-xl cursor-pointer transition-all duration-200"
     >
       {/* Icon */}
-      <div className={cn(
-        "relative w-12 h-12 rounded-xl flex-shrink-0 overflow-hidden flex items-center justify-center",
-        !iconUrl && `bg-gradient-to-br ${communityColor}`
-      )}>
+      <div
+        className={cn(
+          "relative w-12 h-12 rounded-xl flex-shrink-0 overflow-hidden flex items-center justify-center",
+          !iconUrl && `bg-gradient-to-br ${communityColor}`,
+        )}
+      >
         {iconUrl ? (
-          <img src={iconUrl} alt={name} className="w-full h-full object-cover" />
+          <img
+            src={iconUrl}
+            alt={name}
+            className="w-full h-full object-cover"
+          />
         ) : (
           <span className="text-sm font-bold text-white">
             {name.slice(0, 2).toUpperCase()}
@@ -75,7 +81,7 @@ export function SearchCommunityCard({
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-semibold text-white line-clamp-1">
-            r/{name}
+            h/{name}
           </h3>
           {researchField && (
             <span className="text-[10px] text-neutral-500 bg-neutral-800 px-1.5 py-0.5 rounded-full">
@@ -91,7 +97,7 @@ export function SearchCommunityCard({
             {description}
           </p>
         )}
-        
+
         {/* Member count */}
         <div className="flex items-center gap-1 mt-1 text-[10px] text-neutral-500">
           <Users className="w-3 h-3" />

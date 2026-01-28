@@ -120,6 +120,50 @@ def seed_categories(session: Session) -> dict:
     return categories_map
 
 
+def load_image_as_bytes(logo_path: str) -> tuple:
+    """
+    Load an image file as bytes and determine its MIME type.
+    Returns (image_bytes, mime_type) or (None, None) if not found.
+    """
+    if not logo_path:
+        return None, None
+
+    # Normalize the path - remove leading ./
+    if logo_path.startswith("./"):
+        logo_path = logo_path[2:]
+
+    # Try different base paths
+    base_paths = [
+        "seed_databank",
+        "../seed_databank",
+        "/app/seed_databank",
+        os.path.join(os.path.dirname(__file__), "..", "seed_databank"),
+    ]
+
+    for base_path in base_paths:
+        full_path = os.path.join(base_path, logo_path)
+        try:
+            with open(full_path, "rb") as f:
+                image_bytes = f.read()
+                # Determine MIME type from extension
+                ext = os.path.splitext(logo_path)[1].lower()
+                mime_types = {
+                    ".png": "image/png",
+                    ".jpg": "image/jpeg",
+                    ".jpeg": "image/jpeg",
+                    ".gif": "image/gif",
+                    ".webp": "image/webp",
+                    ".svg": "image/svg+xml",
+                }
+                mime_type = mime_types.get(ext, "image/png")
+                return image_bytes, mime_type
+        except FileNotFoundError:
+            continue
+
+    print(f"  Warning: Could not find image file: {logo_path}")
+    return None, None
+
+
 def seed_labs(session: Session) -> dict:
     """
     Seed labs from labs_data.json
@@ -138,13 +182,9 @@ def seed_labs(session: Session) -> dict:
             labs_map[lab_data["code"]] = existing
             continue
 
-        # Fix image URL
-        image_url = lab_data.get("logo")
-        if image_url and image_url.startswith("./assets"):
-            backend_host = os.environ.get("BACKEND_HOST", "localhost")
-            image_url = image_url.replace(
-                "./assets", f"http://{backend_host}:8000/assets"
-            )
+        # Load image as binary data
+        logo_path = lab_data.get("logo")
+        image_data, mime_type = load_image_as_bytes(logo_path)
 
         lab = Lab(
             code=lab_data["code"],
@@ -152,7 +192,8 @@ def seed_labs(session: Session) -> dict:
             description=lab_data.get("description"),
             field_of_study=lab_data["field_of_study"],
             website=lab_data.get("website"),
-            image_url=image_url,
+            image_data=image_data,
+            image_mime_type=mime_type,
         )
         session.add(lab)
         session.flush()

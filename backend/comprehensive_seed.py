@@ -6,10 +6,29 @@ Populates the database with realistic sample data for all tables
 
 import sqlite3
 import json
+import os
 from datetime import datetime, timedelta
 
 # Database path (should match the one used by FastAPI)
 DB_PATH = "database.db"
+
+
+def get_placeholder_image() -> tuple:
+    """Generate a simple placeholder image as bytes"""
+    # Try to load from seed_databank if available
+    base_paths = [
+        "seed_databank/assets/lab_logos",
+        "../seed_databank/assets/lab_logos",
+        "/app/seed_databank/assets/lab_logos",
+    ]
+    for base_path in base_paths:
+        placeholder_path = os.path.join(base_path, "placeholder.png")
+        try:
+            with open(placeholder_path, "rb") as f:
+                return f.read(), "image/png"
+        except FileNotFoundError:
+            continue
+    return None, "image/png"
 
 
 def create_sample_data():
@@ -17,6 +36,9 @@ def create_sample_data():
 
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
+
+    # Get placeholder image for labs
+    placeholder_image, placeholder_mime = get_placeholder_image()
 
     try:
         print("🌱 Starting comprehensive database seeding...")
@@ -29,45 +51,41 @@ def create_sample_data():
                 "AI Research Lab",
                 "Advancing artificial intelligence through innovative research",
                 "Artificial Intelligence",
-                "https://via.placeholder.com/300x200?text=AI+Lab",
             ),
             (
                 2,
                 "Computer Vision Lab",
                 "Developing cutting-edge computer vision algorithms",
                 "Computer Vision",
-                "https://via.placeholder.com/300x200?text=CV+Lab",
             ),
             (
                 3,
                 "NLP Research Group",
                 "Natural language processing and understanding",
                 "Natural Language Processing",
-                "https://via.placeholder.com/300x200?text=NLP+Lab",
             ),
             (
                 4,
                 "Robotics Laboratory",
                 "Autonomous systems and robotic intelligence",
                 "Robotics",
-                "https://via.placeholder.com/300x200?text=Robotics+Lab",
             ),
             (
                 5,
                 "Machine Learning Lab",
                 "Statistical learning and predictive modeling",
                 "Machine Learning",
-                "https://via.placeholder.com/300x200?text=ML+Lab",
             ),
         ]
 
-        cursor.executemany(
-            """
-            INSERT OR REPLACE INTO lab (id, name, description, field_of_study, image_url)
-            VALUES (?, ?, ?, ?, ?)
-        """,
-            labs_data,
-        )
+        for lab_data in labs_data:
+            cursor.execute(
+                """
+                INSERT OR REPLACE INTO lab (id, name, description, field_of_study, image_data, image_mime_type)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """,
+                (*lab_data, placeholder_image, placeholder_mime),
+            )
 
         # 2. Create Paper data
         print("📄 Creating papers...")

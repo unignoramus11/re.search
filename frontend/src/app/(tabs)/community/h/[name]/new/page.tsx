@@ -8,33 +8,52 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const DISCUSSION_TYPES = [
-  { value: "general", label: "General", description: "Share thoughts, news, or updates" },
-  { value: "question", label: "Question", description: "Ask the community for help" },
-  { value: "collab", label: "Collaboration", description: "Looking for collaborators" },
-  { value: "news", label: "News", description: "Share announcements or discoveries" },
+  {
+    value: "general",
+    label: "General",
+    description: "Share thoughts, news, or updates",
+  },
+  {
+    value: "question",
+    label: "Question",
+    description: "Ask the community for help",
+  },
+  {
+    value: "collab",
+    label: "Collaboration",
+    description: "Looking for collaborators",
+  },
+  {
+    value: "news",
+    label: "News",
+    description: "Share announcements or discoveries",
+  },
 ];
 
 export default function NewPostPage() {
   const params = useParams();
   const router = useRouter();
-  const communityId = params.id as string;
+  const communityName = params.name as string;
 
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [discussionType, setDiscussionType] = useState("general");
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch community info
+  // Fetch community info by name
   const { data: community, isLoading: loadingCommunity } = useQuery({
-    queryKey: ["community", communityId],
-    queryFn: () => api.communities.getById(communityId),
-    enabled: !!communityId,
+    queryKey: ["community", communityName],
+    queryFn: () => api.communities.getById(communityName),
+    enabled: !!communityName,
   });
 
   // Create discussion mutation
   const createMutation = useMutation({
-    mutationFn: (data: { title: string; content: string; discussion_type: string }) =>
-      api.discussions.create(parseInt(communityId), data),
+    mutationFn: (data: {
+      title: string;
+      content: string;
+      discussion_type: string;
+    }) => api.discussions.create(community!.id, data),
     onSuccess: (data: any) => {
       router.push(`/community/post/${data.id}`);
     },
@@ -89,7 +108,7 @@ export default function NewPostPage() {
           <div className="flex-1">
             <h1 className="font-bold text-white text-base">Create Post</h1>
             <p className="text-xs text-neutral-500">
-              in r/{community?.name || communityId}
+              in h/{community?.name || communityName}
             </p>
           </div>
         </div>
@@ -119,11 +138,13 @@ export default function NewPostPage() {
                   "p-3 rounded-lg border text-left transition-all",
                   discussionType === type.value
                     ? "bg-orange-500/20 border-orange-500/50 text-white"
-                    : "bg-neutral-900 border-neutral-700 text-neutral-400 hover:border-neutral-600"
+                    : "bg-neutral-900 border-neutral-700 text-neutral-400 hover:border-neutral-600",
                 )}
               >
                 <div className="font-medium text-sm">{type.label}</div>
-                <div className="text-xs opacity-70 mt-0.5">{type.description}</div>
+                <div className="text-xs opacity-70 mt-0.5">
+                  {type.description}
+                </div>
               </button>
             ))}
           </div>
@@ -165,7 +186,9 @@ export default function NewPostPage() {
         <div className="pt-4">
           <button
             type="submit"
-            disabled={createMutation.isPending || !title.trim() || !content.trim()}
+            disabled={
+              createMutation.isPending || !title.trim() || !content.trim()
+            }
             className="w-full bg-orange-500 hover:bg-orange-600 disabled:bg-neutral-700 disabled:cursor-not-allowed text-white font-bold py-3 px-4 rounded-full transition-colors flex items-center justify-center gap-2"
           >
             {createMutation.isPending ? (

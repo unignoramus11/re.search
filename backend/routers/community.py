@@ -11,6 +11,8 @@ Changes from v1:
 - User vote state returned in responses
 """
 
+import random
+import os
 from fastapi import APIRouter, HTTPException, Depends, status
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel
@@ -29,14 +31,10 @@ from ..utils.colors import get_unique_community_color
 # Import auth utilities from auth router
 SECRET_KEY = "SECRET_KEY_GOES_HERE_CHANGE_IN_PROD"
 ALGORITHM = "HS256"
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/auth/token", auto_error=False)
+oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl="api/auth/token", auto_error=False)
 
 router = APIRouter(prefix="/api/community", tags=["community"])
-
-import os
-import random
-
-
 
 
 # --- Auth Helpers ---
@@ -53,7 +51,8 @@ async def get_current_user_optional(
         username: str = payload.get("sub")
         if username is None:
             return None
-        user = session.exec(select(User).where(User.username == username)).first()
+        user = session.exec(select(User).where(
+            User.username == username)).first()
         return user
     except JWTError:
         return None
@@ -75,7 +74,8 @@ async def get_current_user_required(
         username: str = payload.get("sub")
         if username is None:
             raise HTTPException(status_code=401, detail="Invalid token")
-        user = session.exec(select(User).where(User.username == username)).first()
+        user = session.exec(select(User).where(
+            User.username == username)).first()
         if user is None:
             raise HTTPException(status_code=401, detail="User not found")
         return user
@@ -117,7 +117,8 @@ class CommunityResponse(BaseModel):
     tags: List[str]
     color: Optional[str]
     is_member: bool = False
-    user_role: Optional[str] = None  # "member", "moderator", "admin" - only set for my-communities
+    # "member", "moderator", "admin" - only set for my-communities
+    user_role: Optional[str] = None
 
 
 class DiscussionCreate(BaseModel):
@@ -217,17 +218,18 @@ def build_discussion_response(
     """Build discussion response with author info and user vote state"""
     author = session.get(User, discussion.author_id)
     community = session.get(Community, discussion.community_id)
-    
+
     # Get reply count
     reply_count = session.exec(
-        select(DiscussionReply).where(DiscussionReply.discussion_id == discussion.id)
+        select(DiscussionReply).where(
+            DiscussionReply.discussion_id == discussion.id)
     ).all()
-    
+
     # Get user's vote if authenticated
     user_vote = None
     if current_user:
         user_vote = get_user_vote(session, current_user.id, discussion.id)
-    
+
     return DiscussionResponse(
         id=discussion.id,
         title=discussion.title,
@@ -263,15 +265,16 @@ async def get_communities(
     query = select(Community)
     if research_field:
         query = query.where(Community.research_field == research_field)
-    
-    communities = session.exec(query.order_by(Community.member_count.desc())).all()
-    
+
+    communities = session.exec(query.order_by(
+        Community.member_count.desc())).all()
+
     result = []
     for c in communities:
         is_member = False
         if current_user:
             is_member = check_is_member(session, current_user.id, c.id)
-        
+
         result.append(CommunityResponse(
             id=c.id,
             name=c.name,
@@ -286,25 +289,35 @@ async def get_communities(
             tags=eval(c.tags) if c.tags and c.tags != "[]" else [],
             is_member=is_member
         ))
-    
+
     return result
 
 
 @router.get("/communities/{community_id}", response_model=CommunityResponse)
 async def get_community(
-    community_id: int,
+    community_id: str,
     current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session)
 ):
-    """Get a specific community (no auth required)"""
-    community = session.get(Community, community_id)
+    """Get a specific community by ID or name (no auth required)"""
+    # Try to parse as int (ID), otherwise look up by name
+    community = None
+    if community_id.isdigit():
+        community = session.get(Community, int(community_id))
+
+    if not community:
+        # Look up by name
+        community = session.exec(
+            select(Community).where(Community.name == community_id)
+        ).first()
+
     if not community:
         raise HTTPException(status_code=404, detail="Community not found")
-    
+
     is_member = False
     if current_user:
         is_member = check_is_member(session, current_user.id, community.id)
-    
+
     return CommunityResponse(
         id=community.id,
         name=community.name,
@@ -316,7 +329,8 @@ async def get_community(
         member_count=community.member_count,
         color=community.color,
         created_at=community.created_at.isoformat(),
-        tags=eval(community.tags) if community.tags and community.tags != "[]" else [],
+        tags=eval(
+            community.tags) if community.tags and community.tags != "[]" else [],
         is_member=is_member
     )
 
@@ -333,8 +347,9 @@ async def create_community(
         select(Community).where(Community.name == community_data.name)
     ).first()
     if existing:
-        raise HTTPException(status_code=400, detail="Community name already exists")
-    
+        raise HTTPException(
+            status_code=400, detail="Community name already exists")
+
     new_community = Community(
         name=community_data.name,
         display_name=community_data.display_name,
@@ -347,11 +362,11 @@ async def create_community(
         creator_id=current_user.id,
         color=get_unique_community_color(session, Community)
     )
-    
+
     session.add(new_community)
     session.commit()
     session.refresh(new_community)
-    
+
     # Add creator as admin member
     membership = CommunityMembership(
         user_id=current_user.id,
@@ -360,7 +375,7 @@ async def create_community(
     )
     session.add(membership)
     session.commit()
-    
+
     return CommunityResponse(
         id=new_community.id,
         name=new_community.name,
@@ -387,12 +402,12 @@ async def delete_community(
     community = session.get(Community, community_id)
     if not community:
         raise HTTPException(status_code=404, detail="Community not found")
-    
+
     # Delete all replies in discussions of this community
     discussions = session.exec(
         select(Discussion).where(Discussion.community_id == community_id)
     ).all()
-    
+
     for discussion in discussions:
         # Delete votes on this discussion
         votes = session.exec(
@@ -400,27 +415,29 @@ async def delete_community(
         ).all()
         for vote in votes:
             session.delete(vote)
-        
+
         # Delete replies to this discussion
         replies = session.exec(
-            select(DiscussionReply).where(DiscussionReply.discussion_id == discussion.id)
+            select(DiscussionReply).where(
+                DiscussionReply.discussion_id == discussion.id)
         ).all()
         for reply in replies:
             session.delete(reply)
-        
+
         session.delete(discussion)
-    
+
     # Delete memberships
     memberships = session.exec(
-        select(CommunityMembership).where(CommunityMembership.community_id == community_id)
+        select(CommunityMembership).where(
+            CommunityMembership.community_id == community_id)
     ).all()
     for membership in memberships:
         session.delete(membership)
-    
+
     # Delete the community
     session.delete(community)
     session.commit()
-    
+
     return {"message": f"Community '{community.name}' deleted successfully"}
 
 
@@ -434,7 +451,7 @@ async def join_community(
     community = session.get(Community, community_id)
     if not community:
         raise HTTPException(status_code=404, detail="Community not found")
-    
+
     # Check if already a member
     existing = session.exec(
         select(CommunityMembership).where(
@@ -442,10 +459,10 @@ async def join_community(
             CommunityMembership.community_id == community_id
         )
     ).first()
-    
+
     if existing:
         raise HTTPException(status_code=400, detail="Already a member")
-    
+
     # Create membership
     membership = CommunityMembership(
         user_id=current_user.id,
@@ -453,12 +470,12 @@ async def join_community(
         role="member"
     )
     session.add(membership)
-    
+
     # Update member count
     community.member_count += 1
-    
+
     session.commit()
-    
+
     return {"message": "Joined community successfully", "member_count": community.member_count}
 
 
@@ -472,7 +489,7 @@ async def leave_community(
     community = session.get(Community, community_id)
     if not community:
         raise HTTPException(status_code=404, detail="Community not found")
-    
+
     # Find membership
     membership = session.exec(
         select(CommunityMembership).where(
@@ -480,10 +497,10 @@ async def leave_community(
             CommunityMembership.community_id == community_id
         )
     ).first()
-    
+
     if not membership:
         raise HTTPException(status_code=400, detail="Not a member")
-    
+
     # Don't allow last admin to leave
     if membership.role == "admin":
         admin_count = len(session.exec(
@@ -493,12 +510,13 @@ async def leave_community(
             )
         ).all())
         if admin_count <= 1:
-            raise HTTPException(status_code=400, detail="Cannot leave - you are the only admin")
-    
+            raise HTTPException(
+                status_code=400, detail="Cannot leave - you are the only admin")
+
     session.delete(membership)
     community.member_count = max(0, community.member_count - 1)
     session.commit()
-    
+
     return {"message": "Left community successfully", "member_count": community.member_count}
 
 
@@ -512,7 +530,7 @@ async def check_membership(
     community = session.get(Community, community_id)
     if not community:
         raise HTTPException(status_code=404, detail="Community not found")
-    
+
     is_member = check_is_member(session, current_user.id, community_id)
     return {"is_member": is_member}
 
@@ -532,19 +550,21 @@ async def get_discussions(
     community = session.get(Community, community_id)
     if not community:
         raise HTTPException(status_code=404, detail="Community not found")
-    
+
     query = select(Discussion).where(Discussion.community_id == community_id)
-    
+
     if sort_by == "top":
-        query = query.order_by((Discussion.upvotes - Discussion.downvotes).desc())
+        query = query.order_by(
+            (Discussion.upvotes - Discussion.downvotes).desc())
     elif sort_by == "hot":
         # Hot = combination of votes and recency
-        query = query.order_by(Discussion.upvotes.desc(), Discussion.created_at.desc())
+        query = query.order_by(Discussion.upvotes.desc(),
+                               Discussion.created_at.desc())
     else:  # "new"
         query = query.order_by(Discussion.created_at.desc())
-    
+
     discussions = session.exec(query).all()
-    
+
     return [build_discussion_response(d, session, current_user) for d in discussions]
 
 
@@ -558,11 +578,11 @@ async def get_discussion(
     discussion = session.get(Discussion, discussion_id)
     if not discussion:
         raise HTTPException(status_code=404, detail="Discussion not found")
-    
+
     # Increment view count
     discussion.views += 1
     session.commit()
-    
+
     return build_discussion_response(discussion, session, current_user)
 
 
@@ -577,7 +597,7 @@ async def create_discussion(
     community = session.get(Community, community_id)
     if not community:
         raise HTTPException(status_code=404, detail="Community not found")
-    
+
     new_discussion = Discussion(
         title=discussion_data.title,
         content=discussion_data.content,
@@ -590,11 +610,11 @@ async def create_discussion(
         is_pinned=False,
         is_locked=False
     )
-    
+
     session.add(new_discussion)
     session.commit()
     session.refresh(new_discussion)
-    
+
     return build_discussion_response(new_discussion, session, current_user)
 
 
@@ -608,32 +628,35 @@ async def delete_discussion(
     discussion = session.get(Discussion, discussion_id)
     if not discussion:
         raise HTTPException(status_code=404, detail="Discussion not found")
-    
+
     # Check permissions: author or moderator
     is_author = discussion.author_id == current_user.id
-    is_mod = check_is_moderator(session, current_user.id, discussion.community_id)
+    is_mod = check_is_moderator(
+        session, current_user.id, discussion.community_id)
     is_admin = current_user.role in ["super_admin", "admin"]
-    
+
     if not (is_author or is_mod or is_admin):
         raise HTTPException(status_code=403, detail="Permission denied")
-    
+
     # Delete associated replies first
     replies = session.exec(
-        select(DiscussionReply).where(DiscussionReply.discussion_id == discussion_id)
+        select(DiscussionReply).where(
+            DiscussionReply.discussion_id == discussion_id)
     ).all()
     for reply in replies:
         session.delete(reply)
-    
+
     # Delete associated votes
     votes = session.exec(
-        select(Vote).where(Vote.target_id == discussion_id, Vote.target_type == "discussion")
+        select(Vote).where(Vote.target_id == discussion_id,
+                           Vote.target_type == "discussion")
     ).all()
     for vote in votes:
         session.delete(vote)
-    
+
     session.delete(discussion)
     session.commit()
-    
+
     return {"message": "Discussion deleted successfully"}
 
 
@@ -652,12 +675,13 @@ async def vote_discussion(
     discussion = session.get(Discussion, discussion_id)
     if not discussion:
         raise HTTPException(status_code=404, detail="Discussion not found")
-    
+
     if vote_type not in ["up", "down"]:
-        raise HTTPException(status_code=400, detail="vote_type must be 'up' or 'down'")
-    
+        raise HTTPException(
+            status_code=400, detail="vote_type must be 'up' or 'down'")
+
     value = 1 if vote_type == "up" else -1
-    
+
     # Check existing vote
     existing_vote = session.exec(
         select(Vote).where(
@@ -666,7 +690,7 @@ async def vote_discussion(
             Vote.target_type == "discussion"
         )
     ).first()
-    
+
     if existing_vote:
         if existing_vote.value == value:
             # Same vote - toggle off (remove vote)
@@ -700,9 +724,9 @@ async def vote_discussion(
         else:
             discussion.downvotes += 1
         user_vote = value
-    
+
     session.commit()
-    
+
     return {
         "upvotes": discussion.upvotes,
         "downvotes": discussion.downvotes,
@@ -720,7 +744,7 @@ async def remove_vote_discussion(
     discussion = session.get(Discussion, discussion_id)
     if not discussion:
         raise HTTPException(status_code=404, detail="Discussion not found")
-    
+
     vote = session.exec(
         select(Vote).where(
             Vote.user_id == current_user.id,
@@ -728,7 +752,7 @@ async def remove_vote_discussion(
             Vote.target_type == "discussion"
         )
     ).first()
-    
+
     if not vote:
         # No vote to remove, just return current counts
         return {
@@ -736,16 +760,16 @@ async def remove_vote_discussion(
             "downvotes": discussion.downvotes,
             "user_vote": None
         }
-    
+
     # Update counts
     if vote.value == 1:
         discussion.upvotes = max(0, discussion.upvotes - 1)
     else:
         discussion.downvotes = max(0, discussion.downvotes - 1)
-    
+
     session.delete(vote)
     session.commit()
-    
+
     return {
         "upvotes": discussion.upvotes,
         "downvotes": discussion.downvotes,
@@ -766,21 +790,21 @@ async def get_replies(
     discussion = session.get(Discussion, discussion_id)
     if not discussion:
         raise HTTPException(status_code=404, detail="Discussion not found")
-    
+
     replies = session.exec(
         select(DiscussionReply)
         .where(DiscussionReply.discussion_id == discussion_id)
         .order_by(DiscussionReply.created_at.asc())
     ).all()
-    
+
     # Build lookup and response objects
     reply_dict = {}
     for r in replies:
         author = session.get(User, r.author_id)
-        
+
         # Handle soft-deleted comments
         is_deleted = r.content == "[deleted]"
-        
+
         reply_dict[r.id] = {
             "obj": r,
             "response": ReplyResponse(
@@ -788,13 +812,15 @@ async def get_replies(
                 content="<redacted>" if is_deleted else r.content,
                 created_at=r.created_at.isoformat(),
                 author_id=0 if is_deleted else (author.id if author else 0),
-                author_username="<redacted>" if is_deleted else (author.username if author else "Unknown"),
-                author_profile_pic=None if is_deleted else (author.profile_pic if author else None),
+                author_username="<redacted>" if is_deleted else (
+                    author.username if author else "Unknown"),
+                author_profile_pic=None if is_deleted else (
+                    author.profile_pic if author else None),
                 parent_reply_id=r.parent_reply_id,
                 replies=[]
             )
         }
-    
+
     # Build nested structure
     root_replies = []
     for r in replies:
@@ -805,7 +831,7 @@ async def get_replies(
         else:
             # Top-level reply
             root_replies.append(response)
-    
+
     return root_replies
 
 
@@ -820,18 +846,20 @@ async def create_reply(
     discussion = session.get(Discussion, discussion_id)
     if not discussion:
         raise HTTPException(status_code=404, detail="Discussion not found")
-    
+
     if discussion.is_locked:
         raise HTTPException(status_code=403, detail="Discussion is locked")
-    
+
     # Validate parent_reply_id if provided
     if reply_data.parent_reply_id:
         parent_reply = session.get(DiscussionReply, reply_data.parent_reply_id)
         if not parent_reply:
-            raise HTTPException(status_code=404, detail="Parent reply not found")
+            raise HTTPException(
+                status_code=404, detail="Parent reply not found")
         if parent_reply.discussion_id != discussion_id:
-            raise HTTPException(status_code=400, detail="Parent reply belongs to different discussion")
-    
+            raise HTTPException(
+                status_code=400, detail="Parent reply belongs to different discussion")
+
     new_reply = DiscussionReply(
         content=reply_data.content,
         discussion_id=discussion_id,
@@ -840,11 +868,11 @@ async def create_reply(
         upvotes=0,
         downvotes=0
     )
-    
+
     session.add(new_reply)
     session.commit()
     session.refresh(new_reply)
-    
+
     return ReplyResponse(
         id=new_reply.id,
         content=new_reply.content,
@@ -867,22 +895,23 @@ async def delete_reply(
     reply = session.get(DiscussionReply, reply_id)
     if not reply:
         raise HTTPException(status_code=404, detail="Reply not found")
-    
+
     discussion = session.get(Discussion, reply.discussion_id)
-    
+
     # Check permissions
     is_author = reply.author_id == current_user.id
-    is_mod = check_is_moderator(session, current_user.id, discussion.community_id) if discussion else False
+    is_mod = check_is_moderator(
+        session, current_user.id, discussion.community_id) if discussion else False
     is_admin = current_user.role in ["super_admin", "admin"]
-    
+
     if not (is_author or is_mod or is_admin):
         raise HTTPException(status_code=403, detail="Permission denied")
-    
+
     # Soft delete to preserve nested structure
     reply.content = "[deleted]"
     session.add(reply)
     session.commit()
-    
+
     return {"message": "Reply deleted successfully"}
 
 
@@ -901,14 +930,16 @@ async def moderate_discussion(
     discussion = session.get(Discussion, discussion_id)
     if not discussion:
         raise HTTPException(status_code=404, detail="Discussion not found")
-    
+
     # Check moderator permissions
-    is_mod = check_is_moderator(session, current_user.id, discussion.community_id)
+    is_mod = check_is_moderator(
+        session, current_user.id, discussion.community_id)
     is_admin = current_user.role in ["super_admin", "admin"]
-    
+
     if not (is_mod or is_admin):
-        raise HTTPException(status_code=403, detail="Moderator access required")
-    
+        raise HTTPException(
+            status_code=403, detail="Moderator access required")
+
     if action.action == "pin":
         discussion.is_pinned = True
     elif action.action == "unpin":
@@ -923,9 +954,9 @@ async def moderate_discussion(
             discussion.content += f"\nReason: {action.reason}"
     else:
         raise HTTPException(status_code=400, detail="Invalid action")
-    
+
     session.commit()
-    
+
     return {"message": f"Discussion {action.action}ed successfully"}
 
 
@@ -938,11 +969,12 @@ async def get_community_members(
     community = session.get(Community, community_id)
     if not community:
         raise HTTPException(status_code=404, detail="Community not found")
-    
+
     memberships = session.exec(
-        select(CommunityMembership).where(CommunityMembership.community_id == community_id)
+        select(CommunityMembership).where(
+            CommunityMembership.community_id == community_id)
     ).all()
-    
+
     result = []
     for m in memberships:
         user = session.get(User, m.user_id)
@@ -955,7 +987,7 @@ async def get_community_members(
                 "role": m.role,
                 "joined_at": m.joined_at.isoformat()
             })
-    
+
     return result
 
 
@@ -975,13 +1007,13 @@ async def update_member_role(
             CommunityMembership.user_id == current_user.id
         )
     ).first()
-    
+
     is_community_admin = current_membership and current_membership.role == "admin"
     is_super_admin = current_user.role == "super_admin"
-    
+
     if not (is_community_admin or is_super_admin):
         raise HTTPException(status_code=403, detail="Admin access required")
-    
+
     # Find target membership
     target_membership = session.exec(
         select(CommunityMembership).where(
@@ -989,16 +1021,16 @@ async def update_member_role(
             CommunityMembership.user_id == user_id
         )
     ).first()
-    
+
     if not target_membership:
         raise HTTPException(status_code=404, detail="User not in community")
-    
+
     if role not in ["member", "moderator", "admin"]:
         raise HTTPException(status_code=400, detail="Invalid role")
-    
+
     target_membership.role = role
     session.commit()
-    
+
     return {"message": f"User role updated to {role}"}
 
 
@@ -1017,7 +1049,7 @@ async def get_my_communities(
             CommunityMembership.user_id == current_user.id
         )
     ).all()
-    
+
     result = []
     for m in memberships:
         community = session.get(Community, m.community_id)
@@ -1032,11 +1064,12 @@ async def get_my_communities(
                 banner_url=community.banner_url,
                 member_count=community.member_count,
                 created_at=community.created_at.isoformat(),
-                tags=eval(community.tags) if community.tags and community.tags != "[]" else [],
+                tags=eval(
+                    community.tags) if community.tags and community.tags != "[]" else [],
                 is_member=True,
                 user_role=m.role  # Include user's role in this community
             ))
-    
+
     return result
 
 
@@ -1053,23 +1086,26 @@ async def get_all_discussions(
 ):
     """Get all discussions across communities (no auth required)"""
     query = select(Discussion)
-    
+
     if sort_by == "top":
-        query = query.order_by((Discussion.upvotes - Discussion.downvotes).desc())
+        query = query.order_by(
+            (Discussion.upvotes - Discussion.downvotes).desc())
     elif sort_by == "hot":
-        query = query.order_by(Discussion.upvotes.desc(), Discussion.created_at.desc())
+        query = query.order_by(Discussion.upvotes.desc(),
+                               Discussion.created_at.desc())
     else:
         query = query.order_by(Discussion.created_at.desc())
-    
+
     discussions = session.exec(query.limit(limit)).all()
-    
+
     return [build_discussion_response(d, session, current_user) for d in discussions]
 
 
 @router.get("/feed/personalized", response_model=List[DiscussionResponse])
 async def get_personalized_feed(
     limit: int = 20,
-    current_user: User = Depends(get_current_user_required),  # Auth required for personalized
+    # Auth required for personalized
+    current_user: User = Depends(get_current_user_required),
     session: Session = Depends(get_session)
 ):
     """Get personalized feed based on joined communities (auth required)"""
@@ -1079,16 +1115,16 @@ async def get_personalized_feed(
             CommunityMembership.user_id == current_user.id
         )
     ).all()
-    
+
     if not memberships:
         # No memberships, return trending
         return await get_all_discussions(limit=limit, sort_by="hot", current_user=current_user, session=session)
-    
+
     discussions = session.exec(
         select(Discussion)
         .where(Discussion.community_id.in_(memberships))
         .order_by(Discussion.created_at.desc())
         .limit(limit)
     ).all()
-    
+
     return [build_discussion_response(d, session, current_user) for d in discussions]

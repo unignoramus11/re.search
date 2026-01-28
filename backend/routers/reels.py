@@ -9,10 +9,12 @@ Includes user interaction tracking (like/dislike) that updates:
 
 from fastapi import APIRouter, HTTPException, BackgroundTasks, Depends
 from fastapi.responses import FileResponse
+from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel
 from typing import Optional, List
 from sqlmodel import Session, select
 from datetime import datetime
+from jose import JWTError, jwt
 import os
 import json
 
@@ -22,8 +24,35 @@ from ..reel_generator_service import generate_reel_from_arxiv, generate_thumbnai
 from ..arxiv_utils import fetch_arxiv_papers
 from ..content_generation_service import update_user_category_interests
 from ..category_preference_service import update_category_preferences
+from .auth import get_current_user
+
+# Auth configuration for optional auth
+SECRET_KEY = "SECRET_KEY_GOES_HERE_CHANGE_IN_PROD"
+ALGORITHM = "HS256"
+oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl="api/auth/token", auto_error=False)
 
 router = APIRouter(prefix="/api/reels", tags=["reels"])
+
+
+# --- Auth Helper for optional authentication ---
+async def get_current_user_optional(
+    token: Optional[str] = Depends(oauth2_scheme),
+    session: Session = Depends(get_session)
+) -> Optional[User]:
+    """Get current user if authenticated, None otherwise"""
+    if not token:
+        return None
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        username: str = payload.get("sub")
+        if username is None:
+            return None
+        user = session.exec(select(User).where(
+            User.username == username)).first()
+        return user
+    except JWTError:
+        return None
 
 
 # -------------------------
@@ -268,7 +297,7 @@ async def get_reel(reel_id: int):
 @router.post("/{reel_id}/swipe", response_model=ReelInteractionResponse)
 async def swipe_reel(
     reel_id: int,
-    user_id: int = 1,  # TODO: Get from auth token
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """
@@ -282,14 +311,14 @@ async def swipe_reel(
     if not reel:
         raise HTTPException(status_code=404, detail="Reel not found")
 
-    user = session.get(User, user_id)
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    
+    user = current_user
+    user_id = current_user.id
+
     # Get paper for category updates
     if not reel.paper_id:
-        raise HTTPException(status_code=400, detail="Reel has no associated paper")
-    
+        raise HTTPException(
+            status_code=400, detail="Reel has no associated paper")
+
     paper = session.get(Paper, reel.paper_id)
     if not paper:
         raise HTTPException(status_code=400, detail="Paper not found")
@@ -336,7 +365,7 @@ async def swipe_reel(
 @router.post("/{reel_id}/like", response_model=ReelInteractionResponse)
 async def like_reel(
     reel_id: int,
-    user_id: int = 1,  # TODO: Get from auth token
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """
@@ -349,9 +378,8 @@ async def like_reel(
     if not reel:
         raise HTTPException(status_code=404, detail="Reel not found")
 
-    user = session.get(User, user_id)
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+    user = current_user
+    user_id = current_user.id
 
     interactions = get_user_reels_interaction(user)
     current_interaction = interactions.get(reel.uuid)
@@ -380,7 +408,7 @@ async def like_reel(
         paper = session.get(Paper, reel.paper_id)
         if paper:
             update_category_preferences(user_id, paper, "like", session)
-    
+
     # Keep legacy support for old category_interests field
     if reel.paper and reel.paper.category_code:
         interests = get_user_category_interests(user)
@@ -408,7 +436,7 @@ async def like_reel(
 @router.post("/{reel_id}/dislike", response_model=ReelInteractionResponse)
 async def dislike_reel(
     reel_id: int,
-    user_id: int = 1,  # TODO: Get from auth token
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """
@@ -421,9 +449,8 @@ async def dislike_reel(
     if not reel:
         raise HTTPException(status_code=404, detail="Reel not found")
 
-    user = session.get(User, user_id)
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+    user = current_user
+    user_id = current_user.id
 
     interactions = get_user_reels_interaction(user)
     current_interaction = interactions.get(reel.uuid)
@@ -477,7 +504,7 @@ async def dislike_reel(
 @router.delete("/{reel_id}/interaction", response_model=ReelInteractionResponse)
 async def remove_reel_interaction(
     reel_id: int,
-    user_id: int = 1,  # TODO: Get from auth token
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """Remove user's like/dislike from a reel."""
@@ -485,9 +512,7 @@ async def remove_reel_interaction(
     if not reel:
         raise HTTPException(status_code=404, detail="Reel not found")
 
-    user = session.get(User, user_id)
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+    user = current_user
 
     interactions = get_user_reels_interaction(user)
     current_interaction = interactions.get(reel.uuid)
@@ -527,7 +552,7 @@ async def remove_reel_interaction(
 @router.get("/{reel_id}/interaction")
 async def get_reel_interaction(
     reel_id: int,
-    user_id: int = 1,  # TODO: Get from auth token
+    current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session)
 ):
     """Get user's interaction with a specific reel."""
@@ -535,11 +560,10 @@ async def get_reel_interaction(
     if not reel:
         raise HTTPException(status_code=404, detail="Reel not found")
 
-    user = session.get(User, user_id)
-    if not user:
+    if not current_user:
         return {"interaction": None}
 
-    interactions = get_user_reels_interaction(user)
+    interactions = get_user_reels_interaction(current_user)
     return {"interaction": interactions.get(reel.uuid)}
 
 

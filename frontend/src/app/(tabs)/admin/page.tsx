@@ -1012,7 +1012,7 @@ export default function AdminPage() {
                         required
                       />
                       <p className="text-xs text-gray-400 mt-1">
-                        This will be used in URLs (r/{communityName || "name"})
+                        This will be used in URLs (h/{communityName || "name"})
                       </p>
                     </div>
                     <div>
@@ -1112,7 +1112,7 @@ export default function AdminPage() {
                               {community.display_name}
                             </h3>
                             <p className="text-xs text-blue-400 mt-0.5">
-                              r/{community.name}
+                              h/{community.name}
                             </p>
                             <p className="text-xs text-gray-400 mt-1 line-clamp-2">
                               {community.description}

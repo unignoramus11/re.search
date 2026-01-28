@@ -341,11 +341,11 @@ export default function PostDetailPage() {
             <div className="flex items-center gap-1.5 mb-3 text-sm">
               <button
                 onClick={() =>
-                  router.push(`/community/${discussion.community_id}`)
+                  router.push(`/community/h/${discussion.community_name}`)
                 }
                 className="font-bold text-white hover:underline"
               >
-                r/{discussion.community_name}
+                h/{discussion.community_name}
               </button>
               <span className="text-neutral-500">•</span>
               <span className="text-neutral-400 text-xs">

@@ -8,19 +8,56 @@ User interactions update:
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Header
+from fastapi.security import OAuth2PasswordBearer
 from sqlmodel import Session, select
 from typing import List, Optional
 from sqlalchemy.orm import selectinload
 from pydantic import BaseModel
+from jose import JWTError, jwt
 import json
+import os
 
 from ..database import get_session
-from ..models import Post, Reel, Paper, User
+from ..models import Post, Reel, Paper, User, Lab
 from ..content_generation_service import update_user_category_interests
 from ..category_preference_service import update_category_preferences
 from .auth import get_current_user
 
+# Auth configuration for optional auth
+SECRET_KEY = "SECRET_KEY_GOES_HERE_CHANGE_IN_PROD"
+ALGORITHM = "HS256"
+oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl="api/auth/token", auto_error=False)
+
 router = APIRouter(prefix="/api/feed", tags=["feed"])
+
+
+# --- Auth Helper for optional authentication ---
+async def get_current_user_optional(
+    token: Optional[str] = Depends(oauth2_scheme),
+    session: Session = Depends(get_session)
+) -> Optional[User]:
+    """Get current user if authenticated, None otherwise"""
+    if not token:
+        return None
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        username: str = payload.get("sub")
+        if username is None:
+            return None
+        user = session.exec(select(User).where(
+            User.username == username)).first()
+        return user
+    except JWTError:
+        return None
+
+
+def get_lab_image_url(lab: Lab) -> Optional[str]:
+    """Get the URL for a lab's image"""
+    if lab and lab.image_data:
+        backend_host = os.environ.get("BACKEND_HOST", "localhost")
+        return f"http://{backend_host}:8000/api/labs/{lab.id}/image"
+    return None
 
 
 # --- Request/Response Models ---
@@ -190,7 +227,7 @@ def get_stories(session: Session = Depends(get_session)):
                 {
                     "id": lab.id,  # Using Lab ID as story ID since it's one per lab
                     "lab_name": lab.code,
-                    "lab_image": lab.image_url or "https://via.placeholder.com/150",
+                    "lab_image": get_lab_image_url(lab) or "https://via.placeholder.com/150",
                     "story_image": story_image,
                     "title": latest_paper.title,
                     "paper_url": latest_paper.url,
@@ -243,7 +280,7 @@ def serialize_post(post: Post) -> dict:
                     "id": post.paper.lab.id,
                     "code": post.paper.lab.code,
                     "name": post.paper.lab.name,
-                    "image_url": post.paper.lab.image_url,
+                    "image_url": get_lab_image_url(post.paper.lab),
                 }
                 if post.paper.lab
                 else None
@@ -345,7 +382,7 @@ def get_posts(session: Session = Depends(get_session)):
                         "id": post.paper.lab.id,
                         "code": post.paper.lab.code,
                         "name": post.paper.lab.name,
-                        "image_url": post.paper.lab.image_url,
+                        "image_url": get_lab_image_url(post.paper.lab),
                     }
                     if post.paper.lab
                     else None
@@ -384,7 +421,7 @@ def get_reels(session: Session = Depends(get_session)):
         lab_image = None
         if reel.paper and reel.paper.lab:
             lab_name = reel.paper.lab.code
-            lab_image = reel.paper.lab.image_url
+            lab_image = get_lab_image_url(reel.paper.lab)
 
         reel_dict = {
             "id": reel.id,
@@ -650,9 +687,6 @@ async def check_post_liked(
     session: Session = Depends(get_session),
 ):
     """Check if a user has liked a specific post. Returns false if not authenticated."""
-    from .auth import SECRET_KEY, ALGORITHM
-    from jose import jwt, JWTError
-
     post = session.get(Post, post_id)
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
@@ -714,17 +748,18 @@ def get_user_interests(user_id: int, session: Session = Depends(get_session)):
 
 
 @router.get("/personalized")
-def get_personalized_feed(
-    user_id: int = 1,  # TODO: Get from auth token
+async def get_personalized_feed(
     limit: int = 20,
+    current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session),
 ):
     """
     Get personalized feed based on user's category interests.
     Papers from higher-scored categories appear first.
+    If not authenticated, returns recent posts without personalization.
     """
-    user = session.get(User, user_id)
-    interests = get_user_category_interests(user) if user else {}
+    interests = get_user_category_interests(
+        current_user) if current_user else {}
 
     # Get all posts with papers
     query = (

@@ -184,6 +184,17 @@ export function SwipeableReel({
     }
   };
 
+  const handleDragStart = () => {
+      if (longPressTimerRef.current) {
+          clearTimeout(longPressTimerRef.current);
+          longPressTimerRef.current = null;
+      }
+      if (videoRef.current) {
+          videoRef.current.playbackRate = 1.0;
+      }
+      isLongPressRef.current = false;
+  };
+
   const handleDragEnd = async (_: any, info: PanInfo) => {
     const offsetX = info.offset.x;
     const velocityX = info.velocity.x;
@@ -277,6 +288,7 @@ export function SwipeableReel({
       dragElastic={0.6}
       style={{ x, rotate }}
       animate={controls}
+      onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onPointerDown={handlePointerDownStrict}
       onPointerUp={handlePointerUp}
@@ -318,7 +330,7 @@ export function SwipeableReel({
       />
       
       {/* Play/Pause Overlay Indicator */}
-      {!isPlaying && (
+      {!isPlaying && isFront && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
               <div className="bg-black/40 rounded-full p-4">
                   <svg className="w-12 h-12 text-white fill-white" viewBox="0 0 24 24">

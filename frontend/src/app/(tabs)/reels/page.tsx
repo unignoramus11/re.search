@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { Loader2, RefreshCcw, Hand, ArrowLeft, ArrowRight } from "lucide-react";
+import { Loader2, RefreshCcw, Hand, ArrowLeft, ArrowRight, MousePointer2, Timer } from "lucide-react";
 import { api } from "@/lib/api";
 import { SwipeableReel } from "@/components/reels/SwipeableReel";
 import { AnimatePresence, motion } from "framer-motion";
@@ -138,19 +138,29 @@ export default function ReelsPage() {
               <Hand className="w-16 h-16 text-white rotate-12" />
             </motion.div>
 
-            <h2 className="text-2xl font-bold text-white mb-4">
-              How to Navigate
+            <h2 className="text-2xl font-bold text-white mb-8">
+              Gestures
             </h2>
 
-            <div className="flex items-center gap-8 mb-8 text-white/90">
+            <div className="grid grid-cols-2 gap-x-12 gap-y-8 mb-12">
               <div className="flex flex-col items-center gap-2">
-                <ArrowLeft className="w-8 h-8 text-red-500" />
-                <span className="text-sm font-bold text-red-400">NOPE</span>
+                <MousePointer2 className="w-8 h-8 text-white" />
+                <span className="text-sm font-medium text-white/90">Tap to Play/Pause</span>
+              </div>
+
+              <div className="flex flex-col items-center gap-2">
+                <Timer className="w-8 h-8 text-white" />
+                <span className="text-sm font-medium text-white/90">Hold for 2x Speed</span>
+              </div>
+
+              <div className="flex flex-col items-center gap-2">
+                <ArrowLeft className="w-8 h-8 text-ig-red" />
+                <span className="text-sm font-bold text-ig-red">NOPE</span>
               </div>
 
               <div className="flex flex-col items-center gap-2">
                 <ArrowRight className="w-8 h-8 text-green-500" />
-                <span className="text-sm font-bold text-green-400">LIKE</span>
+                <span className="text-sm font-bold text-green-500">LIKE</span>
               </div>
             </div>
 

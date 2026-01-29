@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Headphones, ExternalLink, Loader2, List } from "lucide-react";
+import { Headphones, ExternalLink, Loader2, List, Hand, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
 import { api } from "@/lib/api";
 import { PodcastPlayer } from "@/components/podcasts/PodcastPlayer";
 import { PodcastInfoSlide } from "@/components/podcasts/PodcastInfoSlide";
@@ -17,6 +17,7 @@ export default function PodcastsPage() {
   const [queue, setQueue] = useState<any[]>([]);
   const [isQueueOpen, setIsQueueOpen] = useState(false);
   const [isTranscriptOpen, setIsTranscriptOpen] = useState(false);
+  const [showTutorial, setShowTutorial] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
 
   // Fetch all podcasts
@@ -31,6 +32,19 @@ export default function PodcastsPage() {
         setQueue(podcasts);
     }
   }, [podcasts]);
+
+  // Check for first-time visit
+  useEffect(() => {
+    const hasSeenTutorial = localStorage.getItem("has_seen_podcasts_tutorial");
+    if (!hasSeenTutorial && !isLoading && podcasts && podcasts.length > 0) {
+      setShowTutorial(true);
+    }
+  }, [isLoading, podcasts]);
+
+  const dismissTutorial = () => {
+    setShowTutorial(false);
+    localStorage.setItem("has_seen_podcasts_tutorial", "true");
+  };
 
   const currentPodcast = queue[currentIndex];
 
@@ -53,6 +67,10 @@ export default function PodcastsPage() {
   };
 
   const handleDragEnd = (event: any, info: any) => {
+    if (showTutorial) {
+      dismissTutorial();
+    }
+
     const swipeThresholdX = 50;
     const swipeThresholdY = 50;
     
@@ -135,6 +153,69 @@ export default function PodcastsPage() {
             <div className="w-10" />
         )}
       </div>
+
+      {/* Tutorial Overlay */}
+      <AnimatePresence>
+        {showTutorial && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={dismissTutorial}
+            className="absolute inset-0 z-[60] bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center p-8 text-center cursor-pointer touch-none"
+          >
+            <motion.div
+              initial={{ scale: 0.8 }}
+              animate={{ scale: 1 }}
+              transition={{
+                repeat: Infinity,
+                duration: 1.5,
+                repeatType: "reverse",
+              }}
+              className="mb-12"
+            >
+              <Hand className="w-16 h-16 text-white rotate-12" />
+            </motion.div>
+
+            <h2 className="text-2xl font-bold text-white mb-8">
+              Gestures
+            </h2>
+
+            <div className="relative w-64 h-64 mb-12">
+              {/* Up */}
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
+                <ArrowUp className="w-8 h-8 text-ig-primary" />
+                <span className="text-xs font-bold text-white/90">TRANSCRIPT</span>
+              </div>
+
+              {/* Left */}
+              <div className="absolute top-1/2 left-0 -translate-y-1/2 flex flex-col items-center gap-1">
+                <ArrowLeft className="w-8 h-8 text-ig-secondary" />
+                <span className="text-xs font-bold text-white/90">NEXT</span>
+              </div>
+
+              {/* Right */}
+              <div className="absolute top-1/2 right-0 -translate-y-1/2 flex flex-col items-center gap-1">
+                <ArrowRight className="w-8 h-8 text-ig-secondary" />
+                <span className="text-xs font-bold text-white/90">PREV</span>
+              </div>
+
+              {/* Down */}
+              <div className="absolute bottom-0 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
+                <ArrowDown className="w-8 h-8 text-ig-primary" />
+                <span className="text-xs font-bold text-white/90">QUEUE</span>
+              </div>
+
+              {/* Center Decoration (Optional) */}
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 bg-white/10 rounded-full blur-xl" />
+            </div>
+
+            <p className="text-white/60 text-sm animate-pulse">
+              Tap anywhere to start
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Main Content (Swiper) */}
       <div className="flex-1 flex flex-col relative z-10">

@@ -35,6 +35,11 @@ export function SwipeableReel({
   const [isExpanded, setIsExpanded] = useState(false);
 
   // Motion values for drag
+  const [isPlaying, setIsPlaying] = useState(true);
+  const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const isLongPressRef = useRef(false);
+
+  // Motion values for drag
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-200, 200], [-10, 10]);
   const opacityLike = useTransform(x, [0, 150], [0, 1]);
@@ -46,7 +51,15 @@ export function SwipeableReel({
   useEffect(() => {
     if (isFront && videoRef.current) {
       videoRef.current.currentTime = 0;
-      videoRef.current.play().catch(() => {});
+      const playPromise = videoRef.current.play();
+      if (playPromise !== undefined) {
+         playPromise
+          .then(() => setIsPlaying(true))
+          .catch((error) => {
+            console.error("Autoplay prevented:", error);
+            setIsPlaying(false);
+          });
+      }
 
       // Keyboard navigation for reels
       const handleKeyDown = (e: KeyboardEvent) => {
@@ -68,6 +81,9 @@ export function SwipeableReel({
             transition: { duration: 0.2 },
           });
           onSwipe("left");
+        } else if (e.key === " ") { // Spacebar to toggle
+             e.preventDefault();
+             togglePlay();
         }
       };
 
@@ -75,8 +91,71 @@ export function SwipeableReel({
       return () => window.removeEventListener("keydown", handleKeyDown);
     } else if (videoRef.current) {
       videoRef.current.pause();
+      setIsPlaying(false);
     }
   }, [isFront]);
+
+  const togglePlay = () => {
+    if (videoRef.current) {
+      if (videoRef.current.paused) {
+        videoRef.current.play();
+        setIsPlaying(true);
+      } else {
+        videoRef.current.pause();
+        setIsPlaying(false);
+      }
+    }
+  };
+
+  const handlePointerDownStrict = () => {
+      isLongPressRef.current = false;
+      longPressTimerRef.current = setTimeout(() => {
+          isLongPressRef.current = true;
+          if (videoRef.current) {
+              videoRef.current.playbackRate = 2.0;
+          }
+      }, 1000); 
+  };
+
+
+  const handlePointerUp = (e: any) => {
+      if (longPressTimerRef.current) {
+          clearTimeout(longPressTimerRef.current);
+          longPressTimerRef.current = null;
+      }
+
+      if (videoRef.current) {
+          videoRef.current.playbackRate = 1.0;
+      }
+
+      // If it wasn't a long press (and not a swipe), treat as tap
+      // We need to distinguish tap from swipe.
+      // Framer motion's onDragEnd handles swipes.
+      // If we are here, and x movement is small, it's a tap.
+      const isSwipe = Math.abs(x.get()) > 5; // A small threshold
+
+      if (!isLongPressRef.current && !isSwipe) {
+           // Check if click was on a button/interactive element
+           const target = e.target as HTMLElement;
+           const isInteractive = target.closest("button") || target.closest(".cursor-pointer");
+            
+           // If we clicked on the video container itself (not a button)
+           if (!isInteractive) {
+               togglePlay();
+           }
+      }
+  };
+  
+  const handlePointerLeave = () => {
+       if (longPressTimerRef.current) {
+          clearTimeout(longPressTimerRef.current);
+          longPressTimerRef.current = null;
+      }
+      if (videoRef.current) {
+          videoRef.current.playbackRate = 1.0;
+      }
+  };
+
 
   const handleLike = async () => {
     if (isLiking) return;
@@ -196,6 +275,9 @@ export function SwipeableReel({
       style={{ x, rotate }}
       animate={controls}
       onDragEnd={handleDragEnd}
+      onPointerDown={handlePointerDownStrict}
+      onPointerUp={handlePointerUp}
+      onPointerLeave={handlePointerLeave}
       className={cn(
         "absolute inset-0 w-full h-full bg-black overflow-hidden shadow-xl rounded-xl",
         isFront
@@ -231,6 +313,17 @@ export function SwipeableReel({
         muted={isMuted}
         playsInline
       />
+      
+      {/* Play/Pause Overlay Indicator */}
+      {!isPlaying && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
+              <div className="bg-black/40 rounded-full p-4">
+                  <svg className="w-12 h-12 text-white fill-white" viewBox="0 0 24 24">
+                      <path d="M8 5v14l11-7z" />
+                  </svg>
+              </div>
+          </div>
+      )}
 
       {/* UI Overlay */}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-6 pt-20 pointer-events-auto">
@@ -303,7 +396,10 @@ export function SwipeableReel({
 
       {/* Mute Toggle (Clickable) */}
       <button
-        onClick={() => onToggleMute()}
+        onClick={(e) => {
+            e.stopPropagation(); // Stop propagation so it doesn't trigger tap
+            onToggleMute();
+        }}
         className="absolute top-4 right-4 p-2.5 bg-black/40 backdrop-blur-md rounded-full text-white z-30 hover:bg-black/60 transition-colors"
       >
         {isMuted ? (

@@ -217,7 +217,7 @@ prod-build-ip:
 	@echo -e "$(BLUE)$(ARROW) Setting up production environment with IP: $(IP)...$(NC)"
 	@echo -e "$(BLUE)$(ARROW) Building and starting production environment...$(NC)"; \
 	BACKEND_HOST=$(IP) docker compose -f docker-compose.prod.yml up -d --build; \
-	echo -e "$(GREEN)$(CHECK) Production environment ready at http://$(IP):3000$(NC)"
+	echo -e "$(GREEN)$(CHECK) Production environment ready at http://$(IP)$(NC)"
 
 # -----------------------------------------------------------------------------
 # Backup & Restore

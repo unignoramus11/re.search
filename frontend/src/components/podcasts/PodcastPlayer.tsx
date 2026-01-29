@@ -395,11 +395,19 @@ function LiveTranscript({
         inline: "center",
       });
       // Reset programmatic scroll flag after animation
+      // Increased timeout to allow for longer scrolls (especially when opening drawer)
       setTimeout(() => {
         programmaticScroll.current = false;
-      }, 500);
+      }, 1500);
     }
   }, [currentTime, isFollowing]);
+
+  // Reset programmatic scroll on any user interaction
+  const handleInteraction = () => {
+    programmaticScroll.current = false;
+  };
+
+  const scrollStartTop = useRef<number>(0);
 
   // Handle user scroll - detect manual scrolling and pause auto-follow
   const handleScroll = () => {
@@ -410,7 +418,19 @@ function LiveTranscript({
     
     if (!userScrolling.current) {
       userScrolling.current = true;
-      setIsFollowing(false);
+      // Capture the starting scroll position when user starts scrolling
+      if (containerRef.current) {
+        scrollStartTop.current = containerRef.current.scrollTop;
+      }
+    }
+
+    // Calculate distance scrolled from start of interaction
+    if (isFollowing && containerRef.current) {
+      const delta = Math.abs(containerRef.current.scrollTop - scrollStartTop.current);
+      // Only break sync if scrolled more than 50px (elasticity threshold)
+      if (delta > 50) {
+        setIsFollowing(false);
+      }
     }
     
     // Reset the scroll timeout
@@ -418,9 +438,27 @@ function LiveTranscript({
       clearTimeout(scrollTimeout.current);
     }
     
-    // After 150ms of no scrolling, mark scroll as complete
+    // After 150ms of no scrolling, mark scroll as complete and check for re-sync
     scrollTimeout.current = setTimeout(() => {
       userScrolling.current = false;
+
+      // Check if we are close to the active word to auto-resume syncing
+      if (!isFollowing && activeWordRef.current && containerRef.current) {
+        const container = containerRef.current;
+        const activeEl = activeWordRef.current;
+        
+        const containerRect = container.getBoundingClientRect();
+        const activeRect = activeEl.getBoundingClientRect();
+        
+        // Calculate vertical center relative to viewport
+        const containerCenter = containerRect.top + (containerRect.height / 2);
+        const elementCenter = activeRect.top + (activeRect.height / 2);
+        
+        // If within 100px, snap back to sync
+        if (Math.abs(containerCenter - elementCenter) < 100) {
+          setIsFollowing(true);
+        }
+      }
     }, 150);
   };
 
@@ -436,7 +474,7 @@ function LiveTranscript({
       });
       setTimeout(() => {
         programmaticScroll.current = false;
-      }, 500);
+      }, 1500);
     }
   };
 
@@ -459,6 +497,8 @@ function LiveTranscript({
         ref={containerRef} 
         className="space-y-6 pb-20 overflow-y-auto flex-1"
         onScroll={handleScroll}
+        onPointerDown={handleInteraction}
+        onWheel={handleInteraction}
       >
         <p className="text-lg leading-relaxed font-medium">
           {parsedTranscript.map((item, index) => {

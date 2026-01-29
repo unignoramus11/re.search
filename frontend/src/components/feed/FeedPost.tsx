@@ -50,7 +50,7 @@ export function FeedPost({
   const [isLiked, setIsLiked] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isLoadingLikeStatus, setIsLoadingLikeStatus] = useState(true);
-  
+
   // Track visibility for lazy loading high resolution images
   const [isInView, setIsInView] = useState(false);
   const postRef = useRef<HTMLElement>(null);
@@ -60,7 +60,10 @@ export function FeedPost({
 
   // Touch double-tap detection for mobile
   const lastTapRef = useRef<number>(0);
-  
+  const touchStartX = useRef<number>(0);
+  const touchStartY = useRef<number>(0);
+  const touchMoved = useRef<boolean>(false);
+
   // Intersection Observer for visibility detection
   useEffect(() => {
     // If detail view, always prioritize
@@ -75,10 +78,10 @@ export function FeedPost({
           setIsInView(true);
         }
       },
-      { 
+      {
         threshold: 0.1, // Trigger when 10% visible
-        rootMargin: "50% 0px" // Pre-fetch when within 50% of viewport height
-      }
+        rootMargin: "50% 0px", // Pre-fetch when within 50% of viewport height
+      },
     );
 
     if (postRef.current) {
@@ -187,9 +190,38 @@ export function FeedPost({
     setTimeout(() => setShowHeartOverlay(false), 800);
   }, [isLiked, handleLike]);
 
+  // Track touch start position
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    touchStartX.current = touch.clientX;
+    touchStartY.current = touch.clientY;
+    touchMoved.current = false;
+  }, []);
+
+  // Track if touch moved (swipe gesture)
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    if (!touchMoved.current) {
+      const touch = e.touches[0];
+      const deltaX = Math.abs(touch.clientX - touchStartX.current);
+      const deltaY = Math.abs(touch.clientY - touchStartY.current);
+
+      // If horizontal movement is significant (more than 10px), mark as moved
+      // This prevents double-tap from triggering during carousel swipes
+      if (deltaX > 10 || deltaY > 10) {
+        touchMoved.current = true;
+      }
+    }
+  }, []);
+
   // Touch handler for mobile double-tap
   const handleTouchEnd = useCallback(
     (e: React.TouchEvent) => {
+      // Don't trigger double-tap if user was swiping
+      if (touchMoved.current) {
+        touchMoved.current = false;
+        return;
+      }
+
       const now = Date.now();
       const DOUBLE_TAP_DELAY = 300; // ms
 
@@ -298,12 +330,14 @@ export function FeedPost({
       <div
         className="relative w-full bg-black"
         onDoubleClick={handleDoubleTap}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
       >
         {hasCarousel ? (
-          <Carousel 
-            slides={parsedSlides!} 
-            showIndicators={true} 
+          <Carousel
+            slides={parsedSlides!}
+            showIndicators={true}
             priority={isInView} // Eager load if in view (within margin)
           />
         ) : hasImages ? (

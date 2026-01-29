@@ -1,62 +1,178 @@
 [
     {
-        "arxiv_id": "1706.03762",
-        "lab_code": "LTRC"
+        "arxiv_id": "2403.03344",
+        "lab_code": "EXT"
     },
     {
-        "arxiv_id": "1810.04805",
-        "lab_code": "LTRC"
+        "arxiv_id": "2505.09598",
+        "lab_code": "EXT"
     },
     {
-        "arxiv_id": "1512.03385",
-        "lab_code": "CVIT"
+        "arxiv_id": "2309.07864",
+        "lab_code": "EXT"
     },
     {
-        "arxiv_id": "2005.14165",
-        "lab_code": "LTRC"
+        "arxiv_id": "2402.11238",
+        "lab_code": "EXT"
     },
     {
-        "arxiv_id": "1312.5602",
-        "lab_code": "MLL"
+        "arxiv_id": "2503.13657",
+        "lab_code": "EXT"
     },
     {
-        "arxiv_id": "1409.1556",
-        "lab_code": "CVIT"
+        "arxiv_id": "2502.08108",
+        "lab_code": "EXT"
     },
     {
-        "arxiv_id": "1411.4555",
-        "lab_code": "MLL"
+        "arxiv_id": "2404.04834",
+        "lab_code": "EXT"
     },
     {
-        "arxiv_id": "2010.11929",
-        "lab_code": "CVIT"
+        "arxiv_id": "2506.01774",
+        "lab_code": "SERC"
     },
     {
-        "arxiv_id": "1607.06450",
-        "lab_code": "MLL"
+        "arxiv_id": "2309.02065",
+        "lab_code": "EXT"
     },
     {
-        "arxiv_id": "1801.04381",
-        "lab_code": "LTRC"
+        "arxiv_id": "2405.10467",
+        "lab_code": "EXT"
     },
     {
-        "arxiv_id": "1905.03197",
-        "lab_code": "CVIT"
+        "arxiv_id": "2501.17028",
+        "lab_code": "SERC"
     },
     {
-        "arxiv_id": "1803.08375",
-        "lab_code": "CVIT"
+        "arxiv_id": "2404.09866",
+        "lab_code": "SERC"
     },
     {
-        "arxiv_id": "1909.11942",
-        "lab_code": "LTRC"
+        "arxiv_id": "2502.00689",
+        "lab_code": "SERC"
     },
     {
-        "arxiv_id": "1406.2661",
-        "lab_code": "MLL"
+        "arxiv_id": "2103.07950",
+        "lab_code": "SERC"
     },
     {
-        "arxiv_id": "2304.01373",
-        "lab_code": "CVIT"
+        "arxiv_id": "2502.06493",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2109.10073",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2503.13310",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2109.07900",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2508.06243",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2410.11879",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2404.11411",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2505.13693",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2504.19277",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2502.17646",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2402.05466",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2308.09960",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2402.06351",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2502.02539",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2501.08243",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2404.04572",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2509.10099",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2504.08207",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2501.14165",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2403.01709",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2306.14210",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2304.13294",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2305.03332",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2212.04035",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2105.10720",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2112.08543",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2112.08554",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2010.10015",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "1805.02010",
+        "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "1706.06799",
+        "lab_code": "SERC"
     }
 ]

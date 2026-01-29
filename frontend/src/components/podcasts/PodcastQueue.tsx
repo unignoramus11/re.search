@@ -86,29 +86,16 @@ export function PodcastQueue({
   onSelect,
 }: PodcastQueueProps) {
   return (
-    <Drawer.Root open={open} onOpenChange={onOpenChange}>
+    <Drawer.Root open={open} onOpenChange={onOpenChange} direction="top">
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100]" />
-        <Drawer.Content className="bg-ig-surface flex flex-col rounded-t-[10px] fixed bottom-0 left-0 right-0 z-[100] h-[85vh] border-t border-ig-stroke outline-none">
+        <Drawer.Content className="bg-ig-surface flex flex-col rounded-b-[10px] fixed top-0 left-0 right-0 z-[100] h-[50vh] border-b border-ig-stroke outline-none">
           <VisuallyHidden>
             <Drawer.Title>Podcast Queue</Drawer.Title>
           </VisuallyHidden>
-          <div className="p-4 bg-ig-surface rounded-t-[10px] flex-1 flex flex-col overflow-hidden">
-            <div className="mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-ig-stroke mb-6" />
-            
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <List className="w-5 h-5" /> Up Next
-              </h2>
-              <button 
-                onClick={() => onOpenChange(false)}
-                className="p-2 bg-ig-elevated rounded-full text-white/70 hover:text-white transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto min-h-0">
+          
+          <div className="p-4 bg-ig-surface flex-1 flex flex-col overflow-hidden">
+            <div className="flex-1 overflow-y-auto min-h-0" data-vaul-no-drag>
               <Reorder.Group axis="y" values={queue} onReorder={onReorder} className="space-y-2">
                 {queue.map((podcast) => (
                   <QueueItem
@@ -123,6 +110,22 @@ export function PodcastQueue({
                 ))}
               </Reorder.Group>
             </div>
+
+            <div className="flex items-center justify-between mt-4">
+              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                <List className="w-5 h-5" /> Up Next
+              </h2>
+              <button 
+                onClick={() => onOpenChange(false)}
+                className="p-2 bg-ig-elevated rounded-full text-white/70 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+          
+          <div className="p-4 pt-0 bg-ig-surface rounded-b-[10px] flex justify-center">
+            <div className="w-12 h-1.5 flex-shrink-0 rounded-full bg-ig-stroke" />
           </div>
         </Drawer.Content>
       </Drawer.Portal>

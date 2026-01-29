@@ -494,7 +494,7 @@ function LiveTranscript({
       {!isFollowing && (
         <button
           onClick={handleSyncClick}
-          className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-ig-blue text-white px-4 py-2 rounded-full shadow-lg hover:bg-ig-blue/90 transition-colors animate-in fade-in slide-in-from-bottom-2 duration-200"
+          className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-white text-black px-4 py-2 rounded-full shadow-lg hover:bg-ig-blue/90 transition-colors animate-in fade-in slide-in-from-bottom-2 duration-200"
         >
           <span className="text-sm font-medium">Sync to Podcast</span>
         </button>

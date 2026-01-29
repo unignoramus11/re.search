@@ -145,6 +145,7 @@ class DiscussionResponse(BaseModel):
     community_name: str
     reply_count: int
     user_vote: Optional[str] = None  # "up", "down", or None
+    community_color: Optional[str] = None
 
 
 class ReplyCreate(BaseModel):
@@ -247,7 +248,8 @@ def build_discussion_response(
         community_id=community.id if community else 0,
         community_name=community.name if community else "Unknown",
         reply_count=len(reply_count),
-        user_vote=user_vote
+        user_vote=user_vote,
+        community_color=community.color if community else None
     )
 
 

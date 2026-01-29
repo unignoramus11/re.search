@@ -119,6 +119,7 @@ export default function CommunityPage() {
                 discussionType={post.discussion_type}
                 commentsCount={post.reply_count}
                 createdAt={post.created_at}
+                communityColor={post.community_color}
               />
             ))}
              

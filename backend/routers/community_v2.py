@@ -514,6 +514,8 @@ async def check_membership(
 async def get_discussions(
     community_id: int,
     sort_by: str = "new",  # "new", "top", "hot"
+    limit: int = 10,
+    offset: int = 0,
     current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session)
 ):
@@ -532,7 +534,7 @@ async def get_discussions(
     else:  # "new"
         query = query.order_by(Discussion.created_at.desc())
     
-    discussions = session.exec(query).all()
+    discussions = session.exec(query.offset(offset).limit(limit)).all()
     
     return [build_discussion_response(d, session, current_user) for d in discussions]
 

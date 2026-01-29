@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -111,13 +111,55 @@ export default function CommunityDetailPage() {
     enabled: !!communityName,
   });
 
-  const { data: discussions, isLoading: loadingDiscussions } = useQuery<
-    Discussion[]
-  >({
+  const { 
+    data: discussionsData, 
+    isLoading: loadingDiscussions,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage
+  } = useInfiniteQuery({
     queryKey: ["discussions", community?.id, sortBy],
-    queryFn: () => api.discussions.getAll(community!.id, sortBy),
-    enabled: !!community?.id,
+    queryFn: ({ pageParam = 0 }) => {
+      const offset = pageParam as number;
+      const limit = offset === 0 ? 1 : 5;
+      return api.discussions.getAll(community!.id, sortBy, false, limit, offset);
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      const isFirstPage = allPages.length === 1;
+      const expectedLimit = isFirstPage ? 1 : 5;
+      
+      if (lastPage.length < expectedLimit) return undefined;
+      
+      return allPages.reduce((total, page) => total + page.length, 0);
+    },
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
+
+  const discussions = discussionsData?.pages.flatMap(p => p) || [];
+  
+  // Deduplicate discussions by ID to prevent key collisions
+  const uniqueDiscussions = Array.from(
+    new Map(discussions.map(item => [item.id, item])).values()
+  );
+
+  // Logic-based preemptive loading
+  const observer = useRef<IntersectionObserver | null>(null);
+  
+  // Callback ref to attach to the sentinel element
+  const lastPostElementRef = (node: HTMLDivElement) => {
+    if (loadingDiscussions || isFetchingNextPage) return;
+    
+    if (observer.current) observer.current.disconnect();
+    
+    observer.current = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting && hasNextPage) {
+        fetchNextPage();
+      }
+    });
+
+    if (node) observer.current.observe(node);
+  };
 
   // Check membership status
   const { data: membershipData } = useQuery({
@@ -286,7 +328,7 @@ export default function CommunityDetailPage() {
     return <div className="text-white p-10">Community not found</div>;
   }
 
-  const filteredDiscussions = discussions?.filter((post) =>
+  const filteredDiscussions = uniqueDiscussions?.filter((post) =>
     !selectedTag || post.discussion_type === selectedTag
   );
 
@@ -560,23 +602,26 @@ export default function CommunityDetailPage() {
           </div>
         ) : (
           <div className="space-y-3">
-            {filteredDiscussions?.map((post) => (
-              <CommunityPostCard
-                id={post.id}
-                key={post.id}
-                title={post.title}
-                content={post.content}
-                author={post.author_username}
-                communityName={post.community_name}
-                upvotes={post.upvotes}
-                downvotes={post.downvotes}
-                userVote={post.user_vote}
-                discussionType={post.discussion_type}
-                commentsCount={post.reply_count}
-                createdAt={post.created_at}
-                communityColor={community.color}
-              />
-            ))}
+            {uniqueDiscussions?.map((post, index) => {
+              const isSentinel = index ===  Math.max(0, uniqueDiscussions.length - 2);
+              return (
+              <div key={post.id} ref={isSentinel ? lastPostElementRef : null}>
+                <CommunityPostCard
+                  id={post.id}
+                  title={post.title}
+                  content={post.content}
+                  author={post.author_username}
+                  communityName={post.community_name}
+                  upvotes={post.upvotes}
+                  downvotes={post.downvotes}
+                  userVote={post.user_vote}
+                  discussionType={post.discussion_type}
+                  commentsCount={post.reply_count}
+                  createdAt={post.created_at}
+                  communityColor={community.color}
+                />
+              </div>
+            )})}
 
             {!filteredDiscussions?.length && (
               <div className="text-center py-20 text-neutral-500">
@@ -587,6 +632,13 @@ export default function CommunityDetailPage() {
                 >
                   Create the first post
                 </button>
+              </div>
+            )}
+            
+            {/* Loading Spinner for next page */}
+            {(hasNextPage || isFetchingNextPage) && (
+              <div className="py-4 flex justify-center">
+                 {isFetchingNextPage && <Loader2 className="w-6 h-6 animate-spin text-neutral-500" />}
               </div>
             )}
           </div>

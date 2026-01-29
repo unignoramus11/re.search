@@ -113,8 +113,11 @@ export function SwipeableReel({
           isLongPressRef.current = true;
           if (videoRef.current) {
               videoRef.current.playbackRate = 2.0;
+              if (navigator.vibrate) {
+                  navigator.vibrate(5);
+              }
           }
-      }, 1000); 
+      }, 500); 
   };
 
 

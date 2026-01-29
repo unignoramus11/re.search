@@ -12,16 +12,51 @@ interface CarouselSlide {
 interface CarouselProps {
   slides: CarouselSlide[];
   showIndicators?: boolean;
+  priority?: boolean; // If true, eager load all images. If false, lazy load based on current index.
 }
 
-export function Carousel({ slides, showIndicators = true }: CarouselProps) {
+export function Carousel({ slides, showIndicators = true, priority = false }: CarouselProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+  
+  // Track which images have been loaded
+  const [loadedIndices, setLoadedIndices] = useState<Set<number>>(() => {
+    // Always load the first slide initially
+    return priority ? new Set(slides.map((_, i) => i)) : new Set([0]);
+  });
+
   const containerRef = useRef<HTMLDivElement>(null);
   const startXRef = useRef(0);
   const currentXRef = useRef(0);
+
+  // Lazy loading logic
+  useEffect(() => {
+    setLoadedIndices((prev) => {
+      const next = new Set(prev);
+      
+      // Always load the first slide (cover)
+      next.add(0);
+
+      // If priority (in view), load a window around current index
+      // Pre-load 2 slides ahead for smooth swiping
+      // Keep 1 slide behind for backward navigation
+      if (priority) {
+        const start = Math.max(0, currentIndex - 1);
+        const end = Math.min(slides.length - 1, currentIndex + 2);
+        
+        for (let i = start; i <= end; i++) {
+          next.add(i);
+        }
+      }
+      // If not priority, we just stick with 0 (already added) 
+      // or whatever was previously loaded.
+      
+      if (next.size === prev.size) return prev;
+      return next;
+    });
+  }, [currentIndex, priority, slides.length]);
 
   const getContainerWidth = useCallback(() => {
     return containerRef.current?.offsetWidth || window.innerWidth;
@@ -209,13 +244,15 @@ export function Carousel({ slides, showIndicators = true }: CarouselProps) {
               className="relative h-full overflow-hidden"
               style={{ width: `${100 / slides.length}%` }}
             >
-              {/* Background Image */}
-              <img
-                src={slide.image_url}
-                alt={slide.text}
-                className="absolute inset-0 w-full h-full object-cover"
-                draggable={false}
-              />
+              {/* Background Image - Lazy Loaded */}
+              {loadedIndices.has(index) && (
+                <img
+                  src={slide.image_url}
+                  alt={slide.text}
+                  className="absolute inset-0 w-full h-full object-cover"
+                  draggable={false}
+                />
+              )}
 
               {/* Gradient Overlay for text readability */}
               {/* <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" /> */}

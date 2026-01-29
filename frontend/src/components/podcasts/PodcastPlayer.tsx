@@ -175,6 +175,9 @@ export function PodcastPlayer({
       setDuration(audioDuration);
       setIsAudioReady(true);
       
+      // Persist playback rate
+      audioRef.current.playbackRate = playbackRate;
+      
       // Initialize Media Session position state with proper duration
       if ('mediaSession' in navigator && 'setPositionState' in navigator.mediaSession) {
         try {

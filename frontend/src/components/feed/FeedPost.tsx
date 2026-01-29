@@ -50,12 +50,45 @@ export function FeedPost({
   const [isLiked, setIsLiked] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isLoadingLikeStatus, setIsLoadingLikeStatus] = useState(true);
+  
+  // Track visibility for lazy loading high resolution images
+  const [isInView, setIsInView] = useState(false);
+  const postRef = useRef<HTMLElement>(null);
 
   // Double-tap like animation state
   const [showHeartOverlay, setShowHeartOverlay] = useState(false);
 
   // Touch double-tap detection for mobile
   const lastTapRef = useRef<number>(0);
+  
+  // Intersection Observer for visibility detection
+  useEffect(() => {
+    // If detail view, always prioritize
+    if (isDetailView) {
+      setIsInView(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          setIsInView(true);
+        }
+      },
+      { 
+        threshold: 0.1, // Trigger when 10% visible
+        rootMargin: "50% 0px" // Pre-fetch when within 50% of viewport height
+      }
+    );
+
+    if (postRef.current) {
+      observer.observe(postRef.current);
+    }
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [isDetailView]);
 
   // Fetch initial like status and actual like count when component mounts
   useEffect(() => {
@@ -226,6 +259,7 @@ export function FeedPost({
 
   return (
     <article
+      ref={postRef}
       className={cn("bg-black", !isDetailView && "border-b border-white/10")}
     >
       {/* Header */}
@@ -267,14 +301,20 @@ export function FeedPost({
         onTouchEnd={handleTouchEnd}
       >
         {hasCarousel ? (
-          <Carousel slides={parsedSlides!} showIndicators={true} />
+          <Carousel 
+            slides={parsedSlides!} 
+            showIndicators={true} 
+            priority={isInView} // Eager load if in view (within margin)
+          />
         ) : hasImages ? (
           <div className="relative w-full aspect-square bg-neutral-900">
-            <img
-              src={images[0]}
-              alt="Post Content"
-              className="w-full h-full object-cover"
-            />
+            {isInView && (
+              <img
+                src={images[0]}
+                alt="Post Content"
+                className="w-full h-full object-cover"
+              />
+            )}
           </div>
         ) : (
           <div className="w-full aspect-square bg-neutral-900 flex items-center justify-center">

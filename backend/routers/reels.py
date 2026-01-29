@@ -13,6 +13,7 @@ from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel
 from typing import Optional, List
 from sqlmodel import Session, select
+from sqlalchemy.orm import selectinload
 from datetime import datetime
 from jose import JWTError, jwt
 import os
@@ -78,6 +79,12 @@ class ReelResponse(BaseModel):
     created_at: datetime
     like_count: int = 0
     dislike_count: int = 0
+    # Metadata fields
+    paper_id: Optional[int] = None
+    paper_title: Optional[str] = None
+    lab_name: Optional[str] = None
+    lab_image: Optional[str] = None
+    user_id: Optional[int] = None
 
 
 class ReelListResponse(BaseModel):
@@ -276,11 +283,31 @@ async def get_reel(reel_id: int):
         if not reel:
             raise HTTPException(status_code=404, detail="Reel not found")
 
+        # Convert file path to streaming URL if needed
+        video_url = reel.video_url
+        if (
+            reel.status == "completed"
+            and reel.video_url
+            and reel.video_url.startswith("/app/")
+        ):
+            video_url = f"/api/reels/{reel.id}/video"
+
+        # Get lab info from paper
+        lab_name = None
+        lab_image = None
+        # Must reload to ensure relationships if not eager loaded, but session.get usually doesn't eager load
+        # However, for a single item, accessing attributes lazily is fine within the session context
+        if reel.paper and reel.paper.lab:
+             lab_name = reel.paper.lab.code
+             if reel.paper.lab.image_data:
+                backend_host = os.environ.get("BACKEND_HOST", "localhost")
+                lab_image = f"http://{backend_host}:8000/api/labs/{reel.paper.lab.id}/image"
+
         return ReelResponse(
             id=reel.id,
             uuid=reel.uuid,
             status=reel.status,
-            video_url=reel.video_url,
+            video_url=video_url,
             thumbnail_url=get_thumbnail_url(reel),
             caption=reel.caption,
             script=reel.script,
@@ -290,7 +317,12 @@ async def get_reel(reel_id: int):
             error_message=reel.error_message,
             created_at=reel.created_at,
             like_count=reel.like_count,
-            dislike_count=reel.dislike_count
+            dislike_count=reel.dislike_count,
+            paper_id=reel.paper_id,
+            paper_title=reel.paper.title if reel.paper else None,
+            lab_name=lab_name,
+            lab_image=lab_image,
+            user_id=reel.user_id
         )
 
 
@@ -575,7 +607,11 @@ async def list_reels(
 ):
     """List all reels, optionally filtered by status."""
     with Session(engine) as session:
-        query = select(Reel).order_by(Reel.created_at.desc())
+        query = (
+            select(Reel)
+            .options(selectinload(Reel.paper).selectinload(Paper.lab))
+            .order_by(Reel.created_at.desc())
+        )
 
         if status:
             query = query.where(Reel.status == status)
@@ -586,14 +622,33 @@ async def list_reels(
         total = len(session.exec(total_query).all())
 
         reels = session.exec(query.offset(offset).limit(limit)).all()
+        
+        reels_data = []
+        for reel in reels:
+            # Convert file paths to streaming URLs for completed reels
+            video_url = reel.video_url
+            if (
+                reel.status == "completed"
+                and reel.video_url
+                and reel.video_url.startswith("/app/")
+            ):
+                video_url = f"/api/reels/{reel.id}/video"
 
-        return ReelListResponse(
-            reels=[
+            # Get lab info from paper
+            lab_name = None
+            lab_image = None
+            if reel.paper and reel.paper.lab:
+                lab_name = reel.paper.lab.code
+                if reel.paper.lab.image_data:
+                    backend_host = os.environ.get("BACKEND_HOST", "localhost")
+                    lab_image = f"http://{backend_host}:8000/api/labs/{reel.paper.lab.id}/image"
+
+            reels_data.append(
                 ReelResponse(
                     id=reel.id,
                     uuid=reel.uuid,
                     status=reel.status,
-                    video_url=reel.video_url,
+                    video_url=video_url,
                     thumbnail_url=get_thumbnail_url(reel),
                     caption=reel.caption,
                     script=reel.script,
@@ -603,10 +658,17 @@ async def list_reels(
                     error_message=reel.error_message,
                     created_at=reel.created_at,
                     like_count=reel.like_count,
-                    dislike_count=reel.dislike_count
+                    dislike_count=reel.dislike_count,
+                    paper_id=reel.paper_id,
+                    paper_title=reel.paper.title if reel.paper else None,
+                    lab_name=lab_name,
+                    lab_image=lab_image,
+                    user_id=reel.user_id
                 )
-                for reel in reels
-            ],
+            )
+
+        return ReelListResponse(
+            reels=reels_data,
             total=total
         )
 

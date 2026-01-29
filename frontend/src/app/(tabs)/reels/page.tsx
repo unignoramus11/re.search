@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { Loader2, RefreshCcw, Hand, ArrowLeft, ArrowRight } from "lucide-react";
 import { api } from "@/lib/api";
@@ -13,13 +13,21 @@ export default function ReelsPage() {
   const reelIdParam = searchParams.get("id");
 
   const {
-    data: reels,
+    data,
     isLoading,
     refetch,
-  } = useQuery({
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage
+  } = useInfiniteQuery({
     queryKey: ["reels"],
-    queryFn: () => api.reels.getAll(),
+    queryFn: ({ pageParam = 0 }) => api.reels.list("completed", 5, pageParam as number).then(res => res.reels),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => lastPage.length === 5 ? allPages.length * 5 : undefined,
+    staleTime: 5 * 60 * 1000,
   });
+
+  const reels = data?.pages.flatMap(p => p) || [];
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showTutorial, setShowTutorial] = useState(false);
@@ -60,6 +68,13 @@ export default function ReelsPage() {
     console.log(`Swiped ${direction} on reel ${currentIndex}`);
     // If right swipe, trigger like (mock)
     // if (direction === "right") api.reels.like(reels[currentIndex].id);
+
+    // Pre-fetch next page if we're near the end
+    // Use a larger buffer (3 items) to ensure seamless playback like TikTok
+    if (currentIndex >= reels.length - 3 && hasNextPage && !isFetchingNextPage) {
+      console.log("Fetching next batch of reels...");
+      fetchNextPage();
+    }
 
     setTimeout(() => {
       setCurrentIndex((prev) => prev + 1);

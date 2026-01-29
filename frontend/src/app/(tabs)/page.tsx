@@ -1,20 +1,64 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { FeedPost } from "@/components/feed/FeedPost";
 import { Stories } from "@/components/feed/Stories";
 import { Header } from "@/components/Header";
+import { useEffect, useRef, useCallback } from "react";
+import { Loader2 } from "lucide-react";
 
 export default function FeedPage() {
   const {
-    data: posts,
+    data,
     isLoading,
     error,
-  } = useQuery({
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
     queryKey: ["posts"],
-    queryFn: () => api.feed.getPosts(),
+    queryFn: ({ pageParam = 0 }) => {
+      // Load 1 post initially, then 5 at a time
+      const offset = pageParam as number;
+      const limit = offset === 0 ? 1 : 5;
+      return api.feed.getPosts(limit, offset);
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      // Determine what the limit was for this page to check if we should stop
+      const isFirstPage = allPages.length === 1;
+      const expectedLimit = isFirstPage ? 1 : 5;
+      
+      // If we got fewer items than requested, we're done
+      if (lastPage.length < expectedLimit) return undefined;
+      
+      // Next offset is the total number of items fetched so far
+      return allPages.reduce((total, page) => total + page.length, 0);
+    },
+    staleTime: 5 * 60 * 1000, // Keep data fresh for 5 minutes
+    gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
   });
+
+  // Logic-based preemptive loading
+  const observer = useRef<IntersectionObserver | null>(null);
+  
+  const lastPostElementRef = useCallback((node: HTMLDivElement) => {
+    if (isLoading || isFetchingNextPage) return;
+    
+    if (observer.current) observer.current.disconnect();
+    
+    observer.current = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting && hasNextPage) {
+        fetchNextPage();
+      }
+    });
+
+    if (node) observer.current.observe(node);
+  }, [isLoading, isFetchingNextPage, hasNextPage, fetchNextPage]);
+
+  // Flatten all pages into a single array of posts
+  const posts = data?.pages.flatMap((page) => page) || [];
 
   return (
     <div className="flex flex-col min-h-full">
@@ -25,7 +69,7 @@ export default function FeedPage() {
 
         {isLoading && (
           <div className="p-10 flex justify-center text-ig-secondary">
-            <div className="animate-spin w-6 h-6 border-2 border-white border-t-transparent rounded-full" />
+            <Loader2 className="w-6 h-6 animate-spin" />
           </div>
         )}
 
@@ -35,7 +79,7 @@ export default function FeedPage() {
           </div>
         )}
 
-        {!isLoading && !error && posts && posts.length === 0 && (
+        {!isLoading && !error && posts.length === 0 && (
           <div className="p-10 text-center text-ig-secondary">
             <p className="text-lg mb-2">No posts yet</p>
             <p className="text-sm">
@@ -44,9 +88,11 @@ export default function FeedPage() {
           </div>
         )}
 
-        {posts && posts.length > 0 && (
+        {posts.length > 0 && (
           <div className="py-2">
-            {posts.map((post: any) => {
+            {posts.map((post: any, index: number) => {
+              const isSentinel = index === (Math.max(0, posts.length - 2));
+
               // Adapter to convert API response to FeedPost props
               let images = [];
               try {
@@ -86,29 +132,38 @@ export default function FeedPage() {
               }
 
               return (
-                <FeedPost
-                  key={post.id}
-                  postId={post.id}
-                  author={{
-                    name: post.author?.username || "Researcher",
-                    avatar: post.author?.profile_pic,
-                    lab: post.paper?.lab?.name || "IIIT Lab",
-                    labCode: post.paper?.lab?.code,
-                    labLogo: post.paper?.lab?.image_url,
-                  }}
-                  title={post.paper?.title || "Update"}
-                  description={post.content}
-                  images={images}
-                  slides={post.slides}
-                  likes={post.like_count || 0}
-                  comments={post.comments?.length || 0}
-                  tags={tags}
-                  paperUrl={post.paper?.url}
-                />
+                <div key={post.id} ref={isSentinel ? lastPostElementRef : null}>
+                  <FeedPost
+                    postId={post.id}
+                    author={{
+                      name: post.author?.username || "Researcher",
+                      avatar: post.author?.profile_pic,
+                      lab: post.paper?.lab?.name || "IIIT Lab",
+                      labCode: post.paper?.lab?.code,
+                      labLogo: post.paper?.lab?.image_url,
+                    }}
+                    title={post.paper?.title || "Update"}
+                    description={post.content}
+                    images={images}
+                    slides={post.slides}
+                    likes={post.like_count || 0}
+                    comments={post.comments?.length || 0}
+                    tags={tags}
+                    paperUrl={post.paper?.url}
+                  />
+                </div>
               );
             })}
           </div>
         )}
+        
+        {/* Loading indicator at bottom for fallback */}
+        {isFetchingNextPage && (
+          <div className="py-8 flex justify-center">
+             <Loader2 className="w-6 h-6 animate-spin text-neutral-500" />
+          </div>
+        )}
+
       </div>
     </div>
   );

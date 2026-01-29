@@ -126,7 +126,7 @@ export function CommunityPostCard({
   return (
     <div
       onClick={() => router.push(`/community/post/${id}`)}
-      className="group bg-neutral-900/50 hover:bg-neutral-800/70 border border-neutral-800 hover:border-neutral-700 rounded-2xl overflow-hidden transition-all duration-200 cursor-pointer"
+      className="group bg-neutral-900/50 hover:bg-neutral-800/70 border border-neutral-800 hover:border-neutral-700 rounded-2xl overflow-hidden transition-all duration-200 cursor-pointer active:scale-[0.99] active:bg-neutral-800"
     >
       <div className="flex">
         {/* Vote Sidebar - Community Color */}

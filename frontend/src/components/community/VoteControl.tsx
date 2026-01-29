@@ -99,19 +99,19 @@ export function VoteControl({
         disabled={isVoting}
         className={cn(
             "p-1 rounded-md hover:bg-white/10 transition-colors disabled:opacity-50",
-            userVote === "up" ? "text-orange-500" : "text-neutral-400 hover:text-orange-400"
+            userVote === "up" ? "text-white" : "text-neutral-400 hover:text-white"
         )}
       >
         <ArrowBigUp className={cn(
           isVertical ? "w-6 h-6" : "w-5 h-5", 
-          userVote === "up" && "fill-current"
+          userVote === "up" && "fill-white"
         )} />
       </button>
       
       <span className={cn(
           "font-bold text-center",
           isVertical ? "text-sm min-w-[24px]" : "text-xs min-w-[20px]",
-          userVote === "up" ? "text-orange-500" : 
+          userVote === "up" ? "text-white" : 
           userVote === "down" ? "text-blue-500" : "text-white"
       )}>
         {score}

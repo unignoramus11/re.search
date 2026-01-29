@@ -148,12 +148,13 @@ class ApiClient {
 
   // Feed endpoints
   feed = {
-    getPosts: () => this.request<any[]>("/api/feed/posts"),
+    getPosts: (limit: number = 10, offset: number = 0) => 
+      this.request<any[]>(`/api/feed/posts?limit=${limit}&offset=${offset}`),
     getPostById: (postId: number) =>
       this.request<any>(`/api/feed/posts/${postId}`),
-    getPersonalized: (userId?: number, limit?: number) =>
+    getPersonalized: (userId?: number, limit: number = 10, offset: number = 0) =>
       this.request<any[]>(
-        `/api/feed/personalized${userId ? `?user_id=${userId}` : ""}${limit ? `&limit=${limit}` : ""}`,
+        `/api/feed/personalized${userId ? `?user_id=${userId}` : "?"}&limit=${limit}&offset=${offset}`,
       ),
     getReels: () => this.request<any[]>("/api/feed/reels"),
   };
@@ -424,9 +425,9 @@ class ApiClient {
 
   // Discussion endpoints
   discussions = {
-    getAll: (communityId?: number, sortBy: string = "new", joinedOnly: boolean = false) =>
+    getAll: (communityId?: number, sortBy: string = "new", joinedOnly: boolean = false, limit: number = 10, offset: number = 0) =>
       this.request<any[]>(
-        `/api/community${communityId ? `/communities/${communityId}` : ""}/discussions?sort_by=${sortBy}${joinedOnly ? "&joined_only=true" : ""}`,
+        `/api/community${communityId ? `/communities/${communityId}` : ""}/discussions?sort_by=${sortBy}${joinedOnly ? "&joined_only=true" : ""}&limit=${limit}&offset=${offset}`,
       ),
     getById: (id: number) => this.request(`/api/community/discussions/${id}`),
     create: (communityId: number, data: any) =>

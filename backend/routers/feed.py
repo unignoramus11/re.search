@@ -320,7 +320,11 @@ def get_post_by_id(post_id: int, session: Session = Depends(get_session)):
 
 
 @router.get("/posts")
-def get_posts(session: Session = Depends(get_session)):
+def get_posts(
+    limit: int = 10,
+    offset: int = 0,
+    session: Session = Depends(get_session)
+):
     """
     Get all posts with author and paper information.
     Returns posts sorted by creation date (newest first).
@@ -336,8 +340,8 @@ def get_posts(session: Session = Depends(get_session)):
         .order_by(Post.created_at.desc())
     )
 
-    posts = session.exec(query).all()
-    print(f"Found {len(posts)} posts in database")
+    posts = session.exec(query.offset(offset).limit(limit)).all()
+    print(f"Found {len(posts)} posts in database (limit={limit}, offset={offset})")
 
     for p in posts:
         print(
@@ -749,7 +753,8 @@ def get_user_interests(user_id: int, session: Session = Depends(get_session)):
 
 @router.get("/personalized")
 async def get_personalized_feed(
-    limit: int = 20,
+    limit: int = 10,
+    offset: int = 0,
     current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session),
 ):
@@ -787,7 +792,9 @@ async def get_personalized_feed(
 
     # Return top N
     result = []
-    for _, post in scored_posts[:limit]:
+    # Slice with offset and limit
+    result = []
+    for _, post in scored_posts[offset : offset + limit]:
         post_dict = {
             "id": post.id,
             "uuid": post.uuid,

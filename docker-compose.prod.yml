@@ -8,6 +8,10 @@ services:
       - "8000:8000"
     volumes:
       - sqlite_data:/data
+      - generated_reels:/app/generated_reels # Output directory for generated reels
+      - ./src_full_vids:/app/src_full_vids:ro # Background videos for reels
+      - ./seed_databank:/app/seed_databank:ro # Seed data files
+      - ./constants:/app/constants:ro # Color palettes and other constants
     environment:
       - SQLITE_DB_PATH=/data/database.db
       - BACKEND_HOST=${BACKEND_HOST:-localhost}
@@ -31,3 +35,4 @@ services:
 
 volumes:
   sqlite_data:
+  generated_reels:

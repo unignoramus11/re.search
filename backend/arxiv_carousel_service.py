@@ -64,34 +64,32 @@ def run_llm(prompt: str) -> str:
     Matches implementation in reel_generator_service.py.
     """
     import requests
-    
+
     # Get Ollama host from environment (default to localhost for local dev if not in docker)
     # The internal docker networking uses "http://ollama:11434"
     # But if running locally on host, it might be "http://localhost:11434"
     # We'll try env first, then localhost.
     ollama_host = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
-    
+
     # Check if we are in docker (simple heuristic)
     if os.path.exists("/.dockerenv") and not os.environ.get("OLLAMA_HOST"):
-         ollama_host = "http://ollama:11434"
+        ollama_host = "http://ollama:11434"
 
     try:
         response = requests.post(
             f"{ollama_host}/api/generate",
-            json={
-                "model": LLM_MODEL,
-                "prompt": prompt,
-                "stream": False
-            },
-            timeout=60
+            json={"model": LLM_MODEL, "prompt": prompt, "stream": False},
+            timeout=180,
         )
-        
+
         if response.status_code == 200:
             result = response.json()
             return result.get("response", "").strip()
         else:
-            logger.warning(f"Ollama API error: {response.status_code} - {response.text}")
-            
+            logger.warning(
+                f"Ollama API error: {response.status_code} - {response.text}"
+            )
+
     except Exception as e:
         logger.warning(f"Ollama connection error: {e}. Using fallback.")
 
@@ -331,7 +329,7 @@ Paper:
 def generate_carousel_json(paper_text: str, paper) -> Dict:
     """
     Generate carousel.json structure with all slide content.
-    
+
     Returns:
         {
             "slides": [
@@ -357,10 +355,7 @@ def generate_carousel_json(paper_text: str, paper) -> Dict:
         {"type": "problem", "text": slide_problem(paper_text)},
         {"type": "insight", "text": slide_insight(paper_text)},
         {"type": "impact", "text": slide_impact(paper_text)},
-        {
-            "type": "credit",
-            "text": f"{paper.title}\n{paper.primary_category}"
-        }
+        {"type": "credit", "text": f"{paper.title}\n{paper.primary_category}"},
     ]
 
     return {
@@ -371,8 +366,8 @@ def generate_carousel_json(paper_text: str, paper) -> Dict:
             "authors": ", ".join(author.name for author in paper.authors),
             "published": paper.published.isoformat(),
             "url": paper.entry_id,
-            "caption": slide_caption(paper_text)
-        }
+            "caption": slide_caption(paper_text),
+        },
     }
 
 
@@ -395,7 +390,9 @@ def wrap_text(text: str, font, max_width: int) -> List[str]:
     return lines
 
 
-def fit_text_block(text: str, max_width: int, max_height: int, max_font_size: int = MAX_FONT_SIZE) -> tuple:
+def fit_text_block(
+    text: str, max_width: int, max_height: int, max_font_size: int = MAX_FONT_SIZE
+) -> tuple:
     """Find optimal font size for text block"""
     if not os.path.exists(FONT_PATH):
         logger.warning(f"Font not found: {FONT_PATH}. Using default.")
@@ -409,8 +406,7 @@ def fit_text_block(text: str, max_width: int, max_height: int, max_font_size: in
             for para in text.split("\n"):
                 lines.extend(wrap_text(para, font, max_width))
 
-            height = sum(font.getbbox(l)[3]
-                         for l in lines) + LINE_SPACING * len(lines)
+            height = sum(font.getbbox(l)[3] for l in lines) + LINE_SPACING * len(lines)
             if height <= max_height:
                 return font, lines
         except Exception as e:
@@ -432,36 +428,36 @@ def load_palettes_from_file() -> list:
     Returns a list of palettes, where each palette is a list of RGB tuples.
     """
     global _palettes_cache
-    
+
     if _palettes_cache is not None:
         return _palettes_cache
-    
+
     palettes = []
     palette_paths = [
         "/app/constants/palettes.txt",  # Docker path
         Path(__file__).parent.parent / "constants" / "palettes.txt",  # Local dev path
         "constants/palettes.txt",  # Relative path fallback
     ]
-    
+
     palette_file = None
     for path in palette_paths:
         if os.path.exists(path):
             palette_file = path
             break
-    
+
     if palette_file:
         try:
-            with open(palette_file, 'r') as f:
+            with open(palette_file, "r") as f:
                 for line in f:
                     line = line.strip()
-                    if not line or line.startswith('#') and ',' not in line:
+                    if not line or line.startswith("#") and "," not in line:
                         continue  # Skip empty lines or comments
-                    
+
                     # Parse hex colors
                     colors = []
-                    for hex_color in line.split(','):
+                    for hex_color in line.split(","):
                         hex_color = hex_color.strip()
-                        if hex_color.startswith('#'):
+                        if hex_color.startswith("#"):
                             hex_color = hex_color[1:]
                         if len(hex_color) == 6:
                             try:
@@ -471,14 +467,14 @@ def load_palettes_from_file() -> list:
                                 colors.append((r, g, b))
                             except ValueError:
                                 continue
-                    
+
                     if len(colors) >= 3:  # Need at least 3 colors (start, end, accent)
                         palettes.append(colors)
-            
+
             logger.info(f"Loaded {len(palettes)} palettes from {palette_file}")
         except Exception as e:
             logger.warning(f"Error loading palettes: {e}")
-    
+
     if not palettes:
         # Fallback to default palettes
         palettes = [
@@ -486,51 +482,57 @@ def load_palettes_from_file() -> list:
             [(84, 8, 99), (146, 72, 122), (228, 155, 166), (255, 211, 213)],
         ]
         logger.info("Using fallback default palettes")
-    
+
     _palettes_cache = palettes
     return palettes
 
 
-def generate_gradient_background(width: int, height: int, slide_type: str = "result", palette_index: int = None, slide_color_index: int = 0) -> Image.Image:
+def generate_gradient_background(
+    width: int,
+    height: int,
+    slide_type: str = "result",
+    palette_index: int = None,
+    slide_color_index: int = 0,
+) -> Image.Image:
     """
     Generate a colorful gradient background for content slides.
     Uses color palettes loaded from constants/palettes.txt file.
-    
+
     Args:
         width: Image width
-        height: Image height  
+        height: Image height
         slide_type: Type of slide (used for consistent random seed for patterns)
         palette_index: Which palette to use from the palettes file
         slide_color_index: Which color from the palette to use as the base color for this slide (0-4)
     """
     import random
-    
+
     palettes = load_palettes_from_file()
-    
+
     # Select palette based on palette_index or slide_type hash
     if palette_index is not None:
         idx = palette_index % len(palettes)
     else:
         idx = hash(slide_type) % len(palettes)
-    
+
     palette = palettes[idx]
-    
+
     # Get the base color for this slide (each slide gets a different color from the palette)
     # Ensure slide_color_index is within bounds
     color_idx = slide_color_index % len(palette)
     base_color = palette[color_idx]
-    
+
     # Create a slightly lighter version for gradient end
     lighter_color = tuple(min(255, int(c * 1.2)) for c in base_color)
-    
+
     # Use next color in palette as accent (or wrap around)
     accent_idx = (color_idx + 1) % len(palette)
     accent_color = palette[accent_idx]
-    
+
     # Create image with gradient from base color to lighter version
-    img = Image.new('RGB', (width, height))
+    img = Image.new("RGB", (width, height))
     draw = ImageDraw.Draw(img)
-    
+
     # Create diagonal gradient for more dynamic look
     for y in range(height):
         for x in range(width):
@@ -539,34 +541,29 @@ def generate_gradient_background(width: int, height: int, slide_type: str = "res
             g = int(base_color[1] * (1 - ratio) + lighter_color[1] * ratio)
             b = int(base_color[2] * (1 - ratio) + lighter_color[2] * ratio)
             draw.point((x, y), fill=(r, g, b))
-    
+
     # Add geometric pattern overlay
-    overlay = Image.new('RGBA', (width, height), (255, 255, 255, 0))
+    overlay = Image.new("RGBA", (width, height), (255, 255, 255, 0))
     overlay_draw = ImageDraw.Draw(overlay)
-    
+
     # Add subtle decorative circles
     random.seed(hash(slide_type) % 1000)  # Consistent pattern per slide type
-    
+
     for _ in range(8):
         x = random.randint(-100, width + 100)
         y = random.randint(-100, height + 100)
         size = random.randint(100, 350)
         opacity = random.randint(8, 20)
         overlay_draw.ellipse(
-            [x - size, y - size, x + size, y + size],
-            fill=(*accent_color, opacity)
+            [x - size, y - size, x + size, y + size], fill=(*accent_color, opacity)
         )
-    
+
     # Add diagonal accent lines
     for i in range(0, width + height, 150):
-        overlay_draw.line(
-            [(i, 0), (0, i)],
-            fill=(*accent_color, 12),
-            width=3
-        )
-    
-    img = Image.alpha_composite(img.convert('RGBA'), overlay).convert('RGB')
-    
+        overlay_draw.line([(i, 0), (0, i)], fill=(*accent_color, 12), width=3)
+
+    img = Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
+
     return img
 
 
@@ -591,12 +588,18 @@ def download_and_render_first_page(arxiv_url: str) -> Image.Image:
     return img
 
 
-def generate_slide_image(paper_img: Image.Image, headline: str, slide_type: str = "hook", palette_index: int = None, slide_color_index: int = 0) -> Image.Image:
+def generate_slide_image(
+    paper_img: Image.Image,
+    headline: str,
+    slide_type: str = "hook",
+    palette_index: int = None,
+    slide_color_index: int = 0,
+) -> Image.Image:
     """
     Render a single slide.
     - Hook (Title): PDF background, gradient overlay, text at bottom (auto-adjusts).
     - Other: Colorful gradient background, white text, centered.
-    
+
     Args:
         paper_img: The paper's first page image for title slides
         headline: Text to display on the slide
@@ -604,51 +607,57 @@ def generate_slide_image(paper_img: Image.Image, headline: str, slide_type: str 
         palette_index: Index of palette to use from palettes file (for consistent colors across a post)
         slide_color_index: Index of which color from the palette to use for this slide (0-4)
     """
-    
+
     # --- STYLE 1: CONTENT SLIDES (Colorful Gradient Background) ---
     if slide_type != "hook":
         # Generate colorful gradient background using the specified palette and color index
-        img = generate_gradient_background(OUTPUT_W, OUTPUT_H, slide_type, palette_index=palette_index, slide_color_index=slide_color_index)
+        img = generate_gradient_background(
+            OUTPUT_W,
+            OUTPUT_H,
+            slide_type,
+            palette_index=palette_index,
+            slide_color_index=slide_color_index,
+        )
         draw = ImageDraw.Draw(img)
-        
+
         # Add a semi-transparent dark overlay for text readability
-        overlay = Image.new('RGBA', (OUTPUT_W, OUTPUT_H), (0, 0, 0, 80))
-        img = Image.alpha_composite(img.convert('RGBA'), overlay).convert('RGB')
+        overlay = Image.new("RGBA", (OUTPUT_W, OUTPUT_H), (0, 0, 0, 80))
+        img = Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
         draw = ImageDraw.Draw(img)
-        
+
         # Determine max width for text
         max_text_width = OUTPUT_W - (2 * SIDE_MARGIN)
         max_text_height = OUTPUT_H - (2 * SIDE_MARGIN)
-        
+
         # Fit text block
         font, lines = fit_text_block(headline, max_text_width, max_text_height)
-        
+
         # Calculate total height to center vertically
         total_h = sum(font.getbbox(l)[3] for l in lines) + LINE_SPACING * len(lines)
         y = (OUTPUT_H - total_h) // 2
-        
+
         for line in lines:
             try:
                 w_text = font.getlength(line)
             except:
                 w_text = 0
-            
+
             x_pos = (OUTPUT_W - w_text) // 2 if w_text > 0 else 50
-            
+
             # Draw text shadow for depth
             draw.text((x_pos + 3, y + 3), line, font=font, fill=(0, 0, 0, 150))
             # Draw main text
             draw.text((x_pos, y), line, font=font, fill="white")
-            
+
             try:
                 y += font.getbbox(line)[3] + LINE_SPACING
             except:
                 y += 30 + LINE_SPACING
-                
+
         return img
 
     # --- STYLE 2: TITLE SLIDE (Paper Background) ---
-    
+
     # Zoom into title area if enabled
     if ZOOM_ENABLED:
         w, h = paper_img.size
@@ -682,7 +691,7 @@ def generate_slide_image(paper_img: Image.Image, headline: str, slide_type: str 
 
     for y in range(fade_y0, fade_y1):
         t = (y - fade_y0) / (fade_y1 - fade_y0)
-        alpha = int(255 * (t ** 1.5))
+        alpha = int(255 * (t**1.5))
         draw.line((0, y, OUTPUT_W, y), fill=alpha)
 
     draw.rectangle((0, black_y, OUTPUT_W, OUTPUT_H), fill=255)
@@ -702,12 +711,11 @@ def generate_slide_image(paper_img: Image.Image, headline: str, slide_type: str 
         headline.upper(),
         OUTPUT_W - 2 * SIDE_MARGIN,
         text_region_height,
-        max_font_size=max_fs
+        max_font_size=max_fs,
     )
 
     draw = ImageDraw.Draw(final)
-    total_h = sum(font.getbbox(l)[3]
-                  for l in lines) + LINE_SPACING * len(lines)
+    total_h = sum(font.getbbox(l)[3] for l in lines) + LINE_SPACING * len(lines)
     y = text_region_top + (text_region_height - total_h) // 2
 
     for line in lines:
@@ -720,7 +728,7 @@ def generate_slide_image(paper_img: Image.Image, headline: str, slide_type: str 
             ((OUTPUT_W - w_text) // 2 if w_text > 0 else 50, y),
             line,
             font=font,
-            fill="white"
+            fill="white",
         )
         try:
             y += font.getbbox(line)[3] + LINE_SPACING
@@ -734,18 +742,16 @@ def generate_slide_image(paper_img: Image.Image, headline: str, slide_type: str 
 # MAIN PIPELINE
 # =========================
 def generate_carousel_from_arxiv(
-    arxiv_url: str,
-    output_dir: Optional[str] = None,
-    use_ollama: bool = True
+    arxiv_url: str, output_dir: Optional[str] = None, use_ollama: bool = True
 ) -> Dict:
     """
     Complete pipeline: arXiv link → carousel.json + rendered slide images
-    
+
     Args:
         arxiv_url: Full arXiv URL (e.g., "https://arxiv.org/abs/2301.12345")
         output_dir: Directory to save carousel.json and images
         use_ollama: Whether to use Ollama for LLM (False = use placeholders)
-    
+
     Returns:
         {
             "carousel_json": {...},
@@ -778,6 +784,7 @@ def generate_carousel_from_arxiv(
 
         # Step 4: Select a random palette for this post (all slides will use the same palette)
         import random
+
         palettes = load_palettes_from_file()
         palette_index = random.randint(0, len(palettes) - 1)
         logger.info(f"Selected palette index {palette_index} for this post")
@@ -787,39 +794,39 @@ def generate_carousel_from_arxiv(
         # so each content slide gets its own color from the palette (0-4)
         slide_images = []
         content_slide_index = 0  # Tracks which content slide we're on (0-4)
-        
+
         for i, slide in enumerate(carousel_data["slides"]):
             slide_text = slide["text"]
             slide_type = slide["type"]
-            
+
             # For non-title slides, assign the color index in order (0, 1, 2, 3, 4)
             if slide_type != "hook":
                 slide_img = generate_slide_image(
-                    paper_img, 
-                    slide_text, 
-                    slide_type=slide_type, 
+                    paper_img,
+                    slide_text,
+                    slide_type=slide_type,
                     palette_index=palette_index,
-                    slide_color_index=content_slide_index
+                    slide_color_index=content_slide_index,
                 )
                 content_slide_index += 1  # Move to next color for next content slide
             else:
                 # Title/hook slide doesn't use palette colors
                 slide_img = generate_slide_image(
-                    paper_img, 
-                    slide_text, 
-                    slide_type=slide_type, 
-                    palette_index=palette_index
+                    paper_img,
+                    slide_text,
+                    slide_type=slide_type,
+                    palette_index=palette_index,
                 )
 
             slide_path = output_dir / f"slide_{i}_{slide['type']}.png"
             slide_img.save(slide_path)
-            
+
             # Convert to base64 for direct frontend display
             buffer = io.BytesIO()
-            slide_img.save(buffer, format='PNG')
+            slide_img.save(buffer, format="PNG")
             img_str = base64.b64encode(buffer.getvalue()).decode()
             data_uri = f"data:image/png;base64,{img_str}"
-            
+
             slide_images.append(data_uri)
             logger.info(f"Generated slide {i}: {slide_path}")
 
@@ -838,15 +845,12 @@ def generate_carousel_from_arxiv(
             "carousel_json": carousel_data,
             "slide_images": slide_images,
             "output_dir": str(output_dir),
-            "carousel_json_path": str(carousel_json_path)
+            "carousel_json_path": str(carousel_json_path),
         }
 
     except Exception as e:
         logger.error(f"Carousel generation error: {e}")
         import traceback
+
         traceback.print_exc()
-        return {
-            "success": False,
-            "error": str(e),
-            "output_dir": str(output_dir)
-        }
+        return {"success": False, "error": str(e), "output_dir": str(output_dir)}

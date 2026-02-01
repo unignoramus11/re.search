@@ -15,9 +15,20 @@ services:
     environment:
       - SQLITE_DB_PATH=/data/database.db
       - BACKEND_HOST=${BACKEND_HOST:-localhost}
+      - OLLAMA_HOST=http://ollama:11434
     env_file:
       - .env
+    depends_on:
+      - ollama
     command: sh -c "chown -R root:root /data && chmod -R 777 /data && uvicorn backend.main:app --host 0.0.0.0 --port 8000"
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: always
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
 
   frontend:
     build:
@@ -36,3 +47,4 @@ services:
 volumes:
   sqlite_data:
   generated_reels:
+  ollama_data:

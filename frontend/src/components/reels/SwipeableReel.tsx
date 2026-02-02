@@ -13,6 +13,13 @@ import { Heart, X, Volume2, VolumeX, Music2, Share2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 
+// Extract arxiv ID from various arxiv URL formats
+function extractArxivId(url: string): string | null {
+  if (!url) return null;
+  const match = url.match(/arxiv\.org\/(?:abs|pdf)\/([\.\w]+)/);
+  return match ? match[1].replace('.pdf', '') : null;
+}
+
 interface SwipeableReelProps {
   data: any;
   onSwipe: (direction: "left" | "right") => void;
@@ -53,7 +60,7 @@ export function SwipeableReel({
       videoRef.current.currentTime = 0;
       const playPromise = videoRef.current.play();
       if (playPromise !== undefined) {
-         playPromise
+        playPromise
           .then(() => setIsPlaying(true))
           .catch((error) => {
             console.error("Autoplay prevented:", error);
@@ -82,8 +89,8 @@ export function SwipeableReel({
           });
           onSwipe("left");
         } else if (e.key === " ") { // Spacebar to toggle
-             e.preventDefault();
-             togglePlay();
+          e.preventDefault();
+          togglePlay();
         }
       };
 
@@ -108,55 +115,55 @@ export function SwipeableReel({
   };
 
   const handlePointerDownStrict = () => {
-      isLongPressRef.current = false;
-      longPressTimerRef.current = setTimeout(() => {
-          isLongPressRef.current = true;
-          if (videoRef.current) {
-              videoRef.current.playbackRate = 2.0;
-              if (navigator.vibrate) {
-                  navigator.vibrate(5);
-              }
-          }
-      }, 500); 
+    isLongPressRef.current = false;
+    longPressTimerRef.current = setTimeout(() => {
+      isLongPressRef.current = true;
+      if (videoRef.current) {
+        videoRef.current.playbackRate = 2.0;
+        if (navigator.vibrate) {
+          navigator.vibrate(5);
+        }
+      }
+    }, 500);
   };
 
 
   const handlePointerUp = (e: any) => {
-      if (longPressTimerRef.current) {
-          clearTimeout(longPressTimerRef.current);
-          longPressTimerRef.current = null;
-      }
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
 
-      if (videoRef.current) {
-          videoRef.current.playbackRate = 1.0;
-      }
+    if (videoRef.current) {
+      videoRef.current.playbackRate = 1.0;
+    }
 
-      // If it wasn't a long press (and not a swipe), treat as tap
-      // We need to distinguish tap from swipe.
-      // Framer motion's onDragEnd handles swipes.
-      // If we are here, and x movement is small, it's a tap.
-      const isSwipe = Math.abs(x.get()) > 5; // A small threshold
+    // If it wasn't a long press (and not a swipe), treat as tap
+    // We need to distinguish tap from swipe.
+    // Framer motion's onDragEnd handles swipes.
+    // If we are here, and x movement is small, it's a tap.
+    const isSwipe = Math.abs(x.get()) > 5; // A small threshold
 
-      if (!isLongPressRef.current && !isSwipe) {
-           // Check if click was on a button/interactive element
-           const target = e.target as HTMLElement;
-           const isInteractive = target.closest("button") || target.closest(".cursor-pointer");
-            
-           // If we clicked on the video container itself (not a button)
-           if (!isInteractive) {
-               togglePlay();
-           }
+    if (!isLongPressRef.current && !isSwipe) {
+      // Check if click was on a button/interactive element
+      const target = e.target as HTMLElement;
+      const isInteractive = target.closest("button") || target.closest(".cursor-pointer");
+
+      // If we clicked on the video container itself (not a button)
+      if (!isInteractive) {
+        togglePlay();
       }
+    }
   };
-  
+
   const handlePointerLeave = () => {
-       if (longPressTimerRef.current) {
-          clearTimeout(longPressTimerRef.current);
-          longPressTimerRef.current = null;
-      }
-      if (videoRef.current) {
-          videoRef.current.playbackRate = 1.0;
-      }
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.playbackRate = 1.0;
+    }
   };
 
 
@@ -166,7 +173,7 @@ export function SwipeableReel({
     try {
       await api.reels.like(data.id);
       // Mark reel as viewed when user interacts with it
-      api.reels.markViewed(data.id).catch(() => {});
+      api.reels.markViewed(data.id).catch(() => { });
     } catch (error) {
       console.error("Failed to like reel:", error);
     } finally {
@@ -180,7 +187,7 @@ export function SwipeableReel({
     try {
       await api.reels.dislike(data.id);
       // Mark reel as viewed when user interacts with it
-      api.reels.markViewed(data.id).catch(() => {});
+      api.reels.markViewed(data.id).catch(() => { });
     } catch (error) {
       console.error("Failed to dislike reel:", error);
     } finally {
@@ -189,14 +196,14 @@ export function SwipeableReel({
   };
 
   const handleDragStart = () => {
-      if (longPressTimerRef.current) {
-          clearTimeout(longPressTimerRef.current);
-          longPressTimerRef.current = null;
-      }
-      if (videoRef.current) {
-          videoRef.current.playbackRate = 1.0;
-      }
-      isLongPressRef.current = false;
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.playbackRate = 1.0;
+    }
+    isLongPressRef.current = false;
   };
 
   const handleDragEnd = async (_: any, info: PanInfo) => {
@@ -235,15 +242,21 @@ export function SwipeableReel({
     const paperUrl =
       data.paper_url ||
       (data.arxiv_id ? `https://arxiv.org/abs/${data.arxiv_id}` : null);
+
     if (paperUrl) {
-      window.open(paperUrl, "_blank");
+      const arxivId = data.arxiv_id || extractArxivId(paperUrl);
+      if (arxivId) {
+        router.push(`/paper/${arxivId}`);
+      } else {
+        window.open(paperUrl, "_blank");
+      }
     }
   };
 
   const handleShare = async () => {
     // Mark reel as viewed when user shares it
-    api.reels.markViewed(data.id).catch(() => {});
-    
+    api.reels.markViewed(data.id).catch(() => { });
+
     const shareUrl = `${window.location.origin}/reels?id=${data.id}`;
 
     // Helper function to copy using legacy method
@@ -335,16 +348,16 @@ export function SwipeableReel({
         muted={isMuted}
         playsInline
       />
-      
+
       {/* Play/Pause Overlay Indicator */}
       {!isPlaying && isFront && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
-              <div className="bg-black/40 rounded-full p-4">
-                  <svg className="w-12 h-12 text-white fill-white" viewBox="0 0 24 24">
-                      <path d="M8 5v14l11-7z" />
-                  </svg>
-              </div>
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
+          <div className="bg-black/40 rounded-full p-4">
+            <svg className="w-12 h-12 text-white fill-white" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
           </div>
+        </div>
       )}
 
       {/* UI Overlay */}
@@ -419,8 +432,8 @@ export function SwipeableReel({
       {/* Mute Toggle (Clickable) */}
       <button
         onClick={(e) => {
-            e.stopPropagation(); // Stop propagation so it doesn't trigger tap
-            onToggleMute();
+          e.stopPropagation(); // Stop propagation so it doesn't trigger tap
+          onToggleMute();
         }}
         className="absolute top-4 right-4 p-2.5 bg-black/40 backdrop-blur-md rounded-full text-white z-30 hover:bg-black/60 transition-colors"
       >

@@ -2,11 +2,19 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Heart, Send, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion";
 import { Carousel } from "@/components/Carousel";
+
+// Extract arxiv ID from various arxiv URL formats
+function extractArxivId(url: string): string | null {
+  if (!url) return null;
+  const match = url.match(/arxiv\.org\/(?:abs|pdf)\/([\.\w]+)/);
+  return match ? match[1].replace('.pdf', '') : null;
+}
 
 interface CarouselSlide {
   type: string;
@@ -48,6 +56,7 @@ export function FeedPost({
   isDetailView = false,
   onViewMarked,
 }: FeedPostProps) {
+  const router = useRouter();
   const [likesCount, setLikesCount] = useState(initialLikes);
   const [isLiked, setIsLiked] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -162,7 +171,7 @@ export function FeedPost({
       if (newLiked) {
         response = await api.likePost(postId);
         // Mark post as viewed when user interacts with it
-        api.feed.markPostViewed(postId).catch(() => {});
+        api.feed.markPostViewed(postId).catch(() => { });
         onViewMarked?.();
       } else {
         response = await api.unlikePost(postId);
@@ -244,9 +253,9 @@ export function FeedPost({
 
   const handleShare = useCallback(async () => {
     // Mark post as viewed when user shares it
-    api.feed.markPostViewed(postId).catch(() => {});
+    api.feed.markPostViewed(postId).catch(() => { });
     onViewMarked?.();
-    
+
     const shareUrl = `${window.location.origin}/post/${postId}`;
 
     // Helper function to copy using legacy method (works without HTTPS)
@@ -294,13 +303,18 @@ export function FeedPost({
 
   const handleOpenPaper = useCallback(() => {
     // Mark post as viewed when user opens the paper
-    api.feed.markPostViewed(postId).catch(() => {});
+    api.feed.markPostViewed(postId).catch(() => { });
     onViewMarked?.();
-    
+
     if (paperUrl) {
-      window.open(paperUrl, "_blank", "noopener,noreferrer");
+      const arxivId = extractArxivId(paperUrl);
+      if (arxivId) {
+        router.push(`/paper/${arxivId}`);
+      } else {
+        window.open(paperUrl, "_blank", "noopener,noreferrer");
+      }
     }
-  }, [paperUrl]);
+  }, [paperUrl, router]);
 
   return (
     <article

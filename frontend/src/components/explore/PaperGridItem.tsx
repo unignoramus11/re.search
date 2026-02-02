@@ -13,6 +13,13 @@ interface PaperGridItemProps {
   postId?: number | null;
 }
 
+// Extract arxiv ID from various arxiv URL formats
+function extractArxivId(url: string): string | null {
+  if (!url) return null;
+  const match = url.match(/arxiv\.org\/(?:abs|pdf)\/([\.\w]+)/);
+  return match ? match[1].replace('.pdf', '') : null;
+}
+
 export function PaperGridItem({
   title,
   category,
@@ -39,11 +46,15 @@ export function PaperGridItem({
 
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
-    if (postId) {
+    const arxivId = extractArxivId(url);
+    if (arxivId) {
+      // Navigate to in-app paper viewer
+      router.push(`/paper/${arxivId}`);
+    } else if (postId) {
       // Navigate to the post page if post exists
       router.push(`/post/${postId}`);
     } else {
-      // Open arxiv link in new tab
+      // Fallback: open in new tab
       window.open(url, "_blank", "noopener,noreferrer");
     }
   };

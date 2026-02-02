@@ -5,6 +5,13 @@ import { useRouter } from "next/navigation";
 import { motion, useAnimation, PanInfo } from "framer-motion";
 import { X, ChevronUp, FileText } from "lucide-react";
 
+// Extract arxiv ID from various arxiv URL formats
+function extractArxivId(url: string): string | null {
+  if (!url) return null;
+  const match = url.match(/arxiv\.org\/(?:abs|pdf)\/([\.\w]+)/);
+  return match ? match[1].replace('.pdf', '') : null;
+}
+
 interface Story {
   id: number;
   lab_name: string;
@@ -81,7 +88,13 @@ export function StoryViewer({
 
   const openPaper = () => {
     setIsPaused(true); // Keep paused
-    window.open(stories[currentIndex].paper_url, "_blank");
+    const paperUrl = stories[currentIndex].paper_url;
+    const arxivId = extractArxivId(paperUrl);
+    if (arxivId) {
+      router.push(`/paper/${arxivId}`);
+    } else {
+      window.open(paperUrl, "_blank");
+    }
   };
 
   const handlePanEnd = (

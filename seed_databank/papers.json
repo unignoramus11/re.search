@@ -174,5 +174,706 @@
     {
         "arxiv_id": "1706.06799",
         "lab_code": "SERC"
+    },
+    {
+        "arxiv_id": "2303.12308v2",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "2202.00291v2",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1909.09962v3",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "2001.05495v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1910.04602v4",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1912.11688v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1808.09935v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1912.11701v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "2211.16801v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "2211.16029v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "2211.12641v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "2206.07988v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "2108.00578v3",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "2201.06741v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "2510.18201v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "2205.01204v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "2206.03354v2",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "2106.00250v3",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "2006.01222v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1910.04602v4",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1903.04879v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1910.05598v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1804.00805v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1804.01855v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1805.11868v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1805.11869v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1804.00806v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1803.10547v3",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1804.00804v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1804.02186v2",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1808.00694v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1807.01996v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1807.01679v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1807.01677v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1807.03004v2",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1808.00957v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1805.11372v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1806.03821v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1703.10772v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1605.07366v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1604.03136v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1611.00472v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "1510.03602v1",
+        "lab_code": "LTRC"
+    },
+    {
+        "arxiv_id": "2601.00943",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2512.07230",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2510.09200",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2504.09249",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2601.06198",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2601.03609",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2506.23605",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2512.20236",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2509.13151",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2411.11222",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2506.22111",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2409.12140",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2406.17437",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2503.08437",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2402.10847",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2404.01998",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2405.11487",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2311.15581",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2402.04632",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2411.02858",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2503.08335",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2303.01261",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2404.08561",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2403.17541",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2311.18259",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2404.01998",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2312.02137",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2402.04632",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2311.03550",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2307.03948",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2403.08007",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2303.02641",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2306.04180",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2212.13545",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2211.05588",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2208.09788",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2208.09796",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2212.07776",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2212.14569",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2210.10828",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2104.12756",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2210.03692",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2211.05429",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2208.05775",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2111.07129",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2208.08118",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2208.07943",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2209.00642",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2204.08364",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2110.07058",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2203.11904",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2110.11460",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2110.12205",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2201.08574",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2101.11529",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2201.06569",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2103.09174",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2111.01740",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2201.06569",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2110.08580",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2110.08818",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2108.08784",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2108.09433",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2108.09436",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2101.11530",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2201.03185",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2201.03180",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2104.01394",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2010.01421",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2010.14411",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2008.10831",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2003.04942",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1910.12273",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2003.05970",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2010.11886",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2008.10010",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2010.04565",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2002.06575",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2008.02569",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2005.09496",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2012.06170",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2007.02072",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1908.09530",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1812.00739",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1803.06506",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1912.07025",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1912.03737",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2008.10843",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2008.02980",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1905.11739",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1811.10016",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1811.10200",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1912.05636",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1709.01057",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1803.06508",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1708.01125",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1902.03830",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1801.08808",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1807.03125",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1703.01437",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1712.08714",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1711.02383",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1705.10120",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1712.01358",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1612.04061",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1509.06553",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1612.02675",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1604.06979",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1511.07607",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1512.06235",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1509.06553",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2502.02172",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2402.04835",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2411.16788",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2502.00397",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2412.18839",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2503.21459",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2601.10244",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2503.20925",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2505.22200",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2406.10889",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2503.00428",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2411.07466",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2212.07776",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2409.00345",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2208.12934",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "2203.12399",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1811.10323",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1811.10210",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1709.01683",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1709.01684",
+        "lab_code": "CVIT"
+    },
+    {
+        "arxiv_id": "1508.07593",
+        "lab_code": "CVIT"
     }
+
 ]

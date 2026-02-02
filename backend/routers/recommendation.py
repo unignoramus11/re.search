@@ -21,8 +21,7 @@ from .auth import get_current_user
 # Auth configuration for optional auth
 SECRET_KEY = "SECRET_KEY_GOES_HERE_CHANGE_IN_PROD"
 ALGORITHM = "HS256"
-oauth2_scheme = OAuth2PasswordBearer(
-    tokenUrl="api/auth/token", auto_error=False)
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/auth/token", auto_error=False)
 
 router = APIRouter(prefix="/api/recommend", tags=["recommendation"])
 
@@ -30,7 +29,7 @@ router = APIRouter(prefix="/api/recommend", tags=["recommendation"])
 # --- Auth Helper for optional authentication ---
 async def get_current_user_optional(
     token: Optional[str] = Depends(oauth2_scheme),
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
 ) -> Optional[User]:
     """Get current user if authenticated, None otherwise"""
     if not token:
@@ -40,8 +39,7 @@ async def get_current_user_optional(
         username: str = payload.get("sub")
         if username is None:
             return None
-        user = session.exec(select(User).where(
-            User.username == username)).first()
+        user = session.exec(select(User).where(User.username == username)).first()
         return user
     except JWTError:
         return None
@@ -95,8 +93,7 @@ class CategoryDistributionResponse(BaseModel):
 # Helper Functions
 # -------------------------
 def get_user_category_distribution(
-    user_id: int,
-    session: Session
+    user_id: int, session: Session
 ) -> tuple[Dict[str, float], Dict[str, float]]:
     """
     Get user's category preferences and return both raw scores and softmax-normalized distribution.
@@ -122,8 +119,7 @@ def get_user_category_distribution(
         return distribution, raw_scores
 
     # Extract scores (ensure all >= 1.0)
-    raw_scores = {pref.category_code: max(
-        1.0, pref.score) for pref in preferences}
+    raw_scores = {pref.category_code: max(1.0, pref.score) for pref in preferences}
 
     # Apply softmax normalization
     scores_array = np.array(list(raw_scores.values()))
@@ -145,43 +141,47 @@ def sample_papers_by_distribution(
     distribution: Dict[str, float],
     session: Session,
     limit: int = 20,
-    exclude_seen: Optional[List[str]] = None
+    exclude_seen: Optional[List[str]] = None,
 ) -> List[Paper]:
     """
     Sample papers using weighted random sampling based on category distribution.
     """
     if not distribution:
         # Fallback to recent papers
-        statement = select(Paper).order_by(
-            Paper.published_date.desc()).limit(limit)
+        statement = select(Paper).order_by(Paper.published_date.desc()).limit(limit)
         return list(session.exec(statement).all())
 
     # Get papers for each category
     category_papers: Dict[str, List[Paper]] = {}
     for category_code in distribution.keys():
-        statement = select(Paper).where(
-            Paper.category_code == category_code
-        ).order_by(Paper.published_date.desc()).limit(100)  # Get recent papers
+        statement = (
+            select(Paper)
+            .where(Paper.category_code == category_code)
+            .order_by(Paper.published_date.desc())
+            .limit(100)
+        )  # Get recent papers
         papers = session.exec(statement).all()
         category_papers[category_code] = [
-            p for p in papers if not exclude_seen or p.uuid not in exclude_seen]
+            p for p in papers if not exclude_seen or p.uuid not in exclude_seen
+        ]
 
     # Remove categories with no papers
     available_categories = {
-        cat: prob for cat, prob in distribution.items()
+        cat: prob
+        for cat, prob in distribution.items()
         if cat in category_papers and category_papers[cat]
     }
 
     if not available_categories:
         # Fallback to recent papers
-        statement = select(Paper).order_by(
-            Paper.published_date.desc()).limit(limit)
+        statement = select(Paper).order_by(Paper.published_date.desc()).limit(limit)
         return list(session.exec(statement).all())
 
     # Renormalize distribution after removing empty categories
     total_prob = sum(available_categories.values())
-    normalized_dist = {cat: prob/total_prob for cat,
-                       prob in available_categories.items()}
+    normalized_dist = {
+        cat: prob / total_prob for cat, prob in available_categories.items()
+    }
 
     # Sample papers
     sampled_papers = []
@@ -220,17 +220,20 @@ def sample_reels_by_distribution(
     distribution: Dict[str, float],
     session: Session,
     limit: int = 20,
-    exclude_seen: Optional[List[str]] = None
+    exclude_seen: Optional[List[str]] = None,
 ) -> List[Reel]:
     """
     Sample reels using weighted random sampling based on category distribution.
     """
     # Get completed reels with papers
-    statement = select(Reel).where(
-        Reel.status == "completed",
-        Reel.video_url != None,
-        Reel.paper_id != None
-    ).order_by(Reel.created_at.desc()).limit(500)  # Get recent reels
+    statement = (
+        select(Reel)
+        .where(
+            Reel.status == "completed", Reel.video_url != None, Reel.paper_id != None
+        )
+        .order_by(Reel.created_at.desc())
+        .limit(500)
+    )  # Get recent reels
 
     all_reels = session.exec(statement).all()
 
@@ -243,7 +246,8 @@ def sample_reels_by_distribution(
 
     # Group reels by category
     category_reels: Dict[str, List[tuple[Reel, float]]] = {
-        cat: [] for cat in distribution.keys()}
+        cat: [] for cat in distribution.keys()
+    }
 
     for reel in all_reels:
         if reel.paper and reel.paper.category_code:
@@ -253,7 +257,8 @@ def sample_reels_by_distribution(
 
     # Remove empty categories and renormalize
     available_categories = {
-        cat: prob for cat, prob in distribution.items()
+        cat: prob
+        for cat, prob in distribution.items()
         if cat in category_reels and category_reels[cat]
     }
 
@@ -261,8 +266,9 @@ def sample_reels_by_distribution(
         return all_reels[:limit]
 
     total_prob = sum(available_categories.values())
-    normalized_dist = {cat: prob/total_prob for cat,
-                       prob in available_categories.items()}
+    normalized_dist = {
+        cat: prob / total_prob for cat, prob in available_categories.items()
+    }
 
     # Sample reels
     sampled_reels = []
@@ -278,13 +284,15 @@ def sample_reels_by_distribution(
 
         # Sample a reel from that category
         if category_reels[category]:
-            reel, _ = category_reels[category][np.random.randint(
-                len(category_reels[category]))]
+            reel, _ = category_reels[category][
+                np.random.randint(len(category_reels[category]))
+            ]
             sampled_reels.append(reel)
 
             # Remove selected reel to avoid duplicates
             category_reels[category] = [
-                (r, s) for r, s in category_reels[category] if r.id != reel.id]
+                (r, s) for r, s in category_reels[category] if r.id != reel.id
+            ]
 
             # If category is empty, remove it
             if not category_reels[category]:
@@ -304,13 +312,12 @@ def sample_reels_by_distribution(
 @router.get("/distribution", response_model=CategoryDistributionResponse)
 async def get_category_distribution(
     current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
 ):
     """
     Get user's category preference distribution (softmax-normalized).
     """
-    distribution, raw_scores = get_user_category_distribution(
-        current_user.id, session)
+    distribution, raw_scores = get_user_category_distribution(current_user.id, session)
 
     # Calculate total interactions
     statement = select(UserCategoryPreference).where(
@@ -322,18 +329,20 @@ async def get_category_distribution(
     return CategoryDistributionResponse(
         categories=distribution,
         raw_scores=raw_scores,
-        total_interactions=total_interactions
+        total_interactions=total_interactions,
     )
 
 
 @router.get("/", response_model=RecommendationsResponse)
 async def get_recommendations(
     limit_papers: int = Query(
-        20, ge=1, le=100, description="Number of papers to recommend"),
+        20, ge=1, le=100, description="Number of papers to recommend"
+    ),
     limit_reels: int = Query(
-        20, ge=1, le=100, description="Number of reels to recommend"),
+        20, ge=1, le=100, description="Number of reels to recommend"
+    ),
     current_user: Optional[User] = Depends(get_current_user_optional),
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
 ):
     """
     Get personalized recommendations for papers and reels based on user's category preferences.
@@ -343,22 +352,32 @@ async def get_recommendations(
     # Get user's category distribution (or empty for non-authenticated)
     distribution = {}
     seen_reel_uuids = []
+    seen_paper_uuids = []
 
     if current_user:
         distribution, raw_scores = get_user_category_distribution(
-            current_user.id, session)
+            current_user.id, session
+        )
         # Get seen content to avoid recommending
         try:
-            reels_interaction = json.loads(
-                current_user.reels_interaction or "{}")
+            reels_interaction = json.loads(current_user.reels_interaction or "{}")
             seen_reel_uuids = list(reels_interaction.keys())
         except:
             seen_reel_uuids = []
 
+        # Get seen papers to avoid recommending
+        try:
+            seen_paper_uuids = json.loads(current_user.papers_viewed or "[]")
+        except:
+            seen_paper_uuids = []
+
     # Sample papers and reels
-    papers = sample_papers_by_distribution(distribution, session, limit_papers)
+    papers = sample_papers_by_distribution(
+        distribution, session, limit_papers, seen_paper_uuids
+    )
     reels = sample_reels_by_distribution(
-        distribution, session, limit_reels, seen_reel_uuids)
+        distribution, session, limit_reels, seen_reel_uuids
+    )
 
     # Convert to response models with relevance scores
     paper_responses = [
@@ -373,8 +392,7 @@ async def get_recommendations(
             categories=json.loads(paper.categories or "[]"),
             published_date=paper.published_date,
             url=paper.url,
-            score=distribution.get(paper.category_code,
-                                   0.0) if distribution else 0.0
+            score=distribution.get(paper.category_code, 0.0) if distribution else 0.0,
         )
         for paper in papers
     ]
@@ -390,8 +408,11 @@ async def get_recommendations(
             category_code=reel.paper.category_code if reel.paper else None,
             paper_title=reel.paper.title if reel.paper else None,
             duration=reel.duration,
-            score=distribution.get(reel.paper.category_code, 0.0) if (
-                reel.paper and distribution) else 0.0
+            score=(
+                distribution.get(reel.paper.category_code, 0.0)
+                if (reel.paper and distribution)
+                else 0.0
+            ),
         )
         for reel in reels
     ]
@@ -401,7 +422,7 @@ async def get_recommendations(
         reels=reel_responses,
         category_distribution=distribution,
         total_papers=len(paper_responses),
-        total_reels=len(reel_responses)
+        total_reels=len(reel_responses),
     )
 
 
@@ -409,15 +430,23 @@ async def get_recommendations(
 async def get_paper_recommendations(
     limit: int = Query(20, ge=1, le=100),
     current_user: Optional[User] = Depends(get_current_user_optional),
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
 ):
     """Get only paper recommendations. Personalized if authenticated."""
     distribution = {}
-    if current_user:
-        distribution, _ = get_user_category_distribution(
-            current_user.id, session)
+    seen_paper_uuids = []
 
-    papers = sample_papers_by_distribution(distribution, session, limit)
+    if current_user:
+        distribution, _ = get_user_category_distribution(current_user.id, session)
+        # Get seen papers to avoid recommending
+        try:
+            seen_paper_uuids = json.loads(current_user.papers_viewed or "[]")
+        except:
+            seen_paper_uuids = []
+
+    papers = sample_papers_by_distribution(
+        distribution, session, limit, seen_paper_uuids
+    )
 
     return [
         PaperRecommendation(
@@ -431,8 +460,7 @@ async def get_paper_recommendations(
             categories=json.loads(paper.categories or "[]"),
             published_date=paper.published_date,
             url=paper.url,
-            score=distribution.get(paper.category_code,
-                                   0.0) if distribution else 0.0
+            score=distribution.get(paper.category_code, 0.0) if distribution else 0.0,
         )
         for paper in papers
     ]
@@ -442,7 +470,7 @@ async def get_paper_recommendations(
 async def get_reel_recommendations(
     limit: int = Query(20, ge=1, le=100),
     current_user: Optional[User] = Depends(get_current_user_optional),
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
 ):
     """Get only reel recommendations. Personalized if authenticated."""
     seen_reel_uuids = []
@@ -450,16 +478,13 @@ async def get_reel_recommendations(
 
     if current_user:
         try:
-            reels_interaction = json.loads(
-                current_user.reels_interaction or "{}")
+            reels_interaction = json.loads(current_user.reels_interaction or "{}")
             seen_reel_uuids = list(reels_interaction.keys())
         except:
             seen_reel_uuids = []
-        distribution, _ = get_user_category_distribution(
-            current_user.id, session)
+        distribution, _ = get_user_category_distribution(current_user.id, session)
 
-    reels = sample_reels_by_distribution(
-        distribution, session, limit, seen_reel_uuids)
+    reels = sample_reels_by_distribution(distribution, session, limit, seen_reel_uuids)
 
     return [
         ReelRecommendation(
@@ -472,8 +497,11 @@ async def get_reel_recommendations(
             category_code=reel.paper.category_code if reel.paper else None,
             paper_title=reel.paper.title if reel.paper else None,
             duration=reel.duration,
-            score=distribution.get(reel.paper.category_code, 0.0) if (
-                reel.paper and distribution) else 0.0
+            score=(
+                distribution.get(reel.paper.category_code, 0.0)
+                if (reel.paper and distribution)
+                else 0.0
+            ),
         )
         for reel in reels
     ]
@@ -489,7 +517,7 @@ def get_for_you_feed(session: Session = Depends(get_session)):
 @router.delete("/preferences/reset")
 async def reset_user_preferences(
     current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
 ):
     """Reset all category preferences for the current user (for testing/debugging)."""
     # Delete all preferences
@@ -506,5 +534,5 @@ async def reset_user_preferences(
 
     return {
         "message": f"Reset {len(preferences)} category preferences for user {current_user.id}",
-        "deleted_count": len(preferences)
+        "deleted_count": len(preferences),
     }

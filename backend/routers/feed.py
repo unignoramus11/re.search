@@ -7,7 +7,7 @@ User interactions update:
 - user.category_interests (score updates based on interaction)
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Header
+from fastapi import APIRouter, Depends, HTTPException, Header, Query
 from fastapi.security import OAuth2PasswordBearer
 from sqlmodel import Session, select
 from typing import List, Optional
@@ -26,8 +26,7 @@ from .auth import get_current_user
 # Auth configuration for optional auth
 SECRET_KEY = "SECRET_KEY_GOES_HERE_CHANGE_IN_PROD"
 ALGORITHM = "HS256"
-oauth2_scheme = OAuth2PasswordBearer(
-    tokenUrl="api/auth/token", auto_error=False)
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/auth/token", auto_error=False)
 
 router = APIRouter(prefix="/api/feed", tags=["feed"])
 
@@ -35,7 +34,7 @@ router = APIRouter(prefix="/api/feed", tags=["feed"])
 # --- Auth Helper for optional authentication ---
 async def get_current_user_optional(
     token: Optional[str] = Depends(oauth2_scheme),
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
 ) -> Optional[User]:
     """Get current user if authenticated, None otherwise"""
     if not token:
@@ -45,8 +44,7 @@ async def get_current_user_optional(
         username: str = payload.get("sub")
         if username is None:
             return None
-        user = session.exec(select(User).where(
-            User.username == username)).first()
+        user = session.exec(select(User).where(User.username == username)).first()
         return user
     except JWTError:
         return None
@@ -130,9 +128,7 @@ def get_story_image_from_post(session: Session, paper_id: int) -> Optional[str]:
     This is the hook/title slide generated from the PDF.
     """
     # Find the post for this paper
-    post = session.exec(
-        select(Post).where(Post.paper_id == paper_id)
-    ).first()
+    post = session.exec(select(Post).where(Post.paper_id == paper_id)).first()
 
     if not post:
         return None
@@ -161,14 +157,9 @@ def get_story_content_from_slides(session: Session, paper_id: int) -> dict:
     Get result and insight text from the post's carousel slides.
     Returns dict with 'result' and 'insight' keys.
     """
-    post = session.exec(
-        select(Post).where(Post.paper_id == paper_id)
-    ).first()
+    post = session.exec(select(Post).where(Post.paper_id == paper_id)).first()
 
-    result = {
-        "result": None,
-        "insight": None
-    }
+    result = {"result": None, "insight": None}
 
     if not post or not post.slides:
         return result
@@ -216,8 +207,7 @@ def get_stories(session: Session = Depends(get_session)):
             story_image = get_story_image_from_post(session, latest_paper.id)
 
             # Get result and insight from slides
-            slide_content = get_story_content_from_slides(
-                session, latest_paper.id)
+            slide_content = get_story_content_from_slides(session, latest_paper.id)
 
             # Use fallback if no slide image available
             if not story_image:
@@ -227,7 +217,8 @@ def get_stories(session: Session = Depends(get_session)):
                 {
                     "id": lab.id,  # Using Lab ID as story ID since it's one per lab
                     "lab_name": lab.code,
-                    "lab_image": get_lab_image_url(lab) or "https://via.placeholder.com/150",
+                    "lab_image": get_lab_image_url(lab)
+                    or "https://via.placeholder.com/150",
                     "story_image": story_image,
                     "title": latest_paper.title,
                     "paper_url": latest_paper.url,
@@ -300,8 +291,7 @@ def get_post_by_id(post_id: int, session: Session = Depends(get_session)):
     query = (
         select(Post)
         .options(
-            selectinload(Post.author), selectinload(
-                Post.paper).selectinload(Paper.lab)
+            selectinload(Post.author), selectinload(Post.paper).selectinload(Paper.lab)
         )
         .where(Post.id == post_id)
     )
@@ -312,8 +302,7 @@ def get_post_by_id(post_id: int, session: Session = Depends(get_session)):
         print(f"Post {post_id} not found")
         raise HTTPException(status_code=404, detail="Post not found")
 
-    print(
-        f"Found post: id={post.id}, uuid={post.uuid}, paper_id={post.paper_id}")
+    print(f"Found post: id={post.id}, uuid={post.uuid}, paper_id={post.paper_id}")
     result = serialize_post(post)
     print(f"Serialized post: {list(result.keys())}")
     return result
@@ -323,25 +312,62 @@ def get_post_by_id(post_id: int, session: Session = Depends(get_session)):
 def get_posts(
     limit: int = 10,
     offset: int = 0,
-    session: Session = Depends(get_session)
+    exclude_viewed: bool = Query(
+        False,
+        description="Exclude papers user has already viewed (requires authentication)",
+    ),
+    authorization: Optional[str] = Header(None),
+    session: Session = Depends(get_session),
 ):
     """
     Get all posts with author and paper information.
     Returns posts sorted by creation date (newest first).
+    Optionally excludes papers the authenticated user has already viewed.
     """
     print("=== GET ALL POSTS ===")
+
+    # Get viewed papers if filtering is requested and user is authenticated
+    viewed_paper_uuids = []
+    if exclude_viewed and authorization and authorization.startswith("Bearer "):
+        try:
+            token = authorization.replace("Bearer ", "")
+            payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+            username: str = payload.get("sub")
+            if username:
+                user = session.exec(
+                    select(User).where(User.username == username)
+                ).first()
+                if user:
+                    viewed_paper_uuids = json.loads(user.papers_viewed or "[]")
+        except:
+            pass
 
     query = (
         select(Post)
         .options(
-            selectinload(Post.author), selectinload(
-                Post.paper).selectinload(Paper.lab)
+            selectinload(Post.author), selectinload(Post.paper).selectinload(Paper.lab)
         )
         .order_by(Post.created_at.desc())
     )
 
-    posts = session.exec(query.offset(offset).limit(limit)).all()
-    print(f"Found {len(posts)} posts in database (limit={limit}, offset={offset})")
+    all_posts = session.exec(query).all()
+
+    # Filter out viewed papers if requested
+    if exclude_viewed and viewed_paper_uuids:
+        posts = [
+            post
+            for post in all_posts
+            if not (post.paper and post.paper.uuid in viewed_paper_uuids)
+        ]
+    else:
+        posts = all_posts
+
+    # Apply pagination after filtering
+    posts = posts[offset : offset + limit]
+
+    print(
+        f"Found {len(posts)} posts (limit={limit}, offset={offset}, exclude_viewed={exclude_viewed})"
+    )
 
     for p in posts:
         print(
@@ -407,8 +433,9 @@ def get_reels(session: Session = Depends(get_session)):
     print("=== GET ALL REELS ===")
 
     query = (
-        select(Reel).options(selectinload(Reel.paper).selectinload(
-            Paper.lab)).order_by(Reel.created_at.desc())
+        select(Reel)
+        .options(selectinload(Reel.paper).selectinload(Paper.lab))
+        .order_by(Reel.created_at.desc())
     )
     reels = session.exec(query).all()
     print(f"Found {len(reels)} reels in database")
@@ -461,8 +488,7 @@ def get_reels(session: Session = Depends(get_session)):
         if reel_dict["video_url"]:
             result.append(reel_dict)
         else:
-            print(
-                f"  Skipping reel {reel.id} - no video_url (status={reel.status})")
+            print(f"  Skipping reel {reel.id} - no video_url (status={reel.status})")
 
     print(f"Returning {len(result)} reels with video_url")
     return result
@@ -476,8 +502,7 @@ def get_all_reels(session: Session = Depends(get_session)):
     print("=== GET ALL REELS (INCLUDING PENDING) ===")
 
     query = (
-        select(Reel).options(selectinload(Reel.paper)
-                             ).order_by(Reel.created_at.desc())
+        select(Reel).options(selectinload(Reel.paper)).order_by(Reel.created_at.desc())
     )
     reels = session.exec(query).all()
     print(f"Found {len(reels)} total reels")
@@ -566,7 +591,7 @@ async def like_post(
                 preference = session.exec(
                     select(UserCategoryPreference).where(
                         UserCategoryPreference.user_id == user.id,
-                        UserCategoryPreference.category_code == category_code
+                        UserCategoryPreference.category_code == category_code,
                     )
                 ).first()
 
@@ -580,7 +605,7 @@ async def like_post(
                         category_code=category_code,
                         score=2.0,  # 1.0 base + 1.0 for like
                         interaction_count=1,
-                        updated_at=datetime.utcnow()
+                        updated_at=datetime.utcnow(),
                     )
                     session.add(preference)
 
@@ -651,14 +676,13 @@ async def unlike_post(
             preference = session.exec(
                 select(UserCategoryPreference).where(
                     UserCategoryPreference.user_id == user.id,
-                    UserCategoryPreference.category_code == paper.category_code
+                    UserCategoryPreference.category_code == paper.category_code,
                 )
             ).first()
 
             if preference:
                 preference.score = max(1.0, preference.score - 1.0)
-                preference.interaction_count = max(
-                    0, preference.interaction_count - 1)
+                preference.interaction_count = max(0, preference.interaction_count - 1)
                 preference.updated_at = datetime.utcnow()
 
     # Keep legacy support
@@ -708,8 +732,7 @@ async def check_post_liked(
         if not username:
             return {"liked": False}
 
-        user = session.exec(select(User).where(
-            User.username == username)).first()
+        user = session.exec(select(User).where(User.username == username)).first()
         if not user:
             return {"liked": False}
 
@@ -745,10 +768,44 @@ def get_user_interests(user_id: int, session: Session = Depends(get_session)):
     interests = get_user_category_interests(user)
 
     # Sort by score descending
-    sorted_interests = dict(
-        sorted(interests.items(), key=lambda x: x[1], reverse=True))
+    sorted_interests = dict(sorted(interests.items(), key=lambda x: x[1], reverse=True))
 
     return {"user_id": user_id, "interests": sorted_interests}
+
+
+@router.post("/posts/{post_id}/view")
+async def mark_post_viewed(
+    post_id: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """
+    Mark a post as viewed by the user.
+    Updates user's papers_viewed list to avoid showing the same paper again.
+    """
+    post = session.get(Post, post_id)
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+
+    user = current_user
+
+    # If post has a paper, mark it as viewed
+    if post.paper and post.paper.uuid:
+        try:
+            papers_viewed = json.loads(user.papers_viewed or "[]")
+        except:
+            papers_viewed = []
+
+        # Add paper UUID if not already viewed
+        if post.paper.uuid not in papers_viewed:
+            papers_viewed.append(post.paper.uuid)
+            user.papers_viewed = json.dumps(papers_viewed)
+            session.add(user)
+            session.commit()
+
+            return {"success": True, "message": "Post marked as viewed"}
+
+    return {"success": False, "message": "Post has no associated paper"}
 
 
 @router.get("/personalized")
@@ -761,22 +818,36 @@ async def get_personalized_feed(
     """
     Get personalized feed based on user's category interests.
     Papers from higher-scored categories appear first.
+    Excludes papers the user has already viewed.
     If not authenticated, returns recent posts without personalization.
     """
-    interests = get_user_category_interests(
-        current_user) if current_user else {}
+    interests = get_user_category_interests(current_user) if current_user else {}
+
+    # Get viewed papers to exclude
+    viewed_paper_uuids = []
+    if current_user:
+        try:
+            viewed_paper_uuids = json.loads(current_user.papers_viewed or "[]")
+        except:
+            viewed_paper_uuids = []
 
     # Get all posts with papers
     query = (
         select(Post)
         .options(
-            selectinload(Post.author), selectinload(
-                Post.paper).selectinload(Paper.lab)
+            selectinload(Post.author), selectinload(Post.paper).selectinload(Paper.lab)
         )
         .order_by(Post.created_at.desc())
     )
 
-    posts = session.exec(query).all()
+    all_posts = session.exec(query).all()
+
+    # Filter out posts with papers the user has already viewed
+    posts = [
+        post
+        for post in all_posts
+        if not (post.paper and post.paper.uuid in viewed_paper_uuids)
+    ]
 
     # Score posts based on user interests
     scored_posts = []

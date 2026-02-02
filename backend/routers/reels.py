@@ -30,8 +30,7 @@ from .auth import get_current_user
 # Auth configuration for optional auth
 SECRET_KEY = "SECRET_KEY_GOES_HERE_CHANGE_IN_PROD"
 ALGORITHM = "HS256"
-oauth2_scheme = OAuth2PasswordBearer(
-    tokenUrl="api/auth/token", auto_error=False)
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/auth/token", auto_error=False)
 
 router = APIRouter(prefix="/api/reels", tags=["reels"])
 
@@ -39,7 +38,7 @@ router = APIRouter(prefix="/api/reels", tags=["reels"])
 # --- Auth Helper for optional authentication ---
 async def get_current_user_optional(
     token: Optional[str] = Depends(oauth2_scheme),
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
 ) -> Optional[User]:
     """Get current user if authenticated, None otherwise"""
     if not token:
@@ -49,8 +48,7 @@ async def get_current_user_optional(
         username: str = payload.get("sub")
         if username is None:
             return None
-        user = session.exec(select(User).where(
-            User.username == username)).first()
+        user = session.exec(select(User).where(User.username == username)).first()
         return user
     except JWTError:
         return None
@@ -172,8 +170,7 @@ async def process_reel_generation(reel_id: int, arxiv_id: str, mode: str):
                     reel.thumbnail_url = thumbnail_path
 
                 if script:
-                    reel.caption = script[:100] + \
-                        "..." if len(script) > 100 else script
+                    reel.caption = script[:100] + "..." if len(script) > 100 else script
             else:
                 reel.status = "failed"
                 reel.error_message = "Failed to generate video. Check logs for details."
@@ -193,8 +190,7 @@ async def process_reel_generation(reel_id: int, arxiv_id: str, mode: str):
 # -------------------------
 @router.post("/generate", response_model=ReelResponse)
 async def generate_reel(
-    request: ReelGenerateRequest,
-    background_tasks: BackgroundTasks
+    request: ReelGenerateRequest, background_tasks: BackgroundTasks
 ):
     """
     Start generating a reel from an arXiv paper.
@@ -205,16 +201,19 @@ async def generate_reel(
 
     if mode not in ["idea", "result"]:
         raise HTTPException(
-            status_code=400, detail="generation_mode must be 'idea' or 'result'")
+            status_code=400, detail="generation_mode must be 'idea' or 'result'"
+        )
 
     try:
         papers = fetch_arxiv_papers(f"id:{arxiv_id}", max_results=1)
         if not papers:
             raise HTTPException(
-                status_code=404, detail=f"Paper {arxiv_id} not found on arXiv")
+                status_code=404, detail=f"Paper {arxiv_id} not found on arXiv"
+            )
     except Exception as e:
         raise HTTPException(
-            status_code=500, detail=f"Error fetching from arXiv: {str(e)}")
+            status_code=500, detail=f"Error fetching from arXiv: {str(e)}"
+        )
 
     paper_data = papers[0]
 
@@ -231,7 +230,7 @@ async def generate_reel(
                 url=paper_data["url"],
                 pdf_url=paper_data.get("pdf_url"),
                 arxiv_id=arxiv_id,
-                published_date=paper_data.get("published_date")
+                published_date=paper_data.get("published_date"),
             )
             session.add(paper)
             session.flush()
@@ -245,7 +244,7 @@ async def generate_reel(
             arxiv_id=arxiv_id,
             paper_id=paper_id,
             like_count=0,
-            dislike_count=0
+            dislike_count=0,
         )
         session.add(reel)
         session.commit()
@@ -271,7 +270,7 @@ async def generate_reel(
             error_message=reel.error_message,
             created_at=reel.created_at,
             like_count=reel.like_count,
-            dislike_count=reel.dislike_count
+            dislike_count=reel.dislike_count,
         )
 
 
@@ -298,10 +297,12 @@ async def get_reel(reel_id: int):
         # Must reload to ensure relationships if not eager loaded, but session.get usually doesn't eager load
         # However, for a single item, accessing attributes lazily is fine within the session context
         if reel.paper and reel.paper.lab:
-             lab_name = reel.paper.lab.code
-             if reel.paper.lab.image_data:
+            lab_name = reel.paper.lab.code
+            if reel.paper.lab.image_data:
                 backend_host = os.environ.get("BACKEND_HOST", "localhost")
-                lab_image = f"http://{backend_host}:8000/api/labs/{reel.paper.lab.id}/image"
+                lab_image = (
+                    f"http://{backend_host}:8000/api/labs/{reel.paper.lab.id}/image"
+                )
 
         return ReelResponse(
             id=reel.id,
@@ -322,7 +323,7 @@ async def get_reel(reel_id: int):
             paper_title=reel.paper.title if reel.paper else None,
             lab_name=lab_name,
             lab_image=lab_image,
-            user_id=reel.user_id
+            user_id=reel.user_id,
         )
 
 
@@ -330,7 +331,7 @@ async def get_reel(reel_id: int):
 async def swipe_reel(
     reel_id: int,
     current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
 ):
     """
     Swipe right on a reel - automatically registers as a like.
@@ -348,8 +349,7 @@ async def swipe_reel(
 
     # Get paper for category updates
     if not reel.paper_id:
-        raise HTTPException(
-            status_code=400, detail="Reel has no associated paper")
+        raise HTTPException(status_code=400, detail="Reel has no associated paper")
 
     paper = session.get(Paper, reel.paper_id)
     if not paper:
@@ -365,7 +365,7 @@ async def swipe_reel(
             like_count=reel.like_count,
             dislike_count=reel.dislike_count,
             user_interaction="like",
-            message="Already swiped"
+            message="Already swiped",
         )
 
     if current_interaction == "dislike":
@@ -390,7 +390,7 @@ async def swipe_reel(
         like_count=reel.like_count,
         dislike_count=reel.dislike_count,
         user_interaction="like",
-        message="Reel swiped successfully"
+        message="Reel swiped successfully",
     )
 
 
@@ -398,7 +398,7 @@ async def swipe_reel(
 async def like_reel(
     reel_id: int,
     current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
 ):
     """
     Like a reel. Updates:
@@ -423,7 +423,7 @@ async def like_reel(
             like_count=reel.like_count,
             dislike_count=reel.dislike_count,
             user_interaction="like",
-            message="Already liked"
+            message="Already liked",
         )
 
     if current_interaction == "dislike":
@@ -445,9 +445,7 @@ async def like_reel(
     if reel.paper and reel.paper.category_code:
         interests = get_user_category_interests(user)
         interests = update_user_category_interests(
-            interests,
-            reel.paper.category_code,
-            "like"
+            interests, reel.paper.category_code, "like"
         )
         set_user_category_interests(user, interests)
 
@@ -461,7 +459,7 @@ async def like_reel(
         like_count=reel.like_count,
         dislike_count=reel.dislike_count,
         user_interaction="like",
-        message="Reel liked successfully"
+        message="Reel liked successfully",
     )
 
 
@@ -469,7 +467,7 @@ async def like_reel(
 async def dislike_reel(
     reel_id: int,
     current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
 ):
     """
     Dislike a reel. Updates:
@@ -493,7 +491,7 @@ async def dislike_reel(
             like_count=reel.like_count,
             dislike_count=reel.dislike_count,
             user_interaction="dislike",
-            message="Already disliked"
+            message="Already disliked",
         )
 
     if current_interaction == "like":
@@ -513,9 +511,7 @@ async def dislike_reel(
     if reel.paper and reel.paper.category_code:
         interests = get_user_category_interests(user)
         interests = update_user_category_interests(
-            interests,
-            reel.paper.category_code,
-            "dislike"
+            interests, reel.paper.category_code, "dislike"
         )
         set_user_category_interests(user, interests)
 
@@ -529,7 +525,7 @@ async def dislike_reel(
         like_count=reel.like_count,
         dislike_count=reel.dislike_count,
         user_interaction="dislike",
-        message="Reel disliked successfully"
+        message="Reel disliked successfully",
     )
 
 
@@ -537,7 +533,7 @@ async def dislike_reel(
 async def remove_reel_interaction(
     reel_id: int,
     current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
 ):
     """Remove user's like/dislike from a reel."""
     reel = session.get(Reel, reel_id)
@@ -555,7 +551,7 @@ async def remove_reel_interaction(
             like_count=reel.like_count,
             dislike_count=reel.dislike_count,
             user_interaction=None,
-            message="No interaction to remove"
+            message="No interaction to remove",
         )
 
     # Remove the interaction
@@ -577,7 +573,7 @@ async def remove_reel_interaction(
         like_count=reel.like_count,
         dislike_count=reel.dislike_count,
         user_interaction=None,
-        message="Interaction removed"
+        message="Interaction removed",
     )
 
 
@@ -585,7 +581,7 @@ async def remove_reel_interaction(
 async def get_reel_interaction(
     reel_id: int,
     current_user: Optional[User] = Depends(get_current_user_optional),
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
 ):
     """Get user's interaction with a specific reel."""
     reel = session.get(Reel, reel_id)
@@ -600,11 +596,7 @@ async def get_reel_interaction(
 
 
 @router.get("", response_model=ReelListResponse)
-async def list_reels(
-    status: Optional[str] = None,
-    limit: int = 20,
-    offset: int = 0
-):
+async def list_reels(status: Optional[str] = None, limit: int = 20, offset: int = 0):
     """List all reels, optionally filtered by status."""
     with Session(engine) as session:
         query = (
@@ -622,7 +614,7 @@ async def list_reels(
         total = len(session.exec(total_query).all())
 
         reels = session.exec(query.offset(offset).limit(limit)).all()
-        
+
         reels_data = []
         for reel in reels:
             # Convert file paths to streaming URLs for completed reels
@@ -641,7 +633,9 @@ async def list_reels(
                 lab_name = reel.paper.lab.code
                 if reel.paper.lab.image_data:
                     backend_host = os.environ.get("BACKEND_HOST", "localhost")
-                    lab_image = f"http://{backend_host}:8000/api/labs/{reel.paper.lab.id}/image"
+                    lab_image = (
+                        f"http://{backend_host}:8000/api/labs/{reel.paper.lab.id}/image"
+                    )
 
             reels_data.append(
                 ReelResponse(
@@ -663,14 +657,11 @@ async def list_reels(
                     paper_title=reel.paper.title if reel.paper else None,
                     lab_name=lab_name,
                     lab_image=lab_image,
-                    user_id=reel.user_id
+                    user_id=reel.user_id,
                 )
             )
 
-        return ReelListResponse(
-            reels=reels_data,
-            total=total
-        )
+        return ReelListResponse(reels=reels_data, total=total)
 
 
 @router.get("/{reel_id}/video")
@@ -684,16 +675,14 @@ async def get_reel_video(reel_id: int):
         if reel.status != "completed":
             raise HTTPException(
                 status_code=400,
-                detail=f"Reel is not ready. Current status: {reel.status}"
+                detail=f"Reel is not ready. Current status: {reel.status}",
             )
 
         if not reel.video_url or not os.path.exists(reel.video_url):
             raise HTTPException(status_code=404, detail="Video file not found")
 
         return FileResponse(
-            reel.video_url,
-            media_type="video/mp4",
-            filename=f"reel_{reel.id}.mp4"
+            reel.video_url, media_type="video/mp4", filename=f"reel_{reel.id}.mp4"
         )
 
 
@@ -711,8 +700,40 @@ async def get_reel_thumbnail(reel_id: int):
         return FileResponse(
             reel.thumbnail_url,
             media_type="image/jpeg",
-            filename=f"reel_{reel.id}_thumbnail.jpg"
+            filename=f"reel_{reel.id}_thumbnail.jpg",
         )
+
+
+@router.post("/{reel_id}/view")
+async def mark_reel_viewed(
+    reel_id: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """
+    Mark a reel as viewed by the user.
+    Adds the reel UUID to the user's reels_interaction if not already present.
+    This prevents the same reel from being shown again in the feed.
+    """
+    reel = session.get(Reel, reel_id)
+    if not reel:
+        raise HTTPException(status_code=404, detail="Reel not found")
+
+    if not reel.uuid:
+        return {"success": False, "message": "Reel has no UUID"}
+
+    user = current_user
+    interactions = get_user_reels_interaction(user)
+
+    # Only mark as viewed if not already in interactions (not liked/disliked/viewed)
+    if reel.uuid not in interactions:
+        interactions[reel.uuid] = "viewed"
+        set_user_reels_interaction(user, interactions)
+        session.add(user)
+        session.commit()
+        return {"success": True, "message": "Reel marked as viewed"}
+
+    return {"success": True, "message": "Reel already tracked"}
 
 
 @router.delete("/{reel_id}")

@@ -23,7 +23,8 @@ class Category(SQLModel, table=True):
 
     papers: List["Paper"] = Relationship(back_populates="primary_category")
     user_preferences: List["UserCategoryPreference"] = Relationship(
-        back_populates="category")
+        back_populates="category"
+    )
 
 
 # --- User Model ---
@@ -62,21 +63,22 @@ class User(SQLModel, table=True):
     following_count: int = Field(default=0)
 
     # User interaction tracking (as per TODO requirements)
-    posts_liked: Optional[str] = Field(
-        default="[]")  # JSON array of post UUIDs
+    posts_liked: Optional[str] = Field(default="[]")  # JSON array of post UUIDs
     # JSON: {reel_uuid: "like"|"dislike", ...}
     reels_interaction: Optional[str] = Field(default="{}")
     # JSON: {category_code: score, ...} - updated with user interactions
     category_interests: Optional[str] = Field(default="{}")
+    # JSON array of paper UUIDs that user has viewed
+    papers_viewed: Optional[str] = Field(default="[]")
 
     # Relationships
     posts: List["Post"] = Relationship(back_populates="author")
     comments: List["Comment"] = Relationship(back_populates="user")
     category_preferences: List["UserCategoryPreference"] = Relationship(
-        back_populates="user")
+        back_populates="user"
+    )
     # For now, simplistic following (can be N:N link table later)
-    followed_labs: Optional[str] = Field(
-        default="[]")  # JSON string of lab IDs
+    followed_labs: Optional[str] = Field(default="[]")  # JSON string of lab IDs
 
 
 class Lab(SQLModel, table=True):
@@ -87,9 +89,11 @@ class Lab(SQLModel, table=True):
     field_of_study: str
     website: Optional[str] = None
     image_data: Optional[bytes] = Field(
-        default=None, sa_column=Column(LargeBinary))  # Store image as blob
+        default=None, sa_column=Column(LargeBinary)
+    )  # Store image as blob
     image_mime_type: Optional[str] = Field(
-        default="image/png")  # MIME type for the image
+        default="image/png"
+    )  # MIME type for the image
 
     papers: List["Paper"] = Relationship(back_populates="lab")
 
@@ -108,10 +112,8 @@ class Paper(SQLModel, table=True):
     published_date: Optional[datetime] = None
 
     # Category info
-    category_code: Optional[str] = Field(
-        default=None, foreign_key="category.code")
-    primary_category: Optional[Category] = Relationship(
-        back_populates="papers")
+    category_code: Optional[str] = Field(default=None, foreign_key="category.code")
+    primary_category: Optional[Category] = Relationship(back_populates="papers")
     # JSON string of all categories
     categories: Optional[str] = Field(default="[]")
 
@@ -302,8 +304,7 @@ class Discussion(SQLModel, table=True):
     paper_id: Optional[int] = Field(default=None, foreign_key="paper.id")
 
     # Replies
-    replies: List["DiscussionReply"] = Relationship(
-        back_populates="discussion")
+    replies: List["DiscussionReply"] = Relationship(back_populates="discussion")
 
 
 class DiscussionReply(SQLModel, table=True):
@@ -359,8 +360,7 @@ class CollaborationRequest(SQLModel, table=True):
     creator_id: int = Field(foreign_key="user.id")
 
     # Optional link to community
-    community_id: Optional[int] = Field(
-        default=None, foreign_key="community.id")
+    community_id: Optional[int] = Field(default=None, foreign_key="community.id")
 
     # Contact info
     contact_method: Optional[str] = None  # "email", "discord", "slack"
@@ -400,15 +400,13 @@ class UserActivity(SQLModel, table=True):
     user_id: int = Field(foreign_key="user.id")
     # "post_created", "discussion_created", "paper_published", "joined_community"
     activity_type: str
-    activity_data: Optional[str] = Field(
-        default="{}")  # JSON data about the activity
+    activity_data: Optional[str] = Field(default="{}")  # JSON data about the activity
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
     # Reference IDs based on activity type
     # Could be post_id, discussion_id, community_id, etc.
     reference_id: Optional[int] = None
-    community_id: Optional[int] = Field(
-        default=None, foreign_key="community.id")
+    community_id: Optional[int] = Field(default=None, foreign_key="community.id")
 
 
 class Notification(SQLModel, table=True):
@@ -433,6 +431,7 @@ class Notification(SQLModel, table=True):
 
 class UserCategoryPreference(SQLModel, table=True):
     """Track user preferences for arXiv categories based on interactions"""
+
     __tablename__ = "user_category_preference"
 
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -447,5 +446,4 @@ class UserCategoryPreference(SQLModel, table=True):
 
     # Relationships
     user: Optional[User] = Relationship(back_populates="category_preferences")
-    category: Optional[Category] = Relationship(
-        back_populates="user_preferences")
+    category: Optional[Category] = Relationship(back_populates="user_preferences")

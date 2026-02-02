@@ -33,6 +33,7 @@ interface FeedPostProps {
   paperUrl?: string;
   attractiveAbstract?: string;
   isDetailView?: boolean;
+  onViewMarked?: () => void;
 }
 
 export function FeedPost({
@@ -45,6 +46,7 @@ export function FeedPost({
   likes: initialLikes,
   paperUrl,
   isDetailView = false,
+  onViewMarked,
 }: FeedPostProps) {
   const [likesCount, setLikesCount] = useState(initialLikes);
   const [isLiked, setIsLiked] = useState(false);
@@ -159,6 +161,9 @@ export function FeedPost({
       let response;
       if (newLiked) {
         response = await api.likePost(postId);
+        // Mark post as viewed when user interacts with it
+        api.feed.markPostViewed(postId).catch(() => {});
+        onViewMarked?.();
       } else {
         response = await api.unlikePost(postId);
       }
@@ -238,6 +243,10 @@ export function FeedPost({
   );
 
   const handleShare = useCallback(async () => {
+    // Mark post as viewed when user shares it
+    api.feed.markPostViewed(postId).catch(() => {});
+    onViewMarked?.();
+    
     const shareUrl = `${window.location.origin}/post/${postId}`;
 
     // Helper function to copy using legacy method (works without HTTPS)
@@ -284,6 +293,10 @@ export function FeedPost({
   }, [postId]);
 
   const handleOpenPaper = useCallback(() => {
+    // Mark post as viewed when user opens the paper
+    api.feed.markPostViewed(postId).catch(() => {});
+    onViewMarked?.();
+    
     if (paperUrl) {
       window.open(paperUrl, "_blank", "noopener,noreferrer");
     }

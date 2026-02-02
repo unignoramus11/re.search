@@ -5,10 +5,12 @@ import { api } from "@/lib/api";
 import { FeedPost } from "@/components/feed/FeedPost";
 import { Stories } from "@/components/feed/Stories";
 import { Header } from "@/components/Header";
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useState } from "react";
 import { Loader2 } from "lucide-react";
 
 export default function FeedPage() {
+  const [viewedPosts, setViewedPosts] = useState<Set<number>>(new Set());
+
   const {
     data,
     isLoading,
@@ -22,17 +24,18 @@ export default function FeedPage() {
       // Load 1 post initially, then 5 at a time
       const offset = pageParam as number;
       const limit = offset === 0 ? 1 : 5;
-      return api.feed.getPosts(limit, offset);
+      // Exclude already viewed posts
+      return api.feed.getPosts(limit, offset, true);
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
       // Determine what the limit was for this page to check if we should stop
       const isFirstPage = allPages.length === 1;
       const expectedLimit = isFirstPage ? 1 : 5;
-      
+
       // If we got fewer items than requested, we're done
       if (lastPage.length < expectedLimit) return undefined;
-      
+
       // Next offset is the total number of items fetched so far
       return allPages.reduce((total, page) => total + page.length, 0);
     },
@@ -40,14 +43,63 @@ export default function FeedPage() {
     gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
   });
 
+  // Mark post as viewed after 5 seconds of visibility
+  const markPostAsViewed = useCallback((postId: number) => {
+    if (viewedPosts.has(postId)) return;
+
+    api.feed.markPostViewed(postId)
+      .then(() => {
+        setViewedPosts(prev => new Set(prev).add(postId));
+      })
+      .catch(err => {
+        console.error('Failed to mark post as viewed:', err);
+      });
+  }, [viewedPosts]);
+
+  // Track post visibility
+  const viewObserverRef = useRef<IntersectionObserver | null>(null);
+  const viewTimersRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
+
+  useEffect(() => {
+    viewObserverRef.current = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const postId = parseInt(entry.target.getAttribute('data-post-id') || '0');
+          if (!postId) return;
+
+          if (entry.isIntersecting) {
+            // Start timer to mark as viewed after 5 seconds
+            const timer = setTimeout(() => {
+              markPostAsViewed(postId);
+            }, 5000);
+            viewTimersRef.current.set(postId, timer);
+          } else {
+            // Clear timer if post leaves viewport
+            const timer = viewTimersRef.current.get(postId);
+            if (timer) {
+              clearTimeout(timer);
+              viewTimersRef.current.delete(postId);
+            }
+          }
+        });
+      },
+      { threshold: 0.5 } // Mark as viewed when 50% visible
+    );
+
+    return () => {
+      viewObserverRef.current?.disconnect();
+      viewTimersRef.current.forEach(timer => clearTimeout(timer));
+    };
+  }, [markPostAsViewed]);
+
   // Logic-based preemptive loading
   const observer = useRef<IntersectionObserver | null>(null);
-  
+
   const lastPostElementRef = useCallback((node: HTMLDivElement) => {
     if (isLoading || isFetchingNextPage) return;
-    
+
     if (observer.current) observer.current.disconnect();
-    
+
     observer.current = new IntersectionObserver(entries => {
       if (entries[0].isIntersecting && hasNextPage) {
         fetchNextPage();
@@ -110,8 +162,8 @@ export default function FeedPage() {
                 images = post.image_url
                   ? [post.image_url]
                   : [
-                      "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&h=600&fit=crop",
-                    ];
+                    "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&h=600&fit=crop",
+                  ];
               }
 
               let tags = ["Research"];
@@ -132,7 +184,16 @@ export default function FeedPage() {
               }
 
               return (
-                <div key={post.id} ref={isSentinel ? lastPostElementRef : null}>
+                <div
+                  key={post.id}
+                  data-post-id={post.id}
+                  ref={(node) => {
+                    if (node && viewObserverRef.current) {
+                      viewObserverRef.current.observe(node);
+                    }
+                    if (isSentinel) lastPostElementRef(node as HTMLDivElement);
+                  }}
+                >
                   <FeedPost
                     postId={post.id}
                     author={{
@@ -150,17 +211,18 @@ export default function FeedPage() {
                     comments={post.comments?.length || 0}
                     tags={tags}
                     paperUrl={post.paper?.url}
+                    onViewMarked={() => markPostAsViewed(post.id)}
                   />
                 </div>
               );
             })}
           </div>
         )}
-        
+
         {/* Loading indicator at bottom for fallback */}
         {isFetchingNextPage && (
           <div className="py-8 flex justify-center">
-             <Loader2 className="w-6 h-6 animate-spin text-neutral-500" />
+            <Loader2 className="w-6 h-6 animate-spin text-neutral-500" />
           </div>
         )}
 

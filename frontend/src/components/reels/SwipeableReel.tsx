@@ -165,6 +165,8 @@ export function SwipeableReel({
     setIsLiking(true);
     try {
       await api.reels.like(data.id);
+      // Mark reel as viewed when user interacts with it
+      api.reels.markViewed(data.id).catch(() => {});
     } catch (error) {
       console.error("Failed to like reel:", error);
     } finally {
@@ -177,6 +179,8 @@ export function SwipeableReel({
     setIsLiking(true);
     try {
       await api.reels.dislike(data.id);
+      // Mark reel as viewed when user interacts with it
+      api.reels.markViewed(data.id).catch(() => {});
     } catch (error) {
       console.error("Failed to dislike reel:", error);
     } finally {
@@ -237,6 +241,9 @@ export function SwipeableReel({
   };
 
   const handleShare = async () => {
+    // Mark reel as viewed when user shares it
+    api.reels.markViewed(data.id).catch(() => {});
+    
     const shareUrl = `${window.location.origin}/reels?id=${data.id}`;
 
     // Helper function to copy using legacy method

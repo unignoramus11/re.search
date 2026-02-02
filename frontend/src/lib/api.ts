@@ -148,8 +148,8 @@ class ApiClient {
 
   // Feed endpoints
   feed = {
-    getPosts: (limit: number = 10, offset: number = 0) => 
-      this.request<any[]>(`/api/feed/posts?limit=${limit}&offset=${offset}`),
+    getPosts: (limit: number = 10, offset: number = 0, excludeViewed: boolean = true) => 
+      this.request<any[]>(`/api/feed/posts?limit=${limit}&offset=${offset}&exclude_viewed=${excludeViewed}`),
     getPostById: (postId: number) =>
       this.request<any>(`/api/feed/posts/${postId}`),
     getPersonalized: (userId?: number, limit: number = 10, offset: number = 0) =>
@@ -157,6 +157,10 @@ class ApiClient {
         `/api/feed/personalized${userId ? `?user_id=${userId}` : "?"}&limit=${limit}&offset=${offset}`,
       ),
     getReels: () => this.request<any[]>("/api/feed/reels"),
+    markPostViewed: (postId: number) =>
+      this.request(`/api/feed/posts/${postId}/view`, {
+        method: "POST",
+      }),
   };
 
   // Post Like/Unlike endpoints (with user interaction tracking)
@@ -211,6 +215,10 @@ class ApiClient {
           arxiv_id: arxivId,
           generation_mode: generationMode,
         }),
+      }),
+    markViewed: (reelId: number) =>
+      this.request(`/api/reels/${reelId}/view`, {
+        method: "POST",
       }),
     like: (reelId: number, userId?: number): Promise<ReelInteractionResponse> =>
       this.request(

@@ -261,7 +261,7 @@ export default function PostDetailPage() {
 
   const fetchReplies = async (id: string): Promise<Reply[]> => {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/api/community/discussions/${id}/replies`,
+      `${process.env.NEXT_PUBLIC_API_URL || ""}/api/community/discussions/${id}/replies`,
     );
     if (!res.ok) throw new Error("Failed");
     return res.json();

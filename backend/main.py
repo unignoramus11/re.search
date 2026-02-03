@@ -37,7 +37,9 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(lifespan=lifespan)
+# Root path for reverse proxy (e.g., '/hadron' for Apache)
+root_path = os.environ.get("API_ROOT_PATH", "")
+app = FastAPI(lifespan=lifespan, root_path=root_path)
 
 app.add_middleware(
     CORSMiddleware,

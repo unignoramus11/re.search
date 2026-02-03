@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
 
+// Base path for reverse proxy (e.g., '/hadron' for Apache)
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 const nextConfig: NextConfig = {
+  // Base path for reverse proxy support
+  basePath: basePath,
+  assetPrefix: basePath,
+  
   // Enable React strict mode for better development experience
   reactStrictMode: true,
 

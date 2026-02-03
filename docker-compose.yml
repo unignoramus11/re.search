@@ -29,6 +29,7 @@ services:
       dockerfile: Dockerfile
       target: dev
     image: project-hadron-frontend:dev
+    pull_policy: build
     command: sh -c "npm install && npm run dev"
     ports:
       - "3000:3000" # Map host 3000 to container 3000 (Next.js default)

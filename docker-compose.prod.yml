@@ -30,6 +30,7 @@ services:
       args:
         NEXT_PUBLIC_API_URL: http://${BACKEND_HOST:-localhost}:8000
     image: project-hadron-frontend:prod
+    pull_policy: build
     restart: always
     ports:
       - "3000:3000"

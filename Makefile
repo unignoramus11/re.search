@@ -31,19 +31,24 @@ ifeq ($(UNAME_S),Darwin)
     USE_GPU := false
 else ifeq ($(UNAME_S),Linux)
     DETECTED_OS := linux
-    # Linux: Check for NVIDIA GPU AND working container toolkit
-    HAS_NVIDIA_DRIVER := $(shell nvidia-smi > /dev/null 2>&1 && echo yes || echo no)
+    # Linux: nvidia-smi is REQUIRED for GPU mode
+    # If nvidia-smi is not installed, fall back to CPU for everything
+    HAS_NVIDIA_SMI := $(shell nvidia-smi > /dev/null 2>&1 && echo yes || echo no)
     HAS_NVIDIA_CONTAINER := $(shell command -v nvidia-container-cli > /dev/null 2>&1 && echo yes || echo no)
-    HAS_DOCKER_GPU := $(shell docker info 2>/dev/null | grep -qi nvidia && echo yes || echo no)
-    ifeq ($(HAS_NVIDIA_DRIVER)-$(HAS_NVIDIA_CONTAINER),yes-yes)
-        OLLAMA_MODE := docker-gpu
-        OLLAMA_HOST := http://ollama:11434
-        USE_GPU := true
-    else ifeq ($(HAS_DOCKER_GPU),yes)
-        OLLAMA_MODE := docker-gpu
-        OLLAMA_HOST := http://ollama:11434
-        USE_GPU := true
+    ifeq ($(HAS_NVIDIA_SMI),yes)
+        # nvidia-smi works, check for container toolkit
+        ifeq ($(HAS_NVIDIA_CONTAINER),yes)
+            OLLAMA_MODE := docker-gpu
+            OLLAMA_HOST := http://ollama:11434
+            USE_GPU := true
+        else
+            # nvidia-smi works but container toolkit missing - fall back to CPU
+            OLLAMA_MODE := docker-cpu
+            OLLAMA_HOST := http://ollama:11434
+            USE_GPU := false
+        endif
     else
+        # nvidia-smi not available - full CPU fallback
         OLLAMA_MODE := docker-cpu
         OLLAMA_HOST := http://ollama:11434
         USE_GPU := false
@@ -140,7 +145,8 @@ help:
 	@echo -e "  $(GREEN)make ollama-status$(NC)          Show Ollama status and configuration"
 	@echo -e "  $(GREEN)make ollama-pull MODEL=...$(NC)  Pull a model (default: llama3.2)"
 	@echo ""
-	@echo -e "  $(MAGENTA)Detected OS:$(NC) $(DETECTED_OS) | $(MAGENTA)Ollama Mode:$(NC) $(OLLAMA_MODE)"
+	@echo -e "  $(MAGENTA)Detected:$(NC) OS=$(DETECTED_OS) | GPU=$(USE_GPU) | Ollama=$(OLLAMA_MODE)"
+	@echo -e "  $(INFO) GPU requires: nvidia-smi + nvidia-container-cli"
 	@echo -e "  $(INFO) Override mode: OLLAMA_MODE_OVERRIDE=native|docker-gpu|docker-cpu"
 	@echo ""
 	@echo -e "$(CYAN)=============================================================================$(NC)"
@@ -167,8 +173,19 @@ up: ollama-ensure
 	else \
 		DETECTED_IP=$$CURRENT_HOST; \
 	fi; \
-	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose $(COMPOSE_FILES) up -d; \
-	echo -e "$(GREEN)$(CHECK) Containers started$(NC)"; \
+	GPU_MODE="$(USE_GPU)"; \
+	if [ "$$GPU_MODE" = "true" ]; then \
+		if BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d 2>&1; then \
+			echo -e "$(GREEN)$(CHECK) Containers started (GPU enabled)$(NC)"; \
+		else \
+			echo -e "$(YELLOW)$(WARN) GPU mode failed, falling back to CPU...$(NC)"; \
+			BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.yml up -d; \
+			echo -e "$(GREEN)$(CHECK) Containers started (CPU fallback)$(NC)"; \
+		fi; \
+	else \
+		BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.yml up -d; \
+		echo -e "$(GREEN)$(CHECK) Containers started$(NC)"; \
+	fi; \
 	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
 	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"
 
@@ -222,8 +239,20 @@ dev: ollama-ensure
 	else \
 		DETECTED_IP=$$CURRENT_HOST; \
 	fi; \
-	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose $(COMPOSE_FILES) up -d; \
-	echo -e "$(GREEN)$(CHECK) Development environment ready$(NC)"; \
+	GPU_MODE="$(USE_GPU)"; \
+	if [ "$$GPU_MODE" = "true" ]; then \
+		if BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d 2>&1; then \
+			echo -e "$(GREEN)$(CHECK) Development environment ready (GPU enabled)$(NC)"; \
+		else \
+			echo -e "$(YELLOW)$(WARN) GPU mode failed, falling back to CPU...$(NC)"; \
+			BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.yml up -d; \
+			echo -e "$(GREEN)$(CHECK) Development environment ready (CPU fallback)$(NC)"; \
+			GPU_MODE="false (fallback)"; \
+		fi; \
+	else \
+		BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.yml up -d; \
+		echo -e "$(GREEN)$(CHECK) Development environment ready$(NC)"; \
+	fi; \
 	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
 	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"; \
 	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
@@ -237,8 +266,19 @@ dev-build: ollama-ensure
 	else \
 		DETECTED_IP=$$CURRENT_HOST; \
 	fi; \
-	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose $(COMPOSE_FILES) up -d --build; \
-	echo -e "$(GREEN)$(CHECK) Development environment ready$(NC)"; \
+	GPU_MODE="$(USE_GPU)"; \
+	if [ "$$GPU_MODE" = "true" ]; then \
+		if BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build 2>&1; then \
+			echo -e "$(GREEN)$(CHECK) Development environment ready (GPU enabled)$(NC)"; \
+		else \
+			echo -e "$(YELLOW)$(WARN) GPU build failed, falling back to CPU...$(NC)"; \
+			BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.yml up -d --build; \
+			echo -e "$(GREEN)$(CHECK) Development environment ready (CPU fallback)$(NC)"; \
+		fi; \
+	else \
+		BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.yml up -d --build; \
+		echo -e "$(GREEN)$(CHECK) Development environment ready$(NC)"; \
+	fi; \
 	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
 	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"; \
 	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
@@ -267,8 +307,19 @@ prod: ollama-ensure
 	else \
 		DETECTED_IP=$$CURRENT_HOST; \
 	fi; \
-	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose $(COMPOSE_FILES_PROD) up -d; \
-	echo -e "$(GREEN)$(CHECK) Production environment started$(NC)"; \
+	GPU_MODE="$(USE_GPU)"; \
+	if [ "$$GPU_MODE" = "true" ]; then \
+		if BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml -f docker-compose.gpu.yml up -d 2>&1; then \
+			echo -e "$(GREEN)$(CHECK) Production environment started (GPU enabled)$(NC)"; \
+		else \
+			echo -e "$(YELLOW)$(WARN) GPU mode failed, falling back to CPU...$(NC)"; \
+			BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d; \
+			echo -e "$(GREEN)$(CHECK) Production environment started (CPU fallback)$(NC)"; \
+		fi; \
+	else \
+		BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d; \
+		echo -e "$(GREEN)$(CHECK) Production environment started$(NC)"; \
+	fi; \
 	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
 	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"; \
 	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
@@ -282,8 +333,19 @@ prod-build: ollama-ensure
 	else \
 		DETECTED_IP=$$CURRENT_HOST; \
 	fi; \
-	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose $(COMPOSE_FILES_PROD) up -d --build; \
-	echo -e "$(GREEN)$(CHECK) Production environment ready$(NC)"; \
+	GPU_MODE="$(USE_GPU)"; \
+	if [ "$$GPU_MODE" = "true" ]; then \
+		if BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml -f docker-compose.gpu.yml up -d --build 2>&1; then \
+			echo -e "$(GREEN)$(CHECK) Production environment ready (GPU enabled)$(NC)"; \
+		else \
+			echo -e "$(YELLOW)$(WARN) GPU build failed, falling back to CPU...$(NC)"; \
+			BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d --build; \
+			echo -e "$(GREEN)$(CHECK) Production environment ready (CPU fallback)$(NC)"; \
+		fi; \
+	else \
+		BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d --build; \
+		echo -e "$(GREEN)$(CHECK) Production environment ready$(NC)"; \
+	fi; \
 	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
 	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"; \
 	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
@@ -296,8 +358,19 @@ prod-build-ip: ollama-ensure
 	fi
 	@echo -e "$(BLUE)$(ARROW) Building production environment for IP: $(IP)...$(NC)"
 	@echo -e "$(GREEN)    OS: $(DETECTED_OS) | GPU: $(USE_GPU) | Ollama: $(OLLAMA_MODE)$(NC)"
-	@BACKEND_HOST=$(IP) OLLAMA_HOST=$(OLLAMA_HOST) docker compose $(COMPOSE_FILES_PROD) up -d --build; \
-	echo -e "$(GREEN)$(CHECK) Production environment ready$(NC)"; \
+	@GPU_MODE="$(USE_GPU)"; \
+	if [ "$$GPU_MODE" = "true" ]; then \
+		if BACKEND_HOST=$(IP) OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml -f docker-compose.gpu.yml up -d --build 2>&1; then \
+			echo -e "$(GREEN)$(CHECK) Production environment ready (GPU enabled)$(NC)"; \
+		else \
+			echo -e "$(YELLOW)$(WARN) GPU build failed, falling back to CPU...$(NC)"; \
+			BACKEND_HOST=$(IP) OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d --build; \
+			echo -e "$(GREEN)$(CHECK) Production environment ready (CPU fallback)$(NC)"; \
+		fi; \
+	else \
+		BACKEND_HOST=$(IP) OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d --build; \
+		echo -e "$(GREEN)$(CHECK) Production environment ready$(NC)"; \
+	fi; \
 	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$(IP):3000$(NC)"; \
 	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$(IP):8000$(NC)"; \
 	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"

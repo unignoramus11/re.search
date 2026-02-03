@@ -589,16 +589,16 @@ ifeq ($(OLLAMA_MODE),native)
 	fi
 else ifeq ($(OLLAMA_MODE),docker-gpu)
 	@echo -e "$(BLUE)$(ARROW) Starting Ollama (Docker with GPU)...$(NC)"
-	@if docker compose -f docker-compose.ollama-gpu.yml up -d 2>&1; then \
+	@if docker compose -p hadron-ollama -f docker-compose.ollama-gpu.yml up -d 2>&1; then \
 		echo -e "$(GREEN)$(CHECK) Ollama container started with GPU support$(NC)"; \
 	else \
 		echo -e "$(YELLOW)$(WARN) GPU mode failed, falling back to CPU mode...$(NC)"; \
-		docker compose -f docker-compose.ollama-cpu.yml up -d; \
+		docker compose -p hadron-ollama -f docker-compose.ollama-cpu.yml up -d; \
 		echo -e "$(GREEN)$(CHECK) Ollama container started (CPU fallback)$(NC)"; \
 	fi
 else
 	@echo -e "$(BLUE)$(ARROW) Starting Ollama (Docker CPU-only)...$(NC)"
-	@docker compose -f docker-compose.ollama-cpu.yml up -d
+	@docker compose -p hadron-ollama -f docker-compose.ollama-cpu.yml up -d
 	@echo -e "$(GREEN)$(CHECK) Ollama container started (CPU mode)$(NC)"
 endif
 
@@ -621,10 +621,10 @@ ifeq ($(OLLAMA_MODE),native)
 		echo -e "$(INFO) Install via: brew install ollama"; \
 	fi
 else ifeq ($(OLLAMA_MODE),docker-gpu)
-	@docker compose -f docker-compose.ollama-gpu.yml up -d
+	@docker compose -p hadron-ollama -f docker-compose.ollama-gpu.yml up -d
 	@echo -e "$(GREEN)$(CHECK) Ollama started with GPU support$(NC)"
 else
-	@docker compose -f docker-compose.ollama-cpu.yml up -d
+	@docker compose -p hadron-ollama -f docker-compose.ollama-cpu.yml up -d
 	@echo -e "$(GREEN)$(CHECK) Ollama started (CPU mode)$(NC)"
 endif
 
@@ -635,8 +635,8 @@ ifeq ($(OLLAMA_MODE),native)
 	@pkill -x ollama 2>/dev/null || true
 	@echo -e "$(GREEN)$(CHECK) Ollama stopped$(NC)"
 else
-	@docker compose -f docker-compose.ollama-gpu.yml down 2>/dev/null || true
-	@docker compose -f docker-compose.ollama-cpu.yml down 2>/dev/null || true
+	@docker compose -p hadron-ollama -f docker-compose.ollama-gpu.yml down 2>/dev/null || true
+	@docker compose -p hadron-ollama -f docker-compose.ollama-cpu.yml down 2>/dev/null || true
 	@echo -e "$(GREEN)$(CHECK) Ollama container stopped$(NC)"
 endif
 

@@ -30,9 +30,15 @@ ifeq ($(UNAME_S),Darwin)
     OLLAMA_HOST := http://host.docker.internal:11434
 else ifeq ($(UNAME_S),Linux)
     DETECTED_OS := linux
-    # Linux: Check for NVIDIA GPU
-    HAS_NVIDIA := $(shell command -v nvidia-smi > /dev/null 2>&1 && nvidia-smi > /dev/null 2>&1 && echo yes || echo no)
-    ifeq ($(HAS_NVIDIA),yes)
+    # Linux: Check for NVIDIA GPU AND working container toolkit
+    # Must have: nvidia-smi working AND nvidia-container-cli installed
+    HAS_NVIDIA_DRIVER := $(shell nvidia-smi > /dev/null 2>&1 && echo yes || echo no)
+    HAS_NVIDIA_CONTAINER := $(shell command -v nvidia-container-cli > /dev/null 2>&1 && echo yes || echo no)
+    HAS_DOCKER_GPU := $(shell docker info 2>/dev/null | grep -qi nvidia && echo yes || echo no)
+    ifeq ($(HAS_NVIDIA_DRIVER)-$(HAS_NVIDIA_CONTAINER),yes-yes)
+        OLLAMA_MODE := docker-gpu
+        OLLAMA_HOST := http://ollama:11434
+    else ifeq ($(HAS_DOCKER_GPU),yes)
         OLLAMA_MODE := docker-gpu
         OLLAMA_HOST := http://ollama:11434
     else
@@ -508,8 +514,13 @@ ifeq ($(OLLAMA_MODE),native)
 	fi
 else ifeq ($(OLLAMA_MODE),docker-gpu)
 	@echo -e "$(BLUE)$(ARROW) Starting Ollama (Docker with GPU)...$(NC)"
-	@docker compose -f docker-compose.ollama-gpu.yml up -d
-	@echo -e "$(GREEN)$(CHECK) Ollama container started with GPU support$(NC)"
+	@if docker compose -f docker-compose.ollama-gpu.yml up -d 2>&1; then \
+		echo -e "$(GREEN)$(CHECK) Ollama container started with GPU support$(NC)"; \
+	else \
+		echo -e "$(YELLOW)$(WARN) GPU mode failed, falling back to CPU mode...$(NC)"; \
+		docker compose -f docker-compose.ollama-cpu.yml up -d; \
+		echo -e "$(GREEN)$(CHECK) Ollama container started (CPU fallback)$(NC)"; \
+	fi
 else
 	@echo -e "$(BLUE)$(ARROW) Starting Ollama (Docker CPU-only)...$(NC)"
 	@docker compose -f docker-compose.ollama-cpu.yml up -d

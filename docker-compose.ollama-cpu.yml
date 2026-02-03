@@ -6,6 +6,13 @@ services:
     volumes:
       - ollama_data:/root/.ollama
     restart: unless-stopped
+    networks:
+      - hadron-network
 
 volumes:
   ollama_data:
+
+networks:
+  hadron-network:
+    external: true
+    name: project-hadron_default

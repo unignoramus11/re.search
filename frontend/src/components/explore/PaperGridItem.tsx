@@ -11,6 +11,7 @@ interface PaperGridItemProps {
   publishedDate: string;
   url: string;
   postId?: number | null;
+  imageUrl?: string | null;
 }
 
 // Extract arxiv ID from various arxiv URL formats
@@ -27,6 +28,7 @@ export function PaperGridItem({
   publishedDate,
   url,
   postId,
+  imageUrl,
 }: PaperGridItemProps) {
   const router = useRouter();
 
@@ -47,12 +49,12 @@ export function PaperGridItem({
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
     const arxivId = extractArxivId(url);
-    if (arxivId) {
-      // Navigate to in-app paper viewer
-      router.push(`/paper/${arxivId}`);
-    } else if (postId) {
+    if (postId) {
       // Navigate to the post page if post exists
       router.push(`/post/${postId}`);
+    } else if (arxivId) {
+      // Navigate to in-app paper viewer
+      router.push(`/paper/${arxivId}`);
     } else {
       // Fallback: open in new tab
       window.open(url, "_blank", "noopener,noreferrer");
@@ -65,12 +67,23 @@ export function PaperGridItem({
       className="group relative aspect-square bg-ig-elevated overflow-hidden border border-ig-stroke block cursor-pointer"
     >
       {/* Background Gradient / Visual */}
-      <div
-        className={cn(
-          "absolute inset-0 bg-gradient-to-br opacity-20 group-hover:opacity-30 transition-opacity",
-          getGradient(title),
-        )}
-      />
+      {imageUrl ? (
+        <div className="absolute inset-0">
+          <img
+            src={imageUrl}
+            alt={title}
+            className="w-full h-full object-cover opacity-60 group-hover:opacity-70 transition-opacity"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
+        </div>
+      ) : (
+        <div
+          className={cn(
+            "absolute inset-0 bg-gradient-to-br opacity-20 group-hover:opacity-30 transition-opacity",
+            getGradient(title),
+          )}
+        />
+      )}
 
       <div className="absolute inset-0 p-3 flex flex-col justify-between">
         <div className="flex justify-between items-start">

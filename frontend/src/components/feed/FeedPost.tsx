@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useState, useCallback, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -295,13 +296,16 @@ export function FeedPost({
     // Try modern clipboard API
     try {
       await navigator.clipboard.writeText(shareUrl);
+      toast.success("Link copied to clipboard");
       return;
     } catch (err) {
       // Fall through to legacy method
     }
 
     // Legacy clipboard method (fallback)
-    copyToClipboardLegacy(shareUrl);
+    if (copyToClipboardLegacy(shareUrl)) {
+      toast.success("Link copied to clipboard");
+    }
   }, [postId]);
 
   const handleOpenPaper = useCallback(() => {

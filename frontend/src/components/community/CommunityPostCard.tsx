@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { MessageSquare, Share2 } from "lucide-react";
 import { VoteControl } from "./VoteControl";
 import { useRouter } from "next/navigation";
@@ -100,13 +101,16 @@ async function handleShare(e: React.MouseEvent, id: number) {
   // Try modern clipboard API
   try {
     await navigator.clipboard.writeText(shareUrl);
+    toast.success("Link copied to clipboard");
     return;
   } catch (err) {
     // Fall through to legacy method
   }
 
   // Legacy clipboard method
-  copyToClipboardLegacy(shareUrl);
+  if (copyToClipboardLegacy(shareUrl)) {
+    toast.success("Link copied to clipboard");
+  }
 }
 
 export function CommunityPostCard({

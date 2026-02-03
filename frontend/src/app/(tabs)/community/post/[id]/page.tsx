@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useParams, useRouter } from "next/navigation";
@@ -96,13 +97,16 @@ async function handleShare(discussion: Discussion) {
   // Try modern clipboard API
   try {
     await navigator.clipboard.writeText(shareUrl);
+    toast.success("Link copied to clipboard");
     return;
   } catch (err) {
     // Fall through to legacy method
   }
 
   // Legacy clipboard method
-  copyToClipboardLegacy(shareUrl);
+  if (copyToClipboardLegacy(shareUrl)) {
+    toast.success("Link copied to clipboard");
+  }
 }
 
 // Recursive Comment Component

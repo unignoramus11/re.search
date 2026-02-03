@@ -116,24 +116,53 @@ export default function ProfilePage() {
     };
 
     const handleShare = async () => {
-        const url = window.location.href;
-        try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                await navigator.clipboard.writeText(url);
-            } else {
-                // Fallback for non-secure contexts (HTTP)
-                const textArea = document.createElement("textarea");
-                textArea.value = url;
-                textArea.style.position = "fixed";
-                textArea.style.left = "-999999px";
-                document.body.appendChild(textArea);
-                textArea.select();
-                document.execCommand("copy");
+        // Get base path from current URL (e.g., /hadron from /hadron/profile)
+        const pathMatch = window.location.pathname.match(/^(\/[^/]+)/);
+        const basePath = pathMatch ? pathMatch[1] : "";
+        const shareUrl = `${window.location.origin}${basePath}/profile/${username}`;
+
+        // Helper function to copy using legacy method
+        const copyToClipboardLegacy = (text: string): boolean => {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            textArea.style.top = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                const success = document.execCommand("copy");
                 document.body.removeChild(textArea);
+                return success;
+            } catch (err) {
+                document.body.removeChild(textArea);
+                return false;
             }
-            toast.success("Profile link copied to clipboard");
+        };
+
+        // Try Web Share API first (requires HTTPS)
+        if (navigator.share) {
+            try {
+                await navigator.share({ url: shareUrl });
+                return;
+            } catch (err: any) {
+                if (err?.name === "AbortError") return;
+            }
+        }
+
+        // Try modern clipboard API
+        try {
+            await navigator.clipboard.writeText(shareUrl);
+            toast.success("Link copied to clipboard");
+            return;
         } catch (err) {
-            toast.error("Failed to copy link");
+            // Fall through to legacy method
+        }
+
+        // Legacy clipboard method
+        if (copyToClipboardLegacy(shareUrl)) {
+            toast.success("Link copied to clipboard");
         }
     };
 

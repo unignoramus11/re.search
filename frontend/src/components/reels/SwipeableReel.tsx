@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -295,13 +296,16 @@ export function SwipeableReel({
     // Try modern clipboard API
     try {
       await navigator.clipboard.writeText(shareUrl);
+      toast.success("Link copied to clipboard");
       return;
     } catch (err) {
       // Fall through to legacy method
     }
 
     // Legacy clipboard method
-    copyToClipboardLegacy(shareUrl);
+    if (copyToClipboardLegacy(shareUrl)) {
+      toast.success("Link copied to clipboard");
+    }
   };
 
   return (

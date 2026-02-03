@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import {
   useQuery,
   useMutation,
@@ -303,13 +304,16 @@ export default function CommunityDetailPage() {
     // Try modern clipboard API
     try {
       await navigator.clipboard.writeText(shareUrl);
+      toast.success("Link copied to clipboard");
       return;
     } catch (err) {
       // Fall through to legacy method
     }
 
     // Legacy clipboard method
-    copyToClipboardLegacy(shareUrl);
+    if (copyToClipboardLegacy(shareUrl)) {
+      toast.success("Link copied to clipboard");
+    }
   };
 
   const handleJoinLeave = () => {

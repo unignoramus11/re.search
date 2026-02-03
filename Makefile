@@ -199,11 +199,47 @@ clean:
 # -----------------------------------------------------------------------------
 # Development
 # -----------------------------------------------------------------------------
-dev: up
-	@echo -e "$(GREEN)$(CHECK) Development environment ready$(NC)"
+dev: ollama-ensure
+	@echo -e "$(BLUE)$(ARROW) Detecting network configuration...$(NC)"
+	@CURRENT_HOST=$$(grep -E "^BACKEND_HOST=" .env 2>/dev/null | cut -d= -f2); \
+	if [ "$$CURRENT_HOST" = "auto" ] || [ -z "$$CURRENT_HOST" ]; then \
+		DETECTED_IP=$$(./scripts/get-local-ip.sh); \
+		echo -e "$(INFO) Auto-detected IP: $$DETECTED_IP"; \
+		export BACKEND_HOST=$$DETECTED_IP; \
+	else \
+		DETECTED_IP=$$CURRENT_HOST; \
+		echo -e "$(INFO) Using configured host: $$DETECTED_IP"; \
+	fi; \
+	echo -e "$(BLUE)$(ARROW) Starting development environment...$(NC)"; \
+	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose up -d; \
+	echo -e "$(GREEN)$(CHECK) Development environment ready$(NC)"; \
+	echo ""; \
+	echo -e "$(WHITE)Services:$(NC)"; \
+	echo -e "  $(GREEN)Frontend:$(NC)  http://localhost:3000"; \
+	echo -e "  $(GREEN)Backend:$(NC)   http://$$DETECTED_IP:8000"; \
+	echo -e "  $(GREEN)Ollama:$(NC)    $(OLLAMA_HOST) ($(OLLAMA_MODE) mode)"
 
-dev-build: build up
-	@echo -e "$(GREEN)$(CHECK) Development environment rebuilt and started$(NC)"
+dev-build: ollama-ensure
+	@echo -e "$(BLUE)$(ARROW) Building Docker images...$(NC)"
+	@docker compose build
+	@echo -e "$(BLUE)$(ARROW) Detecting network configuration...$(NC)"
+	@CURRENT_HOST=$$(grep -E "^BACKEND_HOST=" .env 2>/dev/null | cut -d= -f2); \
+	if [ "$$CURRENT_HOST" = "auto" ] || [ -z "$$CURRENT_HOST" ]; then \
+		DETECTED_IP=$$(./scripts/get-local-ip.sh); \
+		echo -e "$(INFO) Auto-detected IP: $$DETECTED_IP"; \
+		export BACKEND_HOST=$$DETECTED_IP; \
+	else \
+		DETECTED_IP=$$CURRENT_HOST; \
+		echo -e "$(INFO) Using configured host: $$DETECTED_IP"; \
+	fi; \
+	echo -e "$(BLUE)$(ARROW) Starting development environment...$(NC)"; \
+	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose up -d; \
+	echo -e "$(GREEN)$(CHECK) Development environment rebuilt and started$(NC)"; \
+	echo ""; \
+	echo -e "$(WHITE)Services:$(NC)"; \
+	echo -e "  $(GREEN)Frontend:$(NC)  http://localhost:3000"; \
+	echo -e "  $(GREEN)Backend:$(NC)   http://$$DETECTED_IP:8000"; \
+	echo -e "  $(GREEN)Ollama:$(NC)    $(OLLAMA_HOST) ($(OLLAMA_MODE) mode)"
 
 backend-shell:
 	@echo -e "$(BLUE)$(ARROW) Opening backend shell...$(NC)"

@@ -24,3 +24,5 @@ edge-tts
 openai-whisper
 torch
 torchaudio
+tqdm
+kagglehub

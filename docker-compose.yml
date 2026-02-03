@@ -17,6 +17,7 @@ services:
       - PYTHONUNBUFFERED=1
       - OLLAMA_HOST=${OLLAMA_HOST:-http://ollama:11434}
       - BACKEND_HOST=${BACKEND_HOST:-localhost}
+      - API_ROOT_PATH=${BASE_PATH:-}
     env_file:
       - .env
     command: sh -c "chown -R root:root /data && chmod -R 777 /data && uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload"
@@ -38,7 +39,8 @@ services:
       - frontend_node_modules:/app/node_modules # Named volume to bypass stale anon volume
       - frontend_next_data:/app/.next
     environment:
-      - NEXT_PUBLIC_API_URL=http://${BACKEND_HOST:-localhost}:8000
+      - NEXT_PUBLIC_BASE_PATH=${BASE_PATH:-}
+      - NEXT_PUBLIC_API_URL=http://${BACKEND_HOST:-localhost}:8000${BASE_PATH:-}/api
       - WATCHPACK_POLLING=true # Often helps with hot reload in Docker
     depends_on:
       - backend

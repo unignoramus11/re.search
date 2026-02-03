@@ -341,7 +341,7 @@ export function SwipeableReel({
         src={
           data.video_url?.startsWith("http")
             ? data.video_url
-            : `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}${data.video_url}`
+            : `${process.env.NEXT_PUBLIC_API_URL || ""}${data.video_url}`
         }
         className="w-full h-full object-cover pointer-events-none"
         loop

@@ -1,4 +1,5 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+// API base URL - uses env var or relative path for reverse proxy
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
 // Types for API responses
 interface Category {

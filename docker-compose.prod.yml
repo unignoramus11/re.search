@@ -16,6 +16,7 @@ services:
       - SQLITE_DB_PATH=/data/database.db
       - BACKEND_HOST=${BACKEND_HOST:-localhost}
       - OLLAMA_HOST=${OLLAMA_HOST:-http://ollama:11434}
+      - API_ROOT_PATH=${BASE_PATH:-}
     env_file:
       - .env
     command: sh -c "chown -R root:root /data && chmod -R 777 /data && uvicorn backend.main:app --host 0.0.0.0 --port 8000"
@@ -28,7 +29,8 @@ services:
       dockerfile: Dockerfile
       target: runner
       args:
-        NEXT_PUBLIC_API_URL: http://${BACKEND_HOST:-localhost}:8000
+        NEXT_PUBLIC_BASE_PATH: ${BASE_PATH:-}
+        NEXT_PUBLIC_API_URL: ${BASE_PATH:-}/api
     image: project-hadron-frontend:prod
     pull_policy: build
     restart: always

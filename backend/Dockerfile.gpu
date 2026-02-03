@@ -17,7 +17,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     g++ \
     ffmpeg \
     && rm -rf /var/lib/apt/lists/* \
-    && apt-get clean
+    && apt-get clean \
+    && (rm -f /opt/conda/bin/ffmpeg || true)
 
 # -----------------------------------------------------------------------------
 # Layer 2: Python dependencies (torch already in base image!)

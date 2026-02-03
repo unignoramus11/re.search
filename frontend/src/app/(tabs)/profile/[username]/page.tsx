@@ -115,10 +115,26 @@ export default function ProfilePage() {
         router.back();
     };
 
-    const handleShare = () => {
+    const handleShare = async () => {
         const url = window.location.href;
-        navigator.clipboard.writeText(url);
-        toast.success("Profile link copied to clipboard");
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(url);
+            } else {
+                // Fallback for non-secure contexts (HTTP)
+                const textArea = document.createElement("textarea");
+                textArea.value = url;
+                textArea.style.position = "fixed";
+                textArea.style.left = "-999999px";
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand("copy");
+                document.body.removeChild(textArea);
+            }
+            toast.success("Profile link copied to clipboard");
+        } catch (err) {
+            toast.error("Failed to copy link");
+        }
     };
 
     const handleLogout = () => {

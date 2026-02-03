@@ -165,47 +165,6 @@ def generate_reel_from_paper(
     }
 
 
-# --- Podcast Generation (Stubbed) ---
-
-def generate_podcast_script(title: str, abstract: str, authors: str) -> str:
-    """
-    Stub function to generate a podcast script from a paper.
-
-    Args:
-        title: Paper title
-        abstract: Paper abstract
-        authors: Paper authors
-
-    Returns:
-        Full podcast script
-    """
-    script = f"""
-Welcome to Research Digest, your daily dose of cutting-edge science!
-
-Today we're diving into an exciting new paper: "{title}"
-
-This research comes from {authors}.
-
-Let me break down what they discovered:
-
-{abstract}
-
-So what does this mean for the field?
-
-This work represents a significant step forward in our understanding of the subject.
-The methodology is solid, and the results are compelling.
-
-If you're working in this area, this is definitely a paper to add to your reading list.
-
-That's all for today's Research Digest. 
-Don't forget to like, subscribe, and hit that notification bell for more research updates!
-
-Until next time, keep questioning, keep learning, and keep pushing the boundaries of knowledge.
-"""
-
-    return script.strip()
-
-
 def generate_podcast_from_paper(
     paper_id: int,
     title: str,

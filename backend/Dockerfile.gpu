@@ -1,0 +1,39 @@
+# =============================================================================
+# Backend Dockerfile - GPU/CUDA Version (Linux Only)
+# =============================================================================
+# Use this for Linux systems with NVIDIA GPUs
+# Build with: docker compose -f docker-compose.yml -f docker-compose.gpu.yml build
+# =============================================================================
+
+FROM pytorch/pytorch:2.1.0-cuda12.1-cudnn8-runtime AS base
+
+WORKDIR /app
+
+# -----------------------------------------------------------------------------
+# Layer 1: System dependencies
+# -----------------------------------------------------------------------------
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    g++ \
+    ffmpeg \
+    && rm -rf /var/lib/apt/lists/* \
+    && apt-get clean
+
+# -----------------------------------------------------------------------------
+# Layer 2: Python dependencies (torch already in base image!)
+# -----------------------------------------------------------------------------
+COPY requirements.txt .
+
+# Create a filtered requirements without torch (since base image has it)
+RUN grep -v "^torch" requirements.txt | grep -v "^torchaudio" > requirements-nogpu.txt \
+    && pip install --no-cache-dir -r requirements-nogpu.txt \
+    && rm requirements-nogpu.txt
+
+# -----------------------------------------------------------------------------
+# Layer 3: Application code
+# -----------------------------------------------------------------------------
+COPY . backend/
+
+ENV PYTHONPATH=/app
+EXPOSE 8000
+CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]

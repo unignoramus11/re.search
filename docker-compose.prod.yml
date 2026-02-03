@@ -32,7 +32,7 @@ services:
     image: project-hadron-frontend:prod
     restart: always
     ports:
-      - "80:3000"
+      - "3000:3000"
     depends_on:
       - backend
 

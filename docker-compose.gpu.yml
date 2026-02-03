@@ -1,0 +1,19 @@
+# =============================================================================
+# GPU Override - Automatically included when NVIDIA GPU is detected
+# =============================================================================
+# This file is automatically merged with main compose files on Linux systems
+# with NVIDIA drivers and container toolkit installed.
+# =============================================================================
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.gpu
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

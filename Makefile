@@ -28,32 +28,45 @@ ifeq ($(UNAME_S),Darwin)
     # macOS: Use native Ollama for Metal GPU acceleration
     OLLAMA_MODE := native
     OLLAMA_HOST := http://host.docker.internal:11434
+    USE_GPU := false
 else ifeq ($(UNAME_S),Linux)
     DETECTED_OS := linux
     # Linux: Check for NVIDIA GPU AND working container toolkit
-    # Must have: nvidia-smi working AND nvidia-container-cli installed
     HAS_NVIDIA_DRIVER := $(shell nvidia-smi > /dev/null 2>&1 && echo yes || echo no)
     HAS_NVIDIA_CONTAINER := $(shell command -v nvidia-container-cli > /dev/null 2>&1 && echo yes || echo no)
     HAS_DOCKER_GPU := $(shell docker info 2>/dev/null | grep -qi nvidia && echo yes || echo no)
     ifeq ($(HAS_NVIDIA_DRIVER)-$(HAS_NVIDIA_CONTAINER),yes-yes)
         OLLAMA_MODE := docker-gpu
         OLLAMA_HOST := http://ollama:11434
+        USE_GPU := true
     else ifeq ($(HAS_DOCKER_GPU),yes)
         OLLAMA_MODE := docker-gpu
         OLLAMA_HOST := http://ollama:11434
+        USE_GPU := true
     else
         OLLAMA_MODE := docker-cpu
         OLLAMA_HOST := http://ollama:11434
+        USE_GPU := false
     endif
 else
     # Windows (via WSL2/MinGW) or other - default to docker-cpu
     DETECTED_OS := other
     OLLAMA_MODE := docker-cpu
     OLLAMA_HOST := http://ollama:11434
+    USE_GPU := false
 endif
 
 # Allow override via environment
 OLLAMA_MODE := $(or $(OLLAMA_MODE_OVERRIDE),$(OLLAMA_MODE))
+
+# Docker compose files - automatically include GPU overlay if GPU is available
+ifeq ($(USE_GPU),true)
+    COMPOSE_FILES := -f docker-compose.yml -f docker-compose.gpu.yml
+    COMPOSE_FILES_PROD := -f docker-compose.prod.yml -f docker-compose.gpu.yml
+else
+    COMPOSE_FILES := -f docker-compose.yml
+    COMPOSE_FILES_PROD := -f docker-compose.prod.yml
+endif
 
 # Colors
 RED := \033[0;31m
@@ -146,23 +159,18 @@ detect-ip:
 	@./scripts/get-local-ip.sh
 
 up: ollama-ensure
-	@echo -e "$(BLUE)$(ARROW) Detecting network configuration...$(NC)"
+	@echo -e "$(BLUE)$(ARROW) Starting containers...$(NC)"
+	@echo -e "$(GREEN)    OS: $(DETECTED_OS) | GPU: $(USE_GPU) | Ollama: $(OLLAMA_MODE)$(NC)"
 	@CURRENT_HOST=$$(grep -E "^BACKEND_HOST=" .env 2>/dev/null | cut -d= -f2); \
 	if [ "$$CURRENT_HOST" = "auto" ] || [ -z "$$CURRENT_HOST" ]; then \
 		DETECTED_IP=$$(./scripts/get-local-ip.sh); \
-		echo -e "$(INFO) Auto-detected IP: $$DETECTED_IP"; \
-		export BACKEND_HOST=$$DETECTED_IP; \
 	else \
 		DETECTED_IP=$$CURRENT_HOST; \
-		echo -e "$(INFO) Using configured host: $$DETECTED_IP"; \
 	fi; \
-	echo -e "$(BLUE)$(ARROW) Starting containers...$(NC)"; \
-	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose up -d; \
+	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose $(COMPOSE_FILES) up -d; \
 	echo -e "$(GREEN)$(CHECK) Containers started$(NC)"; \
-	echo -e "$(INFO) Backend:  http://$$DETECTED_IP:8000"; \
-	echo -e "$(INFO) Frontend: http://$$DETECTED_IP:3000"; \
-	echo -e "$(INFO) Local:    http://localhost:3000"; \
-	echo -e "$(INFO) Ollama:   $(OLLAMA_HOST) (mode: $(OLLAMA_MODE))"
+	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"
 
 down:
 	@echo -e "$(BLUE)$(ARROW) Stopping containers...$(NC)"
@@ -206,46 +214,34 @@ clean:
 # Development
 # -----------------------------------------------------------------------------
 dev: ollama-ensure
-	@echo -e "$(BLUE)$(ARROW) Detecting network configuration...$(NC)"
+	@echo -e "$(BLUE)$(ARROW) Starting development environment...$(NC)"
+	@echo -e "$(GREEN)    OS: $(DETECTED_OS) | GPU: $(USE_GPU) | Ollama: $(OLLAMA_MODE)$(NC)"
 	@CURRENT_HOST=$$(grep -E "^BACKEND_HOST=" .env 2>/dev/null | cut -d= -f2); \
 	if [ "$$CURRENT_HOST" = "auto" ] || [ -z "$$CURRENT_HOST" ]; then \
 		DETECTED_IP=$$(./scripts/get-local-ip.sh); \
-		echo -e "$(INFO) Auto-detected IP: $$DETECTED_IP"; \
-		export BACKEND_HOST=$$DETECTED_IP; \
 	else \
 		DETECTED_IP=$$CURRENT_HOST; \
-		echo -e "$(INFO) Using configured host: $$DETECTED_IP"; \
 	fi; \
-	echo -e "$(BLUE)$(ARROW) Starting development environment...$(NC)"; \
-	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose up -d; \
+	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose $(COMPOSE_FILES) up -d; \
 	echo -e "$(GREEN)$(CHECK) Development environment ready$(NC)"; \
-	echo ""; \
-	echo -e "$(WHITE)Services:$(NC)"; \
-	echo -e "  $(GREEN)Frontend:$(NC)  http://localhost:3000"; \
-	echo -e "  $(GREEN)Backend:$(NC)   http://$$DETECTED_IP:8000"; \
-	echo -e "  $(GREEN)Ollama:$(NC)    $(OLLAMA_HOST) ($(OLLAMA_MODE) mode)"
+	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"; \
+	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
 
 dev-build: ollama-ensure
-	@echo -e "$(BLUE)$(ARROW) Building Docker images...$(NC)"
-	@docker compose build
-	@echo -e "$(BLUE)$(ARROW) Detecting network configuration...$(NC)"
+	@echo -e "$(BLUE)$(ARROW) Building and starting development environment...$(NC)"
+	@echo -e "$(GREEN)    OS: $(DETECTED_OS) | GPU: $(USE_GPU) | Ollama: $(OLLAMA_MODE)$(NC)"
 	@CURRENT_HOST=$$(grep -E "^BACKEND_HOST=" .env 2>/dev/null | cut -d= -f2); \
 	if [ "$$CURRENT_HOST" = "auto" ] || [ -z "$$CURRENT_HOST" ]; then \
 		DETECTED_IP=$$(./scripts/get-local-ip.sh); \
-		echo -e "$(INFO) Auto-detected IP: $$DETECTED_IP"; \
-		export BACKEND_HOST=$$DETECTED_IP; \
 	else \
 		DETECTED_IP=$$CURRENT_HOST; \
-		echo -e "$(INFO) Using configured host: $$DETECTED_IP"; \
 	fi; \
-	echo -e "$(BLUE)$(ARROW) Starting development environment...$(NC)"; \
-	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose up -d; \
-	echo -e "$(GREEN)$(CHECK) Development environment rebuilt and started$(NC)"; \
-	echo ""; \
-	echo -e "$(WHITE)Services:$(NC)"; \
-	echo -e "  $(GREEN)Frontend:$(NC)  http://localhost:3000"; \
-	echo -e "  $(GREEN)Backend:$(NC)   http://$$DETECTED_IP:8000"; \
-	echo -e "  $(GREEN)Ollama:$(NC)    $(OLLAMA_HOST) ($(OLLAMA_MODE) mode)"
+	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose $(COMPOSE_FILES) up -d --build; \
+	echo -e "$(GREEN)$(CHECK) Development environment ready$(NC)"; \
+	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"; \
+	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
 
 backend-shell:
 	@echo -e "$(BLUE)$(ARROW) Opening backend shell...$(NC)"
@@ -263,34 +259,34 @@ db-shell:
 # Production
 # -----------------------------------------------------------------------------
 prod: ollama-ensure
-	@echo -e "$(BLUE)$(ARROW) Detecting network configuration...$(NC)"
+	@echo -e "$(BLUE)$(ARROW) Starting production environment...$(NC)"
+	@echo -e "$(GREEN)    OS: $(DETECTED_OS) | GPU: $(USE_GPU) | Ollama: $(OLLAMA_MODE)$(NC)"
 	@CURRENT_HOST=$$(grep -E "^BACKEND_HOST=" .env 2>/dev/null | cut -d= -f2); \
 	if [ "$$CURRENT_HOST" = "auto" ] || [ -z "$$CURRENT_HOST" ]; then \
 		DETECTED_IP=$$(./scripts/get-local-ip.sh); \
-		echo -e "$(INFO) Auto-detected IP: $$DETECTED_IP"; \
-		export BACKEND_HOST=$$DETECTED_IP; \
 	else \
 		DETECTED_IP=$$CURRENT_HOST; \
-		echo -e "$(INFO) Using configured host: $$DETECTED_IP"; \
 	fi; \
-	echo -e "$(BLUE)$(ARROW) Starting production environment...$(NC)"; \
-	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d; \
-	echo -e "$(GREEN)$(CHECK) Production environment started$(NC)"
+	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose $(COMPOSE_FILES_PROD) up -d; \
+	echo -e "$(GREEN)$(CHECK) Production environment started$(NC)"; \
+	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"; \
+	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
 
 prod-build: ollama-ensure
-	@echo -e "$(BLUE)$(ARROW) Detecting network configuration...$(NC)"
+	@echo -e "$(BLUE)$(ARROW) Building and starting production environment...$(NC)"
+	@echo -e "$(GREEN)    OS: $(DETECTED_OS) | GPU: $(USE_GPU) | Ollama: $(OLLAMA_MODE)$(NC)"
 	@CURRENT_HOST=$$(grep -E "^BACKEND_HOST=" .env 2>/dev/null | cut -d= -f2); \
 	if [ "$$CURRENT_HOST" = "auto" ] || [ -z "$$CURRENT_HOST" ]; then \
 		DETECTED_IP=$$(./scripts/get-local-ip.sh); \
-		echo -e "$(INFO) Auto-detected IP: $$DETECTED_IP"; \
-		export BACKEND_HOST=$$DETECTED_IP; \
 	else \
 		DETECTED_IP=$$CURRENT_HOST; \
-		echo -e "$(INFO) Using configured host: $$DETECTED_IP"; \
 	fi; \
-	echo -e "$(BLUE)$(ARROW) Building and starting production environment...$(NC)"; \
-	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d --build; \
-	echo -e "$(GREEN)$(CHECK) Production environment ready$(NC)"
+	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose $(COMPOSE_FILES_PROD) up -d --build; \
+	echo -e "$(GREEN)$(CHECK) Production environment ready$(NC)"; \
+	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"; \
+	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
 
 prod-build-ip: ollama-ensure
 	@if [ -z "$(IP)" ]; then \
@@ -298,10 +294,13 @@ prod-build-ip: ollama-ensure
 		echo -e "Usage: make prod-build-ip IP=x.x.x.x"; \
 		exit 1; \
 	fi
-	@echo -e "$(BLUE)$(ARROW) Setting up production environment with IP: $(IP)...$(NC)"
-	@echo -e "$(BLUE)$(ARROW) Building and starting production environment...$(NC)"; \
-	BACKEND_HOST=$(IP) OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d --build; \
-	echo -e "$(GREEN)$(CHECK) Production environment ready at http://$(IP)$(NC)"
+	@echo -e "$(BLUE)$(ARROW) Building production environment for IP: $(IP)...$(NC)"
+	@echo -e "$(GREEN)    OS: $(DETECTED_OS) | GPU: $(USE_GPU) | Ollama: $(OLLAMA_MODE)$(NC)"
+	@BACKEND_HOST=$(IP) OLLAMA_HOST=$(OLLAMA_HOST) docker compose $(COMPOSE_FILES_PROD) up -d --build; \
+	echo -e "$(GREEN)$(CHECK) Production environment ready$(NC)"; \
+	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$(IP):3000$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$(IP):8000$(NC)"; \
+	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
 
 # -----------------------------------------------------------------------------
 # Backup & Restore

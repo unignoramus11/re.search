@@ -7,7 +7,8 @@
 
 .PHONY: help build up down restart logs shell clean dev prod backup restore \
         backup-versioned backup-cron-install backup-cron-remove status \
-        db-shell frontend-shell backend-shell lint test
+        db-shell frontend-shell backend-shell lint test \
+        ollama-start ollama-stop ollama-status ollama-pull
 
 # -----------------------------------------------------------------------------
 # Configuration
@@ -16,6 +17,37 @@ SHELL := /bin/bash
 PROJECT_NAME := project-hadron
 BACKUP_DIR := db_backups
 MAX_BACKUP_VERSIONS := 10
+
+# -----------------------------------------------------------------------------
+# OS Detection & Ollama Configuration
+# -----------------------------------------------------------------------------
+# Detect operating system
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Darwin)
+    DETECTED_OS := macos
+    # macOS: Use native Ollama for Metal GPU acceleration
+    OLLAMA_MODE := native
+    OLLAMA_HOST := http://host.docker.internal:11434
+else ifeq ($(UNAME_S),Linux)
+    DETECTED_OS := linux
+    # Linux: Check for NVIDIA GPU
+    HAS_NVIDIA := $(shell command -v nvidia-smi > /dev/null 2>&1 && nvidia-smi > /dev/null 2>&1 && echo yes || echo no)
+    ifeq ($(HAS_NVIDIA),yes)
+        OLLAMA_MODE := docker-gpu
+        OLLAMA_HOST := http://ollama:11434
+    else
+        OLLAMA_MODE := docker-cpu
+        OLLAMA_HOST := http://ollama:11434
+    endif
+else
+    # Windows (via WSL2/MinGW) or other - default to docker-cpu
+    DETECTED_OS := other
+    OLLAMA_MODE := docker-cpu
+    OLLAMA_HOST := http://ollama:11434
+endif
+
+# Allow override via environment
+OLLAMA_MODE := $(or $(OLLAMA_MODE_OVERRIDE),$(OLLAMA_MODE))
 
 # Colors
 RED := \033[0;31m
@@ -83,6 +115,15 @@ help:
 	@echo -e "  $(GREEN)make add-papers$(NC)             Add papers without clearing the database"
 	@echo -e "  $(GREEN)make reset-db$(NC)               Reset database (WARNING: destructive)"
 	@echo ""
+	@echo -e "$(YELLOW)OLLAMA (AI/LLM)$(NC)"
+	@echo -e "  $(GREEN)make ollama-start$(NC)           Start Ollama (auto-detects best mode)"
+	@echo -e "  $(GREEN)make ollama-stop$(NC)            Stop Ollama"
+	@echo -e "  $(GREEN)make ollama-status$(NC)          Show Ollama status and configuration"
+	@echo -e "  $(GREEN)make ollama-pull MODEL=...$(NC)  Pull a model (default: llama3.2)"
+	@echo ""
+	@echo -e "  $(MAGENTA)Detected OS:$(NC) $(DETECTED_OS) | $(MAGENTA)Ollama Mode:$(NC) $(OLLAMA_MODE)"
+	@echo -e "  $(INFO) Override mode: OLLAMA_MODE_OVERRIDE=native|docker-gpu|docker-cpu"
+	@echo ""
 	@echo -e "$(CYAN)=============================================================================$(NC)"
 	@echo ""
 
@@ -98,7 +139,7 @@ build:
 detect-ip:
 	@./scripts/get-local-ip.sh
 
-up:
+up: ollama-ensure
 	@echo -e "$(BLUE)$(ARROW) Detecting network configuration...$(NC)"
 	@CURRENT_HOST=$$(grep -E "^BACKEND_HOST=" .env 2>/dev/null | cut -d= -f2); \
 	if [ "$$CURRENT_HOST" = "auto" ] || [ -z "$$CURRENT_HOST" ]; then \
@@ -110,11 +151,12 @@ up:
 		echo -e "$(INFO) Using configured host: $$DETECTED_IP"; \
 	fi; \
 	echo -e "$(BLUE)$(ARROW) Starting containers...$(NC)"; \
-	BACKEND_HOST=$$DETECTED_IP docker compose up -d; \
+	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose up -d; \
 	echo -e "$(GREEN)$(CHECK) Containers started$(NC)"; \
 	echo -e "$(INFO) Backend:  http://$$DETECTED_IP:8000"; \
 	echo -e "$(INFO) Frontend: http://$$DETECTED_IP:3000"; \
-	echo -e "$(INFO) Local:    http://localhost:3000"
+	echo -e "$(INFO) Local:    http://localhost:3000"; \
+	echo -e "$(INFO) Ollama:   $(OLLAMA_HOST) (mode: $(OLLAMA_MODE))"
 
 down:
 	@echo -e "$(BLUE)$(ARROW) Stopping containers...$(NC)"
@@ -178,7 +220,7 @@ db-shell:
 # -----------------------------------------------------------------------------
 # Production
 # -----------------------------------------------------------------------------
-prod:
+prod: ollama-ensure
 	@echo -e "$(BLUE)$(ARROW) Detecting network configuration...$(NC)"
 	@CURRENT_HOST=$$(grep -E "^BACKEND_HOST=" .env 2>/dev/null | cut -d= -f2); \
 	if [ "$$CURRENT_HOST" = "auto" ] || [ -z "$$CURRENT_HOST" ]; then \
@@ -190,10 +232,10 @@ prod:
 		echo -e "$(INFO) Using configured host: $$DETECTED_IP"; \
 	fi; \
 	echo -e "$(BLUE)$(ARROW) Starting production environment...$(NC)"; \
-	BACKEND_HOST=$$DETECTED_IP docker compose -f docker-compose.prod.yml up -d; \
+	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d; \
 	echo -e "$(GREEN)$(CHECK) Production environment started$(NC)"
 
-prod-build:
+prod-build: ollama-ensure
 	@echo -e "$(BLUE)$(ARROW) Detecting network configuration...$(NC)"
 	@CURRENT_HOST=$$(grep -E "^BACKEND_HOST=" .env 2>/dev/null | cut -d= -f2); \
 	if [ "$$CURRENT_HOST" = "auto" ] || [ -z "$$CURRENT_HOST" ]; then \
@@ -205,10 +247,10 @@ prod-build:
 		echo -e "$(INFO) Using configured host: $$DETECTED_IP"; \
 	fi; \
 	echo -e "$(BLUE)$(ARROW) Building and starting production environment...$(NC)"; \
-	BACKEND_HOST=$$DETECTED_IP docker compose -f docker-compose.prod.yml up -d --build; \
+	BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d --build; \
 	echo -e "$(GREEN)$(CHECK) Production environment ready$(NC)"
 
-prod-build-ip:
+prod-build-ip: ollama-ensure
 	@if [ -z "$(IP)" ]; then \
 		echo -e "$(RED)$(CROSS) Error: IP argument required$(NC)"; \
 		echo -e "Usage: make prod-build-ip IP=x.x.x.x"; \
@@ -216,7 +258,7 @@ prod-build-ip:
 	fi
 	@echo -e "$(BLUE)$(ARROW) Setting up production environment with IP: $(IP)...$(NC)"
 	@echo -e "$(BLUE)$(ARROW) Building and starting production environment...$(NC)"; \
-	BACKEND_HOST=$(IP) docker compose -f docker-compose.prod.yml up -d --build; \
+	BACKEND_HOST=$(IP) OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d --build; \
 	echo -e "$(GREEN)$(CHECK) Production environment ready at http://$(IP)$(NC)"
 
 # -----------------------------------------------------------------------------
@@ -406,6 +448,148 @@ reset-db:
 	@docker compose exec backend rm -f /data/database.db
 	@docker compose restart backend
 	@echo -e "$(GREEN)$(CHECK) Database reset complete$(NC)"
+
+# -----------------------------------------------------------------------------
+# Ollama Management (AI/LLM)
+# -----------------------------------------------------------------------------
+# Ensure Ollama is running (called automatically by up, prod, etc.)
+ollama-ensure:
+ifeq ($(OLLAMA_MODE),native)
+	@echo -e "$(BLUE)$(ARROW) Checking native Ollama...$(NC)"
+	@if ! pgrep -x "ollama" > /dev/null 2>&1 && ! curl -s http://localhost:11434/api/version > /dev/null 2>&1; then \
+		echo -e "$(YELLOW)$(WARN) Ollama is not running$(NC)"; \
+		echo -e "$(INFO) Starting Ollama in background..."; \
+		if command -v ollama > /dev/null 2>&1; then \
+			ollama serve > /dev/null 2>&1 & \
+			sleep 2; \
+			echo -e "$(GREEN)$(CHECK) Ollama started$(NC)"; \
+		else \
+			echo -e "$(RED)$(CROSS) Ollama not installed. Install via: brew install ollama$(NC)"; \
+			echo -e "$(INFO) Or override with: OLLAMA_MODE_OVERRIDE=docker-cpu make up"; \
+		fi; \
+	else \
+		echo -e "$(GREEN)$(CHECK) Ollama is running$(NC)"; \
+	fi
+else ifeq ($(OLLAMA_MODE),docker-gpu)
+	@echo -e "$(BLUE)$(ARROW) Starting Ollama (Docker with GPU)...$(NC)"
+	@docker compose -f docker-compose.ollama-gpu.yml up -d
+	@echo -e "$(GREEN)$(CHECK) Ollama container started with GPU support$(NC)"
+else
+	@echo -e "$(BLUE)$(ARROW) Starting Ollama (Docker CPU-only)...$(NC)"
+	@docker compose -f docker-compose.ollama-cpu.yml up -d
+	@echo -e "$(GREEN)$(CHECK) Ollama container started (CPU mode)$(NC)"
+endif
+
+# Manually start Ollama
+ollama-start:
+	@echo -e "$(BLUE)$(ARROW) Starting Ollama...$(NC)"
+	@echo -e "$(INFO) Detected OS: $(DETECTED_OS) | Mode: $(OLLAMA_MODE)"
+ifeq ($(OLLAMA_MODE),native)
+	@if command -v ollama > /dev/null 2>&1; then \
+		if ! pgrep -x "ollama" > /dev/null 2>&1; then \
+			echo -e "$(INFO) Starting native Ollama..."; \
+			ollama serve > /dev/null 2>&1 & \
+			sleep 2; \
+			echo -e "$(GREEN)$(CHECK) Ollama started$(NC)"; \
+		else \
+			echo -e "$(GREEN)$(CHECK) Ollama is already running$(NC)"; \
+		fi; \
+	else \
+		echo -e "$(RED)$(CROSS) Ollama not installed$(NC)"; \
+		echo -e "$(INFO) Install via: brew install ollama"; \
+	fi
+else ifeq ($(OLLAMA_MODE),docker-gpu)
+	@docker compose -f docker-compose.ollama-gpu.yml up -d
+	@echo -e "$(GREEN)$(CHECK) Ollama started with GPU support$(NC)"
+else
+	@docker compose -f docker-compose.ollama-cpu.yml up -d
+	@echo -e "$(GREEN)$(CHECK) Ollama started (CPU mode)$(NC)"
+endif
+
+# Stop Ollama
+ollama-stop:
+	@echo -e "$(BLUE)$(ARROW) Stopping Ollama...$(NC)"
+ifeq ($(OLLAMA_MODE),native)
+	@pkill -x ollama 2>/dev/null || true
+	@echo -e "$(GREEN)$(CHECK) Ollama stopped$(NC)"
+else
+	@docker compose -f docker-compose.ollama-gpu.yml down 2>/dev/null || true
+	@docker compose -f docker-compose.ollama-cpu.yml down 2>/dev/null || true
+	@echo -e "$(GREEN)$(CHECK) Ollama container stopped$(NC)"
+endif
+
+# Show Ollama status
+ollama-status:
+	@echo ""
+	@echo -e "$(CYAN)=============================================================================$(NC)"
+	@echo -e "$(WHITE)                          Ollama Status$(NC)"
+	@echo -e "$(CYAN)=============================================================================$(NC)"
+	@echo ""
+	@echo -e "$(WHITE)Configuration:$(NC)"
+	@echo -e "  Detected OS:   $(DETECTED_OS)"
+	@echo -e "  Ollama Mode:   $(OLLAMA_MODE)"
+	@echo -e "  Ollama Host:   $(OLLAMA_HOST)"
+	@echo ""
+	@echo -e "$(WHITE)Status:$(NC)"
+ifeq ($(OLLAMA_MODE),native)
+	@if pgrep -x "ollama" > /dev/null 2>&1 || curl -s http://localhost:11434/api/version > /dev/null 2>&1; then \
+		echo -e "  $(GREEN)[OK]$(NC) Ollama is running"; \
+		VERSION=$$(curl -s http://localhost:11434/api/version 2>/dev/null | grep -o '"version":"[^"]*"' | cut -d'"' -f4); \
+		if [ -n "$$VERSION" ]; then echo -e "  Version: $$VERSION"; fi; \
+	else \
+		echo -e "  $(YELLOW)[STOPPED]$(NC) Ollama is not running"; \
+	fi
+else
+	@if docker ps --format '{{.Names}}' | grep -q "ollama"; then \
+		echo -e "  $(GREEN)[OK]$(NC) Ollama container is running"; \
+		docker ps --filter "name=ollama" --format "  Container: {{.Names}} ({{.Status}})"; \
+	else \
+		echo -e "  $(YELLOW)[STOPPED]$(NC) Ollama container is not running"; \
+	fi
+endif
+	@echo ""
+	@echo -e "$(WHITE)Available Models:$(NC)"
+ifeq ($(OLLAMA_MODE),native)
+	@if curl -s http://localhost:11434/api/tags > /dev/null 2>&1; then \
+		MODELS=$$(curl -s http://localhost:11434/api/tags 2>/dev/null | grep -o '"name":"[^"]*"' | cut -d'"' -f4); \
+		if [ -n "$$MODELS" ]; then \
+			echo "$$MODELS" | while read model; do echo -e "  - $$model"; done; \
+		else \
+			echo -e "  $(YELLOW)No models installed$(NC)"; \
+			echo -e "  $(INFO) Run: make ollama-pull MODEL=llama3.2"; \
+		fi; \
+	else \
+		echo -e "  $(YELLOW)Cannot connect to Ollama$(NC)"; \
+	fi
+else
+	@if curl -s $(OLLAMA_HOST)/api/tags > /dev/null 2>&1; then \
+		MODELS=$$(curl -s $(OLLAMA_HOST)/api/tags 2>/dev/null | grep -o '"name":"[^"]*"' | cut -d'"' -f4); \
+		if [ -n "$$MODELS" ]; then \
+			echo "$$MODELS" | while read model; do echo -e "  - $$model"; done; \
+		else \
+			echo -e "  $(YELLOW)No models installed$(NC)"; \
+			echo -e "  $(INFO) Run: make ollama-pull MODEL=llama3.2"; \
+		fi; \
+	else \
+		echo -e "  $(YELLOW)Cannot connect to Ollama$(NC)"; \
+	fi
+endif
+	@echo ""
+
+# Pull an Ollama model
+MODEL ?= llama3.2
+ollama-pull:
+	@echo -e "$(BLUE)$(ARROW) Pulling model: $(MODEL)...$(NC)"
+ifeq ($(OLLAMA_MODE),native)
+	@if command -v ollama > /dev/null 2>&1; then \
+		ollama pull $(MODEL); \
+	else \
+		echo -e "$(RED)$(CROSS) Ollama not installed$(NC)"; \
+	fi
+else
+	@docker exec -it $$(docker ps -q --filter "name=ollama" | head -1) ollama pull $(MODEL) 2>/dev/null || \
+		echo -e "$(RED)$(CROSS) Ollama container not running. Run 'make ollama-start' first$(NC)"
+endif
 
 # -----------------------------------------------------------------------------
 # Default

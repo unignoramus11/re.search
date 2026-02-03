@@ -13,7 +13,6 @@ import {
   Users,
   MessageSquare,
   Sparkles,
-  TrendingUp,
   FlaskConical,
 } from "lucide-react";
 import { api } from "@/lib/api";
@@ -28,7 +27,6 @@ import { SearchUserCard } from "@/components/explore/SearchUserCard";
 import { SearchCommunityCard } from "@/components/explore/SearchCommunityCard";
 import { SearchDiscussionCard } from "@/components/explore/SearchDiscussionCard";
 import { SearchResultSection } from "@/components/explore/SearchResultSection";
-import { PaperGridItem } from "@/components/explore/PaperGridItem";
 import { LabListItem } from "@/components/explore/LabListItem";
 
 type FilterType =
@@ -84,15 +82,6 @@ export default function ExplorePage() {
     queryFn: () => api.search.all(debouncedQuery, 15),
     enabled: isSearching,
     staleTime: 1000 * 60, // Cache for 1 minute
-  });
-
-  // "For You" trending papers (shown when not searching) - FROM DATABASE
-  const { data: trendingPapers, isLoading: loadingTrending } = useQuery({
-    queryKey: ["explore-trending"],
-    queryFn: () => api.arxiv.getPapersFromDb(undefined, 9),
-    enabled: !isSearching,
-    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
-    refetchOnWindowFocus: false,
   });
 
   // Labs (shown when not searching)
@@ -312,50 +301,34 @@ export default function ExplorePage() {
     );
   };
 
-  // Render "For You" content (when not searching)
+  // Render labs content (when not searching)
   const renderForYouContent = () => {
-    if (loadingTrending || loadingLabs) {
+    if (loadingLabs) {
       return (
         <div className="flex flex-col items-center justify-center py-20 text-neutral-400">
           <Loader2 className="w-8 h-8 animate-spin mb-4" />
-          <p className="text-sm">Loading content...</p>
+          <p className="text-sm">Loading labs...</p>
         </div>
       );
     }
 
     return (
       <div className="pb-2">
-        {/* Trending Papers Section */}
-        <SearchResultSection
-          title="Recommended Papers"
-          icon={TrendingUp}
-          count={trendingPapers?.length || 0}
-          layout="grid"
-          gridCols={3}
-        >
-          {trendingPapers?.slice(0, 9).map((paper: any, idx: number) => (
-            <PaperGridItem
-              key={paper.arxiv_id || idx}
-              title={paper.title}
-              category={paper.categories?.[0] || "Research"}
-              authors={paper.authors}
-              publishedDate={paper.published_date}
-              url={paper.url}
-              postId={paper.post_id}
-            />
-          ))}
-        </SearchResultSection>
+        {/* Page Heading */}
+        <div className="px-4 pt-2 pb-4">
+          <h1 className="text-2xl font-bold text-white">Search or Explore by Lab</h1>
+          <p className="text-sm text-neutral-400 mt-1">Discover research from leading labs</p>
+        </div>
 
         {/* Labs Section */}
-        {labs && labs.length > 0 && (
+        {labs && labs.length > 0 ? (
           <SearchResultSection
-            title="Research Labs"
+            title="Labs"
             icon={FlaskConical}
             count={labs.length}
-            onSeeAll={() => router.push("/labs")}
             layout="list"
           >
-            {labs.slice(0, 5).map((lab: any) => (
+            {labs.map((lab: any) => (
               <LabListItem
                 key={lab.id}
                 name={lab.name}
@@ -366,6 +339,12 @@ export default function ExplorePage() {
               />
             ))}
           </SearchResultSection>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-20 text-neutral-400">
+            <FlaskConical className="w-12 h-12 mb-4 text-neutral-600" />
+            <p className="text-base font-medium mb-1">No labs available</p>
+            <p className="text-sm text-neutral-500">Check back later</p>
+          </div>
         )}
       </div>
     );

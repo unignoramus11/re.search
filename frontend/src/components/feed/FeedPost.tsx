@@ -13,7 +13,7 @@ import { Carousel } from "@/components/Carousel";
 function extractArxivId(url: string): string | null {
   if (!url) return null;
   const match = url.match(/arxiv\.org\/(?:abs|pdf)\/([\.\w]+)/);
-  return match ? match[1].replace('.pdf', '') : null;
+  return match ? match[1].replace(".pdf", "") : null;
 }
 
 interface CarouselSlide {
@@ -153,7 +153,7 @@ export function FeedPost({
       // Redirect to login or show message
       if (typeof window !== "undefined") {
         alert("Please log in to like posts");
-        window.location.href = "/auth";
+        router.push("/auth");
       }
       return;
     }
@@ -171,7 +171,7 @@ export function FeedPost({
       if (newLiked) {
         response = await api.likePost(postId);
         // Mark post as viewed when user interacts with it
-        api.feed.markPostViewed(postId).catch(() => { });
+        api.feed.markPostViewed(postId).catch(() => {});
         onViewMarked?.();
       } else {
         response = await api.unlikePost(postId);
@@ -192,7 +192,7 @@ export function FeedPost({
       if (error.message?.includes("Unauthorized")) {
         alert("Please log in to like posts");
         if (typeof window !== "undefined") {
-          window.location.href = "/auth";
+          router.push("/auth");
         }
       }
     }
@@ -253,10 +253,13 @@ export function FeedPost({
 
   const handleShare = useCallback(async () => {
     // Mark post as viewed when user shares it
-    api.feed.markPostViewed(postId).catch(() => { });
+    api.feed.markPostViewed(postId).catch(() => {});
     onViewMarked?.();
 
-    const shareUrl = `${window.location.origin}/post/${postId}`;
+    // Get base path from current URL (e.g., /hadron from /hadron/post/123)
+    const pathMatch = window.location.pathname.match(/^(\/[^/]+)/);
+    const basePath = pathMatch ? pathMatch[1] : "";
+    const shareUrl = `${window.location.origin}${basePath}/post/${postId}`;
 
     // Helper function to copy using legacy method (works without HTTPS)
     const copyToClipboardLegacy = (text: string): boolean => {
@@ -303,7 +306,7 @@ export function FeedPost({
 
   const handleOpenPaper = useCallback(() => {
     // Mark post as viewed when user opens the paper
-    api.feed.markPostViewed(postId).catch(() => { });
+    api.feed.markPostViewed(postId).catch(() => {});
     onViewMarked?.();
 
     if (paperUrl) {

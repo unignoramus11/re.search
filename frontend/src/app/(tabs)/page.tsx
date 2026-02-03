@@ -10,6 +10,7 @@ import { Loader2 } from "lucide-react";
 
 export default function FeedPage() {
   const [viewedPosts, setViewedPosts] = useState<Set<number>>(new Set());
+  const [includeViewed, setIncludeViewed] = useState(false);
 
   const {
     data,
@@ -19,13 +20,13 @@ export default function FeedPage() {
     hasNextPage,
     isFetchingNextPage,
   } = useInfiniteQuery({
-    queryKey: ["posts"],
+    queryKey: ["posts", includeViewed],
     queryFn: ({ pageParam = 0 }) => {
       // Load 1 post initially, then 5 at a time
       const offset = pageParam as number;
       const limit = offset === 0 ? 1 : 5;
-      // Exclude already viewed posts
-      return api.feed.getPosts(limit, offset, true);
+      // Exclude already viewed posts, unless user wants to see them
+      return api.feed.getPosts(limit, offset, !includeViewed);
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
@@ -132,11 +133,21 @@ export default function FeedPage() {
         )}
 
         {!isLoading && !error && posts.length === 0 && (
-          <div className="p-10 text-center text-ig-secondary">
-            <p className="text-lg mb-2">No posts yet</p>
-            <p className="text-sm">
-              Check back later for new research updates!
+          <div className="p-10 text-center text-ig-secondary flex flex-col items-center">
+            <p className="text-lg mb-2">{includeViewed ? "No posts found" : "You're all caught up"}</p>
+            <p className="text-sm mb-6">
+              {includeViewed
+                ? "Check back later for new research updates!"
+                : "No new posts to show right now."}
             </p>
+            {!includeViewed && (
+              <button
+                onClick={() => setIncludeViewed(true)}
+                className="px-6 py-2 bg-white text-black rounded-lg font-medium hover:bg-gray-200 transition-colors"
+              >
+                See old posts
+              </button>
+            )}
           </div>
         )}
 

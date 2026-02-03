@@ -1,5 +1,17 @@
-// API base URL - uses env var or relative path for reverse proxy
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
+// API base URL - uses NEXT_PUBLIC_BASE_PATH for reverse proxy support
+// API paths in this file already include /api/ prefix (e.g., /api/auth/token)
+// So we just need the base path prefix (e.g., /hadron) to make /hadron/api/auth/token
+const API_BASE_URL = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
+// Get base URL for sharing links (uses current window location)
+export function getShareBaseUrl(): string {
+  if (typeof window === "undefined") return "";
+  // Returns the origin + pathname base, e.g., "https://something.iiit.ac.in/hadron"
+  const pathname = window.location.pathname;
+  const match = pathname.match(/^(\/[^/]+)/);
+  const basePath = match ? match[1] : "";
+  return `${window.location.origin}${basePath}`;
+}
 
 // Types for API responses
 interface Category {
@@ -92,8 +104,11 @@ class ApiClient {
         if (typeof window !== "undefined") {
           localStorage.removeItem("token");
           // Only redirect if not already on auth page to avoid loops
-          if (!window.location.pathname.startsWith("/auth")) {
-            window.location.href = "/auth";
+          if (!window.location.pathname.endsWith("/auth/")) {
+            // Get base path from current URL to preserve host:port
+            const pathMatch = window.location.pathname.match(/^(\/[^/]+)/);
+            const basePath = pathMatch ? pathMatch[1] : "";
+            window.location.href = `${window.location.origin}${basePath}/auth/`;
           }
         }
       }
@@ -149,11 +164,21 @@ class ApiClient {
 
   // Feed endpoints
   feed = {
-    getPosts: (limit: number = 10, offset: number = 0, excludeViewed: boolean = true) => 
-      this.request<any[]>(`/api/feed/posts?limit=${limit}&offset=${offset}&exclude_viewed=${excludeViewed}`),
+    getPosts: (
+      limit: number = 10,
+      offset: number = 0,
+      excludeViewed: boolean = true,
+    ) =>
+      this.request<any[]>(
+        `/api/feed/posts?limit=${limit}&offset=${offset}&exclude_viewed=${excludeViewed}`,
+      ),
     getPostById: (postId: number) =>
       this.request<any>(`/api/feed/posts/${postId}`),
-    getPersonalized: (userId?: number, limit: number = 10, offset: number = 0) =>
+    getPersonalized: (
+      userId?: number,
+      limit: number = 10,
+      offset: number = 0,
+    ) =>
       this.request<any[]>(
         `/api/feed/personalized${userId ? `?user_id=${userId}` : "?"}&limit=${limit}&offset=${offset}`,
       ),
@@ -166,29 +191,19 @@ class ApiClient {
 
   // Post Like/Unlike endpoints (with user interaction tracking)
   async likePost(postId: number): Promise<LikeResponse> {
-    return this.request(
-      `/api/feed/posts/${postId}/like`,
-      {
-        method: "POST",
-      },
-    );
+    return this.request(`/api/feed/posts/${postId}/like`, {
+      method: "POST",
+    });
   }
 
   async unlikePost(postId: number): Promise<LikeResponse> {
-    return this.request(
-      `/api/feed/posts/${postId}/unlike`,
-      {
-        method: "POST",
-      },
-    );
+    return this.request(`/api/feed/posts/${postId}/unlike`, {
+      method: "POST",
+    });
   }
 
-  async checkPostLiked(
-    postId: number,
-  ): Promise<{ liked: boolean }> {
-    return this.request(
-      `/api/feed/posts/${postId}/liked`,
-    );
+  async checkPostLiked(postId: number): Promise<{ liked: boolean }> {
+    return this.request(`/api/feed/posts/${postId}/liked`);
   }
 
   async getUserLikedPosts(userId: number): Promise<any[]> {
@@ -261,11 +276,12 @@ class ApiClient {
 
   // Labs endpoints
   labs = {
-    getAll: () => this.request<Lab[]>("/api/labs"),
+    getAll: () => this.request<Lab[]>("/api/labs/"),
     getById: (id: number) => this.request<Lab>(`/api/labs/${id}`),
     getByCode: (code: string) => this.request<Lab>(`/api/labs/code/${code}`),
     getPapers: (id: number) => this.request<any[]>(`/api/labs/${id}/papers`),
-    getPapersByCode: (code: string) => this.request<any[]>(`/api/labs/code/${code}/papers`),
+    getPapersByCode: (code: string) =>
+      this.request<any[]>(`/api/labs/code/${code}/papers`),
   };
 
   // ArXiv endpoints (with new scan and add paper endpoints)
@@ -396,11 +412,19 @@ class ApiClient {
 
   // Community endpoints
   communities = {
-    getAll: (joinedOnly?: boolean) => this.request<any[]>(`/api/community/communities${joinedOnly ? "?joined_only=true" : ""}`),
+    getAll: (joinedOnly?: boolean) =>
+      this.request<any[]>(
+        `/api/community/communities${joinedOnly ? "?joined_only=true" : ""}`,
+      ),
     getMy: () => this.request<any[]>("/api/community/my-communities"),
     getById: (id: string | number) =>
       this.request<any>(`/api/community/communities/${id}`),
-    create: (data: { name: string; display_name: string; description: string; research_field?: string }) =>
+    create: (data: {
+      name: string;
+      display_name: string;
+      description: string;
+      research_field?: string;
+    }) =>
       this.request("/api/community/communities", {
         method: "POST",
         body: JSON.stringify(data),
@@ -420,11 +444,16 @@ class ApiClient {
     getMembers: (communityId: number) =>
       this.request<any[]>(`/api/community/communities/${communityId}/members`),
     checkMembership: (communityId: number) =>
-      this.request<{ is_member: boolean }>(`/api/community/communities/${communityId}/membership`),
+      this.request<{ is_member: boolean }>(
+        `/api/community/communities/${communityId}/membership`,
+      ),
     updateMemberRole: (communityId: number, userId: number, role: string) =>
-      this.request(`/api/community/communities/${communityId}/members/${userId}/role?role=${role}`, {
-        method: "PUT",
-      }),
+      this.request(
+        `/api/community/communities/${communityId}/members/${userId}/role?role=${role}`,
+        {
+          method: "PUT",
+        },
+      ),
   };
 
   // Stories endpoints
@@ -434,7 +463,13 @@ class ApiClient {
 
   // Discussion endpoints
   discussions = {
-    getAll: (communityId?: number, sortBy: string = "new", joinedOnly: boolean = false, limit: number = 10, offset: number = 0) =>
+    getAll: (
+      communityId?: number,
+      sortBy: string = "new",
+      joinedOnly: boolean = false,
+      limit: number = 10,
+      offset: number = 0,
+    ) =>
       this.request<any[]>(
         `/api/community${communityId ? `/communities/${communityId}` : ""}/discussions?sort_by=${sortBy}${joinedOnly ? "&joined_only=true" : ""}&limit=${limit}&offset=${offset}`,
       ),
@@ -455,10 +490,15 @@ class ApiClient {
   };
 
   replies = {
+    getForDiscussion: (discussionId: number) =>
+      this.request<any[]>(`/api/community/discussions/${discussionId}/replies`),
     create: (discussionId: number, content: string, parentReplyId?: number) =>
       this.request(`/api/community/discussions/${discussionId}/replies`, {
         method: "POST",
-        body: JSON.stringify({ content, parent_reply_id: parentReplyId || null }),
+        body: JSON.stringify({
+          content,
+          parent_reply_id: parentReplyId || null,
+        }),
       }),
     delete: (replyId: number) =>
       this.request(`/api/community/replies/${replyId}`, {
@@ -468,7 +508,11 @@ class ApiClient {
 
   // Moderation endpoints
   moderation = {
-    moderateDiscussion: (discussionId: number, action: string, reason?: string) =>
+    moderateDiscussion: (
+      discussionId: number,
+      action: string,
+      reason?: string,
+    ) =>
       this.request(`/api/community/discussions/${discussionId}/moderate`, {
         method: "POST",
         body: JSON.stringify({ action, reason }),
@@ -527,10 +571,7 @@ class ApiClient {
       this.request(`/api/admin/papers/${paperId}/lab?lab_id=${labId}`, {
         method: "PUT",
       }),
-    addPaperByArxiv: (
-      arxivId: string,
-      labCode: string = "EXT",
-    ) =>
+    addPaperByArxiv: (arxivId: string, labCode: string = "EXT") =>
       this.request<{
         success: boolean;
         paper_id: number | null;
@@ -589,29 +630,35 @@ class ApiClient {
       }>(`/api/analytics/user/${userId}`),
 
     getCategoryLeaderboard: (limit: number = 10) =>
-      this.request<Array<{
-        category_code: string;
-        total_interactions: number;
-        unique_users: number;
-        avg_score_per_user: number;
-      }>>(`/api/analytics/leaderboard?limit=${limit}`),
+      this.request<
+        Array<{
+          category_code: string;
+          total_interactions: number;
+          unique_users: number;
+          avg_score_per_user: number;
+        }>
+      >(`/api/analytics/leaderboard?limit=${limit}`),
 
     getTopUsers: (limit: number = 10) =>
-      this.request<Array<{
-        user_id: number;
-        username: string;
-        email: string;
-        total_interactions: number;
-        categories_engaged: number;
-      }>>(`/api/analytics/users/top?limit=${limit}`),
+      this.request<
+        Array<{
+          user_id: number;
+          username: string;
+          email: string;
+          total_interactions: number;
+          categories_engaged: number;
+        }>
+      >(`/api/analytics/users/top?limit=${limit}`),
 
     getRecentActivity: (hours: number = 24, limit: number = 50) =>
-      this.request<Array<{
-        user_id: number;
-        username: string;
-        category_code: string;
-        updated_at: string;
-      }>>(`/api/analytics/activity/recent?hours=${hours}&limit=${limit}`),
+      this.request<
+        Array<{
+          user_id: number;
+          username: string;
+          category_code: string;
+          updated_at: string;
+        }>
+      >(`/api/analytics/activity/recent?hours=${hours}&limit=${limit}`),
   };
 }
 

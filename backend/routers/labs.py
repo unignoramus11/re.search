@@ -27,10 +27,10 @@ class LabResponse(BaseModel):
 
 def lab_to_response(lab: Lab) -> LabResponse:
     """Convert Lab model to LabResponse with image URL"""
-    backend_host = os.environ.get("BACKEND_HOST", "localhost")
     image_url = None
     if lab.image_data:
-        image_url = f"http://{backend_host}:8000/api/labs/{lab.id}/image"
+        api_root = os.environ.get("API_ROOT_PATH", "/hadron/api")
+        image_url = f"{api_root}/labs/{lab.id}/image"
     return LabResponse(
         id=lab.id,
         code=lab.code,

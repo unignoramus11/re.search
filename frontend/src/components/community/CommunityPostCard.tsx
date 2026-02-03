@@ -62,7 +62,10 @@ function getCommunityColor(name: string): string {
 
 async function handleShare(e: React.MouseEvent, id: number) {
   e.stopPropagation();
-  const shareUrl = `${window.location.origin}/community/post/${id}`;
+  // Get base path from current URL (e.g., /hadron from /hadron/community)
+  const pathMatch = window.location.pathname.match(/^(\/[^/]+)/);
+  const basePath = pathMatch ? pathMatch[1] : "";
+  const shareUrl = `${window.location.origin}${basePath}/community/post/${id}`;
 
   // Helper function to copy using legacy method
   const copyToClipboardLegacy = (text: string): boolean => {

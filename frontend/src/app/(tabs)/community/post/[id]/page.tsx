@@ -135,7 +135,7 @@ function CommentThread({
     >
       <div className="py-2">
         <div className="flex items-center gap-2 text-xs text-neutral-400 mb-1.5">
-          <Link 
+          <Link
             href={`/profile/${reply.author_username}`}
             onClick={(e: React.MouseEvent) => e.stopPropagation()}
             className="font-semibold text-white hover:underline"
@@ -260,11 +260,7 @@ export default function PostDetailPage() {
   }, [myCommunities, discussion, userProfile]);
 
   const fetchReplies = async (id: string): Promise<Reply[]> => {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL || ""}/api/community/discussions/${id}/replies`,
-    );
-    if (!res.ok) throw new Error("Failed");
-    return res.json();
+    return api.replies.getForDiscussion(parseInt(id));
   };
 
   const handleSubmitComment = async (e: React.FormEvent) => {
@@ -354,13 +350,15 @@ export default function PostDetailPage() {
               </button>
               <span className="text-neutral-500">•</span>
               <span className="text-neutral-400 text-xs">
-                 <button
-                  onClick={() => router.push(`/profile/${discussion.author_username}`)}
+                <button
+                  onClick={() =>
+                    router.push(`/profile/${discussion.author_username}`)
+                  }
                   className="hover:text-white hover:underline transition-colors"
                 >
                   u/{discussion.author_username}
-                </button> •{" "}
-                {getTimeAgo(discussion.created_at)}
+                </button>{" "}
+                • {getTimeAgo(discussion.created_at)}
               </span>
             </div>
 

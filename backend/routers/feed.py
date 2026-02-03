@@ -53,8 +53,10 @@ async def get_current_user_optional(
 def get_lab_image_url(lab: Lab) -> Optional[str]:
     """Get the URL for a lab's image"""
     if lab and lab.image_data:
-        backend_host = os.environ.get("BACKEND_HOST", "localhost")
-        return f"http://{backend_host}:8000/api/labs/{lab.id}/image"
+        # Use relative path for proxy support
+        # This allows it to work on any host/IP without configuration
+        api_root = os.environ.get("API_ROOT_PATH", "/hadron/api")
+        return f"{api_root}/labs/{lab.id}/image"
     return None
 
 

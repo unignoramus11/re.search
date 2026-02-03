@@ -4,9 +4,13 @@ export function registerServiceWorker() {
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", async () => {
       try {
-        const registration = await navigator.serviceWorker.register("/sw.js", {
-          scope: "/",
-        });
+        // Get base path from current URL
+        const pathMatch = window.location.pathname.match(/^(\/[^/]+)/);
+        const basePath = pathMatch ? pathMatch[1] : "";
+        const registration = await navigator.serviceWorker.register(
+          `${basePath}/sw.js`,
+          { scope: `${basePath}/` },
+        );
 
         // Check for updates on page load
         registration.update();

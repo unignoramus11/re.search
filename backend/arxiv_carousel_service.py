@@ -79,7 +79,7 @@ def run_llm(prompt: str) -> str:
         response = requests.post(
             f"{ollama_host}/api/generate",
             json={"model": LLM_MODEL, "prompt": prompt, "stream": False},
-            timeout=180,
+            timeout=300,  # 5 minute timeout
         )
 
         if response.status_code == 200:

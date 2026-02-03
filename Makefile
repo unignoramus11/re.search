@@ -186,8 +186,8 @@ up: ollama-ensure
 		BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.yml up -d; \
 		echo -e "$(GREEN)$(CHECK) Containers started$(NC)"; \
 	fi; \
-	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
-	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"
+	echo -e "$(GREEN)    Frontend: http://localhost:3000/hadron | http://$$DETECTED_IP:3000/hadron$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:3000/hadron/api | http://$$DETECTED_IP:3000/hadron/api$(NC)"
 
 down:
 	@echo -e "$(BLUE)$(ARROW) Stopping containers...$(NC)"
@@ -204,6 +204,9 @@ logs-backend:
 
 logs-frontend:
 	@docker compose logs -f frontend
+
+logs-nginx:
+	@docker compose logs -f nginx
 
 status:
 	@echo ""
@@ -253,8 +256,8 @@ dev: ollama-ensure
 		BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.yml up -d; \
 		echo -e "$(GREEN)$(CHECK) Development environment ready$(NC)"; \
 	fi; \
-	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
-	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"; \
+	echo -e "$(GREEN)    Frontend: http://localhost:3000/hadron | http://$$DETECTED_IP:3000/hadron$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:3000/hadron/api | http://$$DETECTED_IP:3000/hadron/api$(NC)"; \
 	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
 
 dev-build: ollama-ensure
@@ -279,8 +282,8 @@ dev-build: ollama-ensure
 		BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.yml up -d --build; \
 		echo -e "$(GREEN)$(CHECK) Development environment ready$(NC)"; \
 	fi; \
-	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
-	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"; \
+	echo -e "$(GREEN)    Frontend: http://localhost:3000/hadron | http://$$DETECTED_IP:3000/hadron$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:3000/hadron/api | http://$$DETECTED_IP:3000/hadron/api$(NC)"; \
 	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
 
 backend-shell:
@@ -320,8 +323,8 @@ prod: ollama-ensure
 		BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d; \
 		echo -e "$(GREEN)$(CHECK) Production environment started$(NC)"; \
 	fi; \
-	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
-	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"; \
+	echo -e "$(GREEN)    Frontend: http://localhost:3000/hadron | http://$$DETECTED_IP:3000/hadron$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:3000/hadron/api | http://$$DETECTED_IP:3000/hadron/api$(NC)"; \
 	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
 
 prod-build: ollama-ensure
@@ -346,8 +349,8 @@ prod-build: ollama-ensure
 		BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d --build; \
 		echo -e "$(GREEN)$(CHECK) Production environment ready$(NC)"; \
 	fi; \
-	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
-	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"; \
+	echo -e "$(GREEN)    Frontend: http://localhost:3000/hadron | http://$$DETECTED_IP:3000/hadron$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:3000/hadron/api | http://$$DETECTED_IP:3000/hadron/api$(NC)"; \
 	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
 
 prod-build-ip: ollama-ensure
@@ -371,8 +374,8 @@ prod-build-ip: ollama-ensure
 		BACKEND_HOST=$(IP) OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d --build; \
 		echo -e "$(GREEN)$(CHECK) Production environment ready$(NC)"; \
 	fi; \
-	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$(IP):3000$(NC)"; \
-	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$(IP):8000$(NC)"; \
+	echo -e "$(GREEN)    Frontend: http://localhost:3000/hadron | http://$(IP):3000/hadron$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:3000/hadron/api | http://$(IP):3000/hadron/api$(NC)"; \
 	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
 
 # -----------------------------------------------------------------------------

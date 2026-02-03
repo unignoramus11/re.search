@@ -265,7 +265,7 @@ export default function PodcastsPage() {
           <PodcastPlayer
             id={currentPodcast.id}
             title={currentPodcast.title}
-            audioUrl={currentPodcast.audio_url ? (currentPodcast.audio_url.startsWith('http') ? currentPodcast.audio_url : `${process.env.NEXT_PUBLIC_API_URL || ""}${currentPodcast.audio_url}`) : undefined}
+            audioUrl={currentPodcast.audio_url ? (currentPodcast.audio_url.startsWith('http') ? currentPodcast.audio_url : `${process.env.NEXT_PUBLIC_BASE_PATH || ""}${currentPodcast.audio_url}`) : undefined}
             script={currentPodcast.script}
             transcript={currentPodcast.transcript_json}
             duration={currentPodcast.duration}

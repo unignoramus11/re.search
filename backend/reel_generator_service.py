@@ -153,7 +153,7 @@ Output ONLY the spoken script (no quotes, no stage directions):"""
                 "prompt": prompt,
                 "stream": False
             },
-            timeout=180  # 3 minute timeout
+            timeout=300  # 5 minute timeout
         )
         
         if response.status_code != 200:

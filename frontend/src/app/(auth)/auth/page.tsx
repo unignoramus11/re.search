@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import Image from "next/image";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -50,7 +52,10 @@ export default function AuthPage() {
       }
     } catch (error) {
       toast.error(isLogin ? "Login failed" : "Registration failed", {
-        description: error instanceof Error ? error.message : "Please check your credentials and try again.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Please check your credentials and try again.",
       });
     } finally {
       setLoading(false);
@@ -63,12 +68,13 @@ export default function AuthPage() {
         {/* Logo / Header */}
         <div className="flex flex-col items-center gap-4 mb-8">
           <Image
-            src="/logo.png"
+            src={`${basePath}/logo.png`}
             alt="Hadron Logo"
             width={80}
             height={80}
             className="w-20 h-20 object-contain"
             priority
+            unoptimized
           />
           <h1 className="font-bold text-2xl tracking-tight text-white">
             Hadron

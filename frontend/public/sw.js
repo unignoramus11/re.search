@@ -1,15 +1,18 @@
 /// <reference lib="webworker" />
 
+const params = new URL(self.location.href).searchParams;
+const basePath = params.get("basePath") || "";
+
 const CACHE_NAME = "hadron-v1";
-const OFFLINE_URL = "/offline";
+const OFFLINE_URL = `${basePath}/offline`;
 
 // Assets to cache on install
 const PRECACHE_ASSETS = [
-  "/",
-  "/manifest.json",
-  "/favicon.ico",
-  "/android-icon-192x192.png",
-  "/apple-icon-180x180.png",
+  `${basePath}/`,
+  `${basePath}/manifest.json`,
+  `${basePath}/favicon.ico`,
+  `${basePath}/android-icon-192x192.png`,
+  `${basePath}/apple-icon-180x180.png`,
 ];
 
 // Install event - cache essential assets
@@ -54,10 +57,10 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== location.origin) return;
 
   // Skip API requests (they should always be fresh)
-  if (url.pathname.startsWith("/api")) return;
+  if (url.pathname.startsWith(`${basePath}/api`)) return;
 
   // Skip Next.js internal requests
-  if (url.pathname.startsWith("/_next")) {
+  if (url.pathname.startsWith(`${basePath}/_next`)) {
     // For static assets, use cache-first strategy
     if (url.pathname.includes("/static/")) {
       event.respondWith(
@@ -136,11 +139,11 @@ self.addEventListener("push", (event) => {
   const data = event.data.json();
   const options = {
     body: data.body,
-    icon: "/android-icon-192x192.png",
-    badge: "/android-icon-96x96.png",
+    icon: `${basePath}/android-icon-192x192.png`,
+    badge: `${basePath}/android-icon-96x96.png`,
     vibrate: [100, 50, 100],
     data: {
-      url: data.url || "/",
+      url: data.url || `${basePath}/`,
     },
   };
 

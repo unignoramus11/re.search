@@ -319,15 +319,24 @@ def process_podcast_generation_task(arxiv_id: str, user_id: int, db_engine):
                 if generate_podcast_audio(script, path):
                     audio_url = f"/api/podcast/audio/{arxiv_id}"
 
-            # Transcript
+            # Transcript and duration
             transcript_json = None
+            audio_duration = None
             if audio_url:
                 try:
-                    timings, _ = transcribe_with_timestamps(path)
+                    timings, duration = transcribe_with_timestamps(path)
                     if timings:
                         transcript_json = json.dumps(timings)
+                    audio_duration = int(duration) if duration else None
                 except Exception as e:
                     print(f"Transcription Failed: {e}")
+                    # Try to get duration from pydub as fallback
+                    try:
+                        from pydub import AudioSegment
+                        audio = AudioSegment.from_mp3(path)
+                        audio_duration = int(len(audio) / 1000)  # milliseconds to seconds
+                    except:
+                        pass
 
             # Save Podcast
             podcast = Podcast(
@@ -336,6 +345,7 @@ def process_podcast_generation_task(arxiv_id: str, user_id: int, db_engine):
                 script=script,
                 audio_url=audio_url,
                 transcript_json=transcript_json,
+                duration=audio_duration,
                 paper_id=paper.id,
             )
             session.add(podcast)

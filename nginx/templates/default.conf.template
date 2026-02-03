@@ -1,0 +1,45 @@
+server {
+    listen 80;
+    server_name localhost;
+
+    # Backend API Proxy - ${BASE_PATH}/api/* -> backend /api/*
+    location ${BASE_PATH}/api/ {
+        rewrite ^${BASE_PATH}(/api/.*)$ $1 break;
+        proxy_pass http://backend;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        
+        # Increase timeouts for API
+        proxy_read_timeout 300s;
+        proxy_connect_timeout 300s;
+    }
+
+    # Frontend Proxy - pass through as-is, Next.js has basePath configured
+    location ${BASE_PATH}/ {
+        proxy_pass http://frontend;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $http_host;
+        proxy_cache_bypass $http_upgrade;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # Rewrite relative redirects to absolute with correct host:port
+        proxy_redirect ~^(/.*) $scheme://$http_host$1;
+    }
+
+    # Redirect /hadron to /hadron/
+    location = ${BASE_PATH} {
+        return 301 $scheme://$http_host${BASE_PATH}/;
+    }
+
+    # Health check
+    location /health {
+        return 200 'healthy';
+        add_header Content-Type text/plain;
+    }
+}

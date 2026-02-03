@@ -24,5 +24,7 @@ edge-tts
 openai-whisper
 torch
 torchaudio
+
+# For Arxiv Scrapping
 tqdm
 kagglehub

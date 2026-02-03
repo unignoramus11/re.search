@@ -19,8 +19,17 @@ from .arxiv_utils import fetch_arxiv_papers
 # -------------------------
 WIDTH = 1080
 HEIGHT = 1920
-VOICE = "en-US-GuyNeural"  # Microsoft Neural TTS voice
-MAX_SCRIPT_WORDS = 45
+
+# Available voices for edge-tts variety
+VOICE_VARIETY = [
+    "en-US-GuyNeural",      # Male, default
+    "en-US-JennyNeural",    # Female, friendly
+    "en-US-AriaNeural",     # Female, news-style
+    "en-US-DavisNeural",    # Male, calm
+    "en-US-JaneNeural",     # Female, conversational
+]
+
+MAX_SCRIPT_WORDS = 50
 
 # Path to background videos (relative to project root)
 BACKGROUND_VIDEOS_DIR = Path("/app/src_full_vids")
@@ -53,7 +62,7 @@ def extract_idea_sections(paper_abstract: str, paper_title: str) -> str:
     Focuses on: What the paper is about, novelty, insight.
     """
     combined = f"Title: {paper_title}\n\nAbstract: {paper_abstract}"
-    return combined[:4000]  # Keep LLM input manageable
+    return combined[:4000]  # TODO: can't just do this
 
 
 def extract_result_sections(paper_abstract: str) -> str:
@@ -61,12 +70,13 @@ def extract_result_sections(paper_abstract: str) -> str:
     For result mode, we use the abstract but prompt differently.
     In a full implementation, we would download the PDF and extract results section.
     """
-    return paper_abstract[:4000]
+    return paper_abstract[:4000]  # Can't just do this
 
 
 # -------------------------
 # SCRIPT GENERATION (OLLAMA - Local LLM via HTTP API)
 # -------------------------
+# TODO: abruptly cuts off, and emojis in text mess up tts
 def generate_reel_script(paper_text: str, mode: str = "idea") -> Optional[str]:
     """
     Generate a 15-second Reel script from paper content using Ollama (local LLM).
@@ -84,6 +94,7 @@ def generate_reel_script(paper_text: str, mode: str = "idea") -> Optional[str]:
     # Get Ollama host from environment (default for Docker networking)
     ollama_host = os.environ.get("OLLAMA_HOST", "http://ollama:11434")
     
+    # TODO: okay, but can be improved than having these deterministic 
     try:
         # Random hook styles to add variety
         hook_styles = [
@@ -200,8 +211,12 @@ async def generate_tts_audio(script_text: str, output_path: str) -> bool:
     try:
         import edge_tts
         
+        # Select random voice for variety
+        voice = random.choice(VOICE_VARIETY)
+        
         # Use the script directly - no added framing (variety comes from LLM prompts)
-        communicate = edge_tts.Communicate(script_text, VOICE)
+        communicate = edge_tts.Communicate(script_text, voice)  # TODO: abruptly cuts off sometimes 
+        print(f"Using {voice} to generate TTS audio...")
         await communicate.save(output_path)
         return True
         

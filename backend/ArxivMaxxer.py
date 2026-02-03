@@ -14,7 +14,6 @@ from tqdm import tqdm
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from backend.database import engine
-from backend.models import Paper
 from backend.papers_service import add_paper_to_database
 
 # Setup logging
@@ -151,6 +150,7 @@ def import_papers(json_path: str, limit: int = None, test_mode: bool = False):
     
     count = 0
     skipped_existing = 0
+    skipped_low_quality = 0
     processed = 0
     resumed = False if last_id else True
     
@@ -179,6 +179,15 @@ def import_papers(json_path: str, limit: int = None, test_mode: bool = False):
                         if arxiv_id == last_id:
                             resumed = True
                             logger.info(f"Found checkpoint {last_id}, resuming import...")
+                        pbar.update(1)
+                        continue
+
+                    # Filter for High Quality Papers
+                    # We consider a paper high quality if it has a DOI or journal-ref
+                    is_high_quality = bool(paper_data.get('doi') or paper_data.get('journal-ref'))
+                    
+                    if not is_high_quality:
+                        skipped_low_quality += 1
                         pbar.update(1)
                         continue
                     
@@ -232,6 +241,7 @@ def import_papers(json_path: str, limit: int = None, test_mode: bool = False):
 
     logger.info("Import process completed.")
     logger.info(f"Processed: {processed}")
+    logger.info(f"Skipped (Low Quality): {skipped_low_quality}")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Bulk import arXiv papers with content generation")

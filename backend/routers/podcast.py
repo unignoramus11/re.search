@@ -220,7 +220,7 @@ def process_podcast_generation_task(arxiv_id: str, user_id: int, db_engine):
 
             # prompt = f"Create a 2-3 min podcast script (Alex & Sam) for paper: {paper.title}. Abstract: {paper.abstract}. Format: Alex: ... Sam: ..."
             prompt = f"""
-            You are a podcast producer for the tech research podcast, "Tech Bytes".
+            You are a podcast producer for the tech research podcast, named "Re-dot-search".
             
             Create an engaging 2-3 minute conversational script between two hosts discussing the research paper:
             Title: {paper_data['title']}
@@ -235,7 +235,7 @@ def process_podcast_generation_task(arxiv_id: str, user_id: int, db_engine):
             5. Format as:
             Alex: [dialogue]
             Sam: [dialogue]
-            
+            6. Keep the name of podcast as "Re-dot-search" only, as it will be pronounced as "Re-dot-search" in the podcast.
             Make it conversational and engaging!
             """
 
@@ -246,7 +246,7 @@ def process_podcast_generation_task(arxiv_id: str, user_id: int, db_engine):
             try:
                 desc_resp = client.models.generate_content(
                     model=model_name,
-                    contents=f"Summarize in 2 sentences: {paper.title}",
+                    contents=f"Summarize in 2 sentences: {paper.abstract}",
                 )
                 description = desc_resp.text.strip()
             except:

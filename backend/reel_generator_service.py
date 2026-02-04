@@ -19,7 +19,6 @@ from .arxiv_utils import fetch_arxiv_papers
 # -------------------------
 WIDTH = 1080
 HEIGHT = 1920
-VOICE = "en-US-GuyNeural"  # Microsoft Neural TTS voice
 MAX_SCRIPT_WORDS = 45
 
 # Path to background videos (relative to project root)
@@ -67,7 +66,7 @@ def extract_result_sections(paper_abstract: str) -> str:
 # -------------------------
 # SCRIPT GENERATION (OLLAMA - Local LLM via HTTP API)
 # -------------------------
-def generate_reel_script(paper_text: str, mode: str = "idea") -> Optional[str]:
+def generate_reel_script(paper_text: str, mode: str = "idea", voice_persona: str = "A generic friendly narrator") -> Optional[str]:
     """
     Generate a 15-second Reel script from paper content using Ollama (local LLM).
     Uses Mistral model as in the reference code, via HTTP API for Docker networking.
@@ -75,6 +74,7 @@ def generate_reel_script(paper_text: str, mode: str = "idea") -> Optional[str]:
     Args:
         paper_text: Extracted paper text (abstract/title or results)
         mode: "idea" for core concept, "result" for findings/impact
+        voice_persona: Description of the voice tone/personality to match script style.
         
     Returns:
         Short spoken script (~40 words) or None if generation fails
@@ -85,37 +85,21 @@ def generate_reel_script(paper_text: str, mode: str = "idea") -> Optional[str]:
     ollama_host = os.environ.get("OLLAMA_HOST", "http://ollama:11434")
     
     try:
-        # Random hook styles to add variety
-        hook_styles = [
-            "Start with 'Okay so...' or 'Alright, check this out:'",
-            "Start with a mind-blowing fact or question",
-            "Start with 'Scientists just figured out...' or 'Researchers discovered...'",
-            "Start with 'You won't believe what AI can do now:'",
-            "Start with 'Plot twist:' or 'Here's the thing:'",
-            "Start with a provocative statement that grabs attention",
-            "Start with 'So apparently...' in a casual Gen-Z tone",
-            "Start like you're telling a friend something exciting",
-        ]
-        
-        ending_styles = [
-            "End with a bold prediction or implication",
-            "End with 'And that's actually huge.' or similar punchy closer",
-            "End with a call to action like 'Game changer, right?'",
-            "End with 'Let that sink in.' or 'Think about that.'",
-            "End with why this matters for regular people",
-        ]
-        
-        hook = random.choice(hook_styles)
-        ending = random.choice(ending_styles)
+        base_instruction = f"The narrator is {voice_persona}. Write the script in this specific persona/tone."
         
         if mode == "idea":
             prompt = f"""You're making a viral 15-second Instagram Reel explaining cutting-edge research.
 
-VIBE: Excited friend sharing a cool discovery. Think: science TikTok energy.
+VIBE: Fun, witty, and high-energy. Imagine you're the coolest science communicator on the internet.
+{base_instruction}
 
 Rules:
-- {hook}
-- {ending}
+- Start directly with the core concept or a mind-blowing fact.
+- DO NOT use emojis.
+- DO NOT start with "Okay so", "Alright", "Hey guys", or "Check this out".
+- Use a fun, punchy tone matching the persona.
+- Include a witty remark or clever analogy if it fits.
+- End with a thought-provoking statement or implication.
 - ONE core idea only - be specific!
 - No jargon, equations, or citations
 - Natural spoken language (contractions, casual)
@@ -129,16 +113,19 @@ Output ONLY the spoken script (no quotes, no stage directions):"""
         else:  # result mode
             prompt = f"""You're making a viral 15-second Instagram Reel about a surprising research discovery.
 
-VIBE: "Wait, WHAT?!" energy. Mind = blown.
+VIBE: Pure chaotic energy and fun. "Wait, WHAT?!" levels of shock.
+{base_instruction}
 
 Rules:
-- {hook}
-- {ending}
+- Start directly with the shocking finding.
+- DO NOT use emojis.
+- DO NOT start with "Okay so", "Alright", "Hey guys", or "Check this out".
+- Make it sound fun and exciting, matching the persona!
 - Lead with the most shocking finding
 - Include at least ONE specific number or comparison
 - Natural spoken language (casual, excited)
 - Max {MAX_SCRIPT_WORDS} words
-- If there's a failure or inefficiency exposed, lean into it!
+- If there's a failure or inefficiency exposed, lean into it with humor!
 
 Paper content:
 {paper_text}
@@ -166,6 +153,10 @@ Output ONLY the spoken script (no quotes, no stage directions):"""
         # Clean up any quotes or extra formatting
         script = script.strip('"\'')
         
+        # Double check for emojis and remove them if present (simple regex)
+        import re
+        script = re.sub(r'[^\x00-\x7F]+', '', script)
+        
         if not script:
             print(f"Ollama returned empty response")
             return None
@@ -186,13 +177,76 @@ Output ONLY the spoken script (no quotes, no stage directions):"""
 # -------------------------
 # TEXT TO SPEECH (edge-tts)
 # -------------------------
-async def generate_tts_audio(script_text: str, output_path: str) -> bool:
+# -------------------------
+# VOICE SELECTION
+# -------------------------
+async def select_dynamic_voice() -> Tuple[str, str]:
+    """
+    Selects a random English voice and describes its persona.
+    
+    Returns:
+        Tuple of (voice_shortname, voice_persona_description)
+    """
+    try:
+        import edge_tts
+        voices = await edge_tts.list_voices()
+        
+        # Filter for ANY English voice
+        english_voices = [
+            v for v in voices 
+            if "en-" in v["ShortName"]
+        ]
+        
+        if not english_voices:
+            # Fallback
+            return "en-US-GuyNeural", "A generic male American narrator"
+            
+        selected = random.choice(english_voices)
+        shortname = selected["ShortName"]
+        gender = selected.get("Gender", "Unknown")
+        
+        # Extract tags
+        tags = selected.get("VoiceTag", {})
+        categories = tags.get("ContentCategories", [])
+        personalities = tags.get("VoicePersonalities", [])
+        
+        description_parts = []
+        if gender != "Unknown":
+            description_parts.append(gender)
+        
+        if personalities:
+            description_parts.append(", ".join(personalities))
+        
+        if categories:
+            # 'General' is boring, skip it if there are other things
+            cats = [c for c in categories if c != "General"]
+            if cats:
+                description_parts.append(f"suited for {', '.join(cats)}")
+                
+        if not description_parts:
+             persona = "A standard narrator"
+        else:
+             persona = f"A {' '.join(description_parts)} voice"
+             
+        print(f"🎙️ Selected Voice: {shortname} | Persona: {persona}")
+        return shortname, persona
+        
+    except Exception as e:
+        print(f"Error selecting voice: {e}")
+        return "en-US-GuyNeural", "A generic male narrator"
+
+
+# -------------------------
+# TEXT TO SPEECH (edge-tts)
+# -------------------------
+async def generate_tts_audio(script_text: str, output_path: str, voice_shortname: str) -> bool:
     """
     Generate TTS audio using Microsoft Edge Neural TTS.
     
     Args:
         script_text: The script to convert to speech
         output_path: Path to save the MP3 file
+        voice_shortname: The specific voice to use
         
     Returns:
         True if successful, False otherwise
@@ -200,8 +254,8 @@ async def generate_tts_audio(script_text: str, output_path: str) -> bool:
     try:
         import edge_tts
         
-        # Use the script directly - no added framing (variety comes from LLM prompts)
-        communicate = edge_tts.Communicate(script_text, VOICE)
+        # Use the specific voice selected earlier
+        communicate = edge_tts.Communicate(script_text, voice_shortname)
         await communicate.save(output_path)
         return True
         
@@ -210,9 +264,6 @@ async def generate_tts_audio(script_text: str, output_path: str) -> bool:
         return False
 
 
-# -------------------------
-# WHISPER: AUDIO → WORD TIMESTAMPS
-# -------------------------
 # -------------------------
 # WHISPER: AUDIO → WORD TIMESTAMPS
 # -------------------------
@@ -430,6 +481,10 @@ async def generate_reel_from_arxiv(
     # Create temp directory for intermediate files
     with tempfile.TemporaryDirectory() as temp_dir:
         try:
+            # 0. Select Voice FIRST to inform script generation
+            print("🎙️ Selecting voice and persona...")
+            voice_shortname, voice_persona = await select_dynamic_voice()
+            
             # 1. Fetch paper from arXiv
             print(f"📄 Fetching paper {arxiv_id} from arXiv...")
             # Run blocking fetch in executor
@@ -448,9 +503,9 @@ async def generate_reel_from_arxiv(
                 paper_text = extract_result_sections(paper["abstract"])
             
             # 3. Generate script using Gemini
-            print("✍️ Generating reel script...")
+            print(f"✍️ Generating reel script for persona: {voice_persona}...")
             # Run blocking LLM generation in executor
-            script = await run_sync(generate_reel_script, paper_text, mode)
+            script = await run_sync(generate_reel_script, paper_text, mode, voice_persona)
             
             if not script:
                 return False, None, None, None
@@ -460,8 +515,8 @@ async def generate_reel_from_arxiv(
             # 4. Generate TTS audio
             print("🔊 Generating TTS audio...")
             audio_path = os.path.join(temp_dir, "voice.mp3")
-            # This is already async, so we await it directly
-            tts_success = await generate_tts_audio(script, audio_path)
+            # This is already async, so we await it directly. Pass Selected Voice.
+            tts_success = await generate_tts_audio(script, audio_path, voice_shortname)
             
             if not tts_success:
                 return False, None, script, None

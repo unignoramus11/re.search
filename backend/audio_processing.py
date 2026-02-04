@@ -2,45 +2,132 @@
 Audio Processing Service
 Shared utilities for audio transcription and processing.
 """
-from typing import Tuple, List, Dict
+from typing import Tuple, List, Dict, Optional
 import logging
 
 logger = logging.getLogger(__name__)
 
+# Module-level cache for Whisper model to avoid reloading
+_whisper_model_cache = {}
+
+
+def get_available_gpu_memory() -> int:
+    """
+    Get available GPU memory in bytes.
+    Returns 0 if GPU is not available.
+    """
+    try:
+        import torch
+        if not torch.cuda.is_available():
+            return 0
+
+        # Get free memory in bytes
+        free_memory = torch.cuda.mem_get_info()[0]
+        return free_memory
+    except Exception as e:
+        logger.warning(f"Could not check GPU memory: {e}")
+        return 0
+
+
+def should_use_gpu() -> bool:
+    """
+    Determine if we should attempt GPU usage based on available memory.
+    Requires at least 1GB free for safety.
+    """
+    try:
+        import torch
+        if not torch.cuda.is_available():
+            return False
+
+        free_memory = get_available_gpu_memory()
+        min_required = 1 * 1024 * 1024 * 1024  # 1GB in bytes
+
+        if free_memory < min_required:
+            logger.warning(
+                f"Insufficient GPU memory ({free_memory / (1024**3):.2f}GB free). "
+                f"Need at least {min_required / (1024**3):.2f}GB. Using CPU for audio processing."
+            )
+            return False
+
+        return True
+    except Exception as e:
+        logger.warning(f"Error checking GPU availability: {e}")
+        return False
+
+
+def load_whisper_model(device: Optional[str] = None) -> Tuple:
+    """
+    Load Whisper model with smart device selection.
+    Caches the model to avoid reloading.
+
+    Returns:
+        Tuple of (model, device_used)
+    """
+    import whisper
+    import torch
+
+    cache_key = f"whisper_model_{device}"
+
+    # Return cached model if available
+    if cache_key in _whisper_model_cache:
+        return _whisper_model_cache[cache_key]
+
+    # Determine best device
+    if device is None:
+        # Auto-detect: prefer GPU only if we have enough memory
+        if should_use_gpu():
+            device = "cuda"
+        else:
+            device = "cpu"
+
+    logger.info(f"Loading Whisper model on {device}...")
+
+    try:
+        # Try loading on requested device
+        if device == "cuda":
+            try:
+                model = whisper.load_model("base", device=device)
+                logger.info(f"Successfully loaded Whisper on {device}")
+            except RuntimeError as e:
+                if "cuda" in str(e).lower() or "out of memory" in str(e).lower():
+                    logger.warning(
+                        f"Failed to load Whisper on GPU: {e}. "
+                        "Falling back to CPU."
+                    )
+                    device = "cpu"
+                    model = whisper.load_model("base", device=device)
+                else:
+                    raise
+        else:
+            model = whisper.load_model("base", device=device)
+
+        # Cache the model
+        _whisper_model_cache[cache_key] = (model, device)
+        return model, device
+
+    except Exception as e:
+        logger.error(f"Failed to load Whisper model: {e}")
+        raise
+
+
 def transcribe_with_timestamps(audio_path: str) -> Tuple[List[Dict], float]:
     """
     Transcribe audio and get word-level timestamps using Whisper.
-    
+
     Args:
         audio_path: Path to the audio file
-        
+
     Returns:
         Tuple of (word_timings, total_duration)
         word_timings is a list of {"word": str, "start": float, "end": float}
     """
-    import whisper
-    import torch
-    
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    logger.info(f"Attempting to use device: {device}")
-    
     try:
-        # Load small model by default
-        # Try loading on the preferred device
-        try:
-            model = whisper.load_model("base", device=device)
-        except RuntimeError as e:
-            if device == "cuda":
-                logger.warning(f"Failed to load Whisper on GPU: {e}. Falling back to CPU.")
-                print(f"Failed to load Whisper on GPU: {e}. Falling back to CPU for transcription.")
-                device = "cpu"
-                model = whisper.load_model("base", device=device)
-            else:
-                raise e
+        import torch
+        model, device_used = load_whisper_model()
 
-        logger.info(f"Transcribing using device: {device}")
+        logger.info(f"Transcribing audio using device: {device_used}")
         result = model.transcribe(audio_path, word_timestamps=True)
-        
+
         words = []
         for seg in result["segments"]:
             for w in seg.get("words", []):
@@ -49,10 +136,19 @@ def transcribe_with_timestamps(audio_path: str) -> Tuple[List[Dict], float]:
                     "start": w["start"],
                     "end": w["end"]
                 })
-        
+
         duration = result["segments"][-1]["end"] if result["segments"] else 0
+
+        # Clear GPU cache if using CUDA to free memory for other operations
+        if device_used == "cuda":
+            try:
+                torch.cuda.empty_cache()
+                logger.debug("Cleared CUDA cache after transcription")
+            except Exception as e:
+                logger.debug(f"Could not clear CUDA cache: {e}")
+
         return words, duration
-        
+
     except Exception as e:
         logger.error(f"Error transcribing with Whisper: {e}")
         print(f"Error transcribing with Whisper: {e}")

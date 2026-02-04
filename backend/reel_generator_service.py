@@ -37,6 +37,9 @@ def get_random_background_video() -> Optional[str]:
     else:
         videos = list(BACKGROUND_VIDEOS_DIR.glob("*.mp4"))
     
+    # Filter out hidden files (especially macOS ._ files)
+    videos = [v for v in videos if not v.name.startswith(".")]
+    
     if not videos:
         return None
     

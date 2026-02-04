@@ -7,8 +7,8 @@ const nextConfig: NextConfig = {
   // Base path for reverse proxy support - Next.js serves at this path
   basePath: basePath || undefined,
 
-  // Keep trailing slashes to avoid redirect conflicts with nginx
-  trailingSlash: true,
+  // Avoid trailing-slash redirects (nginx will normalize the base path)
+  trailingSlash: false,
 
   // Enable React strict mode for better development experience
   reactStrictMode: true,

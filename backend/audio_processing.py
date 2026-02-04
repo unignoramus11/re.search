@@ -114,16 +114,18 @@ def load_whisper_model(device: Optional[str] = None) -> Tuple:
 def transcribe_with_timestamps(audio_path: str) -> Tuple[List[Dict], float]:
     """
     Transcribe audio and get word-level timestamps using Whisper.
-
+    
     Args:
         audio_path: Path to the audio file
-
+        
     Returns:
         Tuple of (word_timings, total_duration)
         word_timings is a list of {"word": str, "start": float, "end": float}
     """
     try:
         import torch
+        import whisper
+        import numpy as np
         model, device_used = load_whisper_model()
 
         if not os.path.exists(audio_path):
@@ -131,9 +133,29 @@ def transcribe_with_timestamps(audio_path: str) -> Tuple[List[Dict], float]:
             print(f"ERROR: Audio file not found at: {audio_path}")
             return [], 0
 
+        # Load audio using whisper's utility (resamples to 16kHz)
+        audio = whisper.load_audio(audio_path)
+        
+        # Check for short audio and pad if necessary
+        # Whisper requires audio to be somewhat substantial to avoid tensor shape issues
+        SAMPLE_RATE = 16000
+        MIN_DURATION_SEC = 1.0
+        min_samples = int(MIN_DURATION_SEC * SAMPLE_RATE)
+        
+        if len(audio) < min_samples:
+            current_duration = len(audio) / SAMPLE_RATE
+            logger.warning(f"Audio too short ({current_duration:.3f}s). Padding to {MIN_DURATION_SEC}s to prevent Whipser errors.")
+            print(f"WARNING: Audio too short ({current_duration:.3f}s). Padding to {MIN_DURATION_SEC}s.")
+            
+            # Pad with zeros (silence)
+            padding = min_samples - len(audio)
+            audio = np.pad(audio, (0, padding), mode='constant')
+
         logger.info(f"Transcribing audio using device: {device_used}")
         print(f"Transcribing audio from {audio_path} using device: {device_used}")
-        result = model.transcribe(audio_path, word_timestamps=True)
+        
+        # Pass the audio array directly to transcribe
+        result = model.transcribe(audio, word_timestamps=True)
 
         if result is None:
             logger.error("Whisper transcribe returned None. This indicates a model failure or invalid input.")
@@ -147,7 +169,9 @@ def transcribe_with_timestamps(audio_path: str) -> Tuple[List[Dict], float]:
         if "segments" not in result or result["segments"] is None:
              logger.warning("Whisper result has no 'segments' or it is None")
              print(f"WARNING: Whisper result has no 'segments' or it is None. Keys: {list(result.keys())}")
-             return [], 0
+             # Return just the duration even if no text
+             duration = len(audio) / SAMPLE_RATE
+             return [], duration
 
         for seg in result["segments"]:
             for w in seg.get("words", []):
@@ -157,7 +181,7 @@ def transcribe_with_timestamps(audio_path: str) -> Tuple[List[Dict], float]:
                     "end": w["end"]
                 })
 
-        duration = result["segments"][-1]["end"] if result["segments"] else 0
+        duration = result["segments"][-1]["end"] if result["segments"] else (len(audio) / SAMPLE_RATE)
 
         # Clear GPU cache if using CUDA to free memory for other operations
         if device_used == "cuda":

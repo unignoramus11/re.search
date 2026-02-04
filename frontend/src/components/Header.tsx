@@ -1,7 +1,10 @@
 "use client";
 
-import { Heart, MessageCircle, Sparkles, User } from "lucide-react";
+import { User } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
+
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 export function Header() {
   return (
@@ -9,24 +12,25 @@ export function Header() {
       <div className="flex items-center gap-2">
         {/* Logo Image and Text */}
         <Image
-          src="/logo.png"
-          alt="Hadron Logo"
+          src={`${basePath}/logo.png`}
+          alt="re.search Logo"
           width={32}
           height={32}
           className="w-8 h-8 object-contain"
+          unoptimized
         />
         <h1 className="font-bold text-xl tracking-tight text-white flex items-center gap-1">
-          Hadron
+          re.search
         </h1>
       </div>
 
       <div className="flex items-center gap-5">
-        <a
+        <Link
           href="/profile"
           className="relative active:scale-90 transition-transform"
         >
           <User className="w-6 h-6 text-white" strokeWidth={2} />
-        </a>
+        </Link>
       </div>
     </header>
   );

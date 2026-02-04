@@ -27,10 +27,10 @@ class LabResponse(BaseModel):
 
 def lab_to_response(lab: Lab) -> LabResponse:
     """Convert Lab model to LabResponse with image URL"""
-    backend_host = os.environ.get("BACKEND_HOST", "localhost")
     image_url = None
     if lab.image_data:
-        image_url = f"http://{backend_host}:8000/api/labs/{lab.id}/image"
+        api_root = os.environ.get("API_ROOT_PATH", "/re.search/api")
+        image_url = f"{api_root}/labs/{lab.id}/image"
     return LabResponse(
         id=lab.id,
         code=lab.code,
@@ -80,11 +80,16 @@ def read_lab_papers_by_code(lab_code: str, session: Session = Depends(get_sessio
         .where(Paper.lab_id == lab.id)
         .options(selectinload(Paper.posts))
     ).all()
-    # Add post_id to each paper response
+    # Add post_id and post_image_url to each paper response
     result = []
     for paper in papers:
         paper_dict = paper.model_dump()
-        paper_dict["post_id"] = paper.posts[0].id if paper.posts else None
+        if paper.posts:
+            paper_dict["post_id"] = paper.posts[0].id
+            paper_dict["post_image_url"] = paper.posts[0].image_url
+        else:
+            paper_dict["post_id"] = None
+            paper_dict["post_image_url"] = None
         result.append(paper_dict)
     return result
 
@@ -118,10 +123,15 @@ def read_lab_papers(lab_id: int, session: Session = Depends(get_session)):
         .where(Paper.lab_id == lab_id)
         .options(selectinload(Paper.posts))
     ).all()
-    # Add post_id to each paper response
+    # Add post_id and post_image_url to each paper response
     result = []
     for paper in papers:
         paper_dict = paper.model_dump()
-        paper_dict["post_id"] = paper.posts[0].id if paper.posts else None
+        if paper.posts:
+            paper_dict["post_id"] = paper.posts[0].id
+            paper_dict["post_image_url"] = paper.posts[0].image_url
+        else:
+            paper_dict["post_id"] = None
+            paper_dict["post_image_url"] = None
         result.append(paper_dict)
     return result

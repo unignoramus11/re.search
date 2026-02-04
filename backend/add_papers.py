@@ -1,5 +1,5 @@
 """
-Add Papers Script for Hadron - Where IIIT Ideas Collide
+Add Papers Script for re.search - Where Ideas Collide
 Adds papers from papers.json WITHOUT clearing the database
 """
 

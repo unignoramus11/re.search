@@ -90,7 +90,7 @@ export function PodcastPlayer({
     if ('mediaSession' in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: title || 'Podcast',
-        artist: 'Project Hadron',
+        artist: 're.search',
         album: 'Podcasts',
       });
 

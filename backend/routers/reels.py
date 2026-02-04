@@ -7,6 +7,7 @@ Includes user interaction tracking (like/dislike) that updates:
 - user.category_interests
 """
 
+from ..utils.async_utils import run_sync
 from fastapi import APIRouter, HTTPException, BackgroundTasks, Depends
 from fastapi.responses import FileResponse
 from fastapi.security import OAuth2PasswordBearer
@@ -18,6 +19,8 @@ from datetime import datetime
 from jose import JWTError, jwt
 import os
 import json
+import time
+import asyncio
 
 from ..database import engine, get_session
 from ..models import Reel, Paper, User
@@ -30,7 +33,8 @@ from .auth import get_current_user
 # Auth configuration for optional auth
 SECRET_KEY = "SECRET_KEY_GOES_HERE_CHANGE_IN_PROD"
 ALGORITHM = "HS256"
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/auth/token", auto_error=False)
+oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl="api/auth/token", auto_error=False)
 
 router = APIRouter(prefix="/api/reels", tags=["reels"])
 
@@ -48,7 +52,8 @@ async def get_current_user_optional(
         username: str = payload.get("sub")
         if username is None:
             return None
-        user = session.exec(select(User).where(User.username == username)).first()
+        user = session.exec(select(User).where(
+            User.username == username)).first()
         return user
     except JWTError:
         return None
@@ -143,51 +148,99 @@ def get_thumbnail_url(reel: Reel) -> Optional[str]:
 
 
 async def process_reel_generation(reel_id: int, arxiv_id: str, mode: str):
-    """Background task to generate the reel."""
-    with Session(engine) as session:
-        reel = session.get(Reel, reel_id)
-        if not reel:
-            return
+    """Background task to generate the reel with database retry logic."""
+    from sqlalchemy.exc import OperationalError
 
-        reel.status = "processing"
-        session.add(reel)
-        session.commit()
+    max_retries = 3
+    retry_delay = 1  # seconds
 
+    # Initial processing state update with retry
+    for attempt in range(max_retries):
         try:
-            success, video_path, script, duration = await generate_reel_from_arxiv(
-                arxiv_id, mode
-            )
+            with Session(engine) as session:
+                reel = session.get(Reel, reel_id)
+                if not reel:
+                    return
 
-            if success and video_path:
-                reel.status = "completed"
-                reel.video_url = video_path
-                reel.script = script
-                reel.duration = duration
-
-                # Generate thumbnail from first frame of video
-                thumbnail_path = generate_thumbnail(video_path)
-                if thumbnail_path:
-                    reel.thumbnail_url = thumbnail_path
-
-                if script:
-                    reel.caption = script[:100] + "..." if len(script) > 100 else script
+                reel.status = "processing"
+                session.add(reel)
+                session.commit()
+                break
+        except OperationalError:
+            if attempt < max_retries - 1:
+                # Exponential backoff
+                await asyncio.sleep(retry_delay * (2 ** attempt))
+                continue
             else:
-                reel.status = "failed"
-                reel.error_message = "Failed to generate video. Check logs for details."
-                if script:
-                    reel.script = script
+                raise
 
-        except Exception as e:
-            reel.status = "failed"
-            reel.error_message = str(e)
+    try:
+        success, video_path, script, duration = await generate_reel_from_arxiv(
+            arxiv_id, mode
+        )
 
-        session.add(reel)
-        session.commit()
+        # Update with result - retry on database lock
+        for attempt in range(max_retries):
+            try:
+                with Session(engine) as session:
+                    reel = session.get(Reel, reel_id)
+                    if not reel:
+                        return
+
+                    if success and video_path:
+                        reel.status = "completed"
+                        reel.video_url = video_path
+                        reel.script = script
+                        reel.duration = duration
+
+                        # Generate thumbnail from first frame of video
+                        thumbnail_path = generate_thumbnail(video_path)
+                        if thumbnail_path:
+                            reel.thumbnail_url = thumbnail_path
+
+                        if script:
+                            reel.caption = script[:100] + \
+                                "..." if len(script) > 100 else script
+                    else:
+                        reel.status = "failed"
+                        reel.error_message = "Failed to generate video. Check logs for details."
+                        if script:
+                            reel.script = script
+
+                    session.add(reel)
+                    session.commit()
+                    break
+            except OperationalError:
+                if attempt < max_retries - 1:
+                    # Exponential backoff
+                    await asyncio.sleep(retry_delay * (2 ** attempt))
+                    continue
+                else:
+                    raise
+
+    except Exception as e:
+        # Update error status with retry
+        for attempt in range(max_retries):
+            try:
+                with Session(engine) as session:
+                    reel = session.get(Reel, reel_id)
+                    if reel:
+                        reel.status = "failed"
+                        reel.error_message = str(e)
+                        session.add(reel)
+                        session.commit()
+                    break
+            except OperationalError:
+                if attempt < max_retries - 1:
+                    await asyncio.sleep(retry_delay * (2 ** attempt))
+                    continue
 
 
 # -------------------------
 # API Endpoints
 # -------------------------
+
+
 @router.post("/generate", response_model=ReelResponse)
 async def generate_reel(
     request: ReelGenerateRequest, background_tasks: BackgroundTasks
@@ -205,7 +258,8 @@ async def generate_reel(
         )
 
     try:
-        papers = fetch_arxiv_papers(f"id:{arxiv_id}", max_results=1)
+        # Wrap blocking network call
+        papers = await run_sync(fetch_arxiv_papers, f"id:{arxiv_id}", max_results=1)
         if not papers:
             raise HTTPException(
                 status_code=404, detail=f"Paper {arxiv_id} not found on arXiv"
@@ -299,9 +353,9 @@ async def get_reel(reel_id: int):
         if reel.paper and reel.paper.lab:
             lab_name = reel.paper.lab.code
             if reel.paper.lab.image_data:
-                backend_host = os.environ.get("BACKEND_HOST", "localhost")
+                api_root = os.environ.get("API_ROOT_PATH", "/re.search/api")
                 lab_image = (
-                    f"http://{backend_host}:8000/api/labs/{reel.paper.lab.id}/image"
+                    f"{api_root}/labs/{reel.paper.lab.id}/image"
                 )
 
         return ReelResponse(
@@ -349,7 +403,8 @@ async def swipe_reel(
 
     # Get paper for category updates
     if not reel.paper_id:
-        raise HTTPException(status_code=400, detail="Reel has no associated paper")
+        raise HTTPException(
+            status_code=400, detail="Reel has no associated paper")
 
     paper = session.get(Paper, reel.paper_id)
     if not paper:
@@ -632,9 +687,10 @@ async def list_reels(status: Optional[str] = None, limit: int = 20, offset: int 
             if reel.paper and reel.paper.lab:
                 lab_name = reel.paper.lab.code
                 if reel.paper.lab.image_data:
-                    backend_host = os.environ.get("BACKEND_HOST", "localhost")
+                    api_root = os.environ.get(
+                        "API_ROOT_PATH", "/re.search/api")
                     lab_image = (
-                        f"http://{backend_host}:8000/api/labs/{reel.paper.lab.id}/image"
+                        f"{api_root}/labs/{reel.paper.lab.id}/image"
                     )
 
             reels_data.append(

@@ -79,7 +79,7 @@ def run_llm(prompt: str) -> str:
         response = requests.post(
             f"{ollama_host}/api/generate",
             json={"model": LLM_MODEL, "prompt": prompt, "stream": False},
-            timeout=180,
+            timeout=300,  # 5 minute timeout
         )
 
         if response.status_code == 200:
@@ -316,11 +316,20 @@ GUIDELINES:
 * Briefly describe what the study investigates and its main finding
 * Tone should be formal, neutral, and accessible to a general academic audience
 * Do not use emojis or hashtags
+* Output ONLY the caption text - do not include labels like "Title:" or "Caption:" in your response
 
 Paper:
 {text}
 """
-    return run_llm(prompt).strip().strip('"')
+    response = run_llm(prompt).strip().strip('"')
+
+    # Clean up any "Title:" or "Caption:" prefixes that might be in the response
+    # Remove "Title: ..." and "Caption: " patterns
+    response = re.sub(r'^Title:.*?(?=Caption:|$)', '',
+                      response, flags=re.DOTALL | re.IGNORECASE)
+    response = re.sub(r'^Caption:\s*', '', response, flags=re.IGNORECASE)
+
+    return response.strip()
 
 
 # =========================
@@ -406,7 +415,8 @@ def fit_text_block(
             for para in text.split("\n"):
                 lines.extend(wrap_text(para, font, max_width))
 
-            height = sum(font.getbbox(l)[3] for l in lines) + LINE_SPACING * len(lines)
+            height = sum(font.getbbox(l)[3]
+                         for l in lines) + LINE_SPACING * len(lines)
             if height <= max_height:
                 return font, lines
         except Exception as e:
@@ -435,7 +445,8 @@ def load_palettes_from_file() -> list:
     palettes = []
     palette_paths = [
         "/app/constants/palettes.txt",  # Docker path
-        Path(__file__).parent.parent / "constants" / "palettes.txt",  # Local dev path
+        Path(__file__).parent.parent / "constants" /
+        "palettes.txt",  # Local dev path
         "constants/palettes.txt",  # Relative path fallback
     ]
 
@@ -622,7 +633,8 @@ def generate_slide_image(
 
         # Add a semi-transparent dark overlay for text readability
         overlay = Image.new("RGBA", (OUTPUT_W, OUTPUT_H), (0, 0, 0, 80))
-        img = Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
+        img = Image.alpha_composite(
+            img.convert("RGBA"), overlay).convert("RGB")
         draw = ImageDraw.Draw(img)
 
         # Determine max width for text
@@ -633,7 +645,8 @@ def generate_slide_image(
         font, lines = fit_text_block(headline, max_text_width, max_text_height)
 
         # Calculate total height to center vertically
-        total_h = sum(font.getbbox(l)[3] for l in lines) + LINE_SPACING * len(lines)
+        total_h = sum(font.getbbox(l)[3]
+                      for l in lines) + LINE_SPACING * len(lines)
         y = (OUTPUT_H - total_h) // 2
 
         for line in lines:
@@ -715,7 +728,8 @@ def generate_slide_image(
     )
 
     draw = ImageDraw.Draw(final)
-    total_h = sum(font.getbbox(l)[3] for l in lines) + LINE_SPACING * len(lines)
+    total_h = sum(font.getbbox(l)[3]
+                  for l in lines) + LINE_SPACING * len(lines)
     y = text_region_top + (text_region_height - total_h) // 2
 
     for line in lines:

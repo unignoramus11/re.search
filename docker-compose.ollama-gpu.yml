@@ -13,6 +13,14 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+    entrypoint: ["/bin/sh", "-c", "ollama serve & sleep 5 && ollama pull mistral && wait"]
+    networks:
+      - re-search-network
 
 volumes:
   ollama_data:
+
+networks:
+  re-search-network:
+    external: true
+    name: project-re-search_default

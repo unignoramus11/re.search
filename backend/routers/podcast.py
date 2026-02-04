@@ -59,6 +59,8 @@ class PaperSearchResponse(BaseModel):
     podcast_id: Optional[int] = None
 
 
+from ..utils.async_utils import run_sync
+
 @router.get("/search-papers", response_model=List[PaperSearchResponse])
 async def search_papers_for_podcast(
     query: str, max_results: int = 10, session: Session = Depends(get_session)
@@ -68,7 +70,7 @@ async def search_papers_for_podcast(
     """
     try:
         # Fetch papers from arXiv
-        papers = fetch_arxiv_papers(query, max_results)
+        papers = await run_sync(fetch_arxiv_papers, query, max_results)
 
         results = []
         for paper_data in papers:
@@ -218,7 +220,7 @@ def process_podcast_generation_task(arxiv_id: str, user_id: int, db_engine):
 
             # prompt = f"Create a 2-3 min podcast script (Alex & Sam) for paper: {paper.title}. Abstract: {paper.abstract}. Format: Alex: ... Sam: ..."
             prompt = f"""
-            You are a podcast producer for the tech research podcast, "Tech Bytes".
+            You are a podcast producer for the tech research podcast, named "Re-dot-search".
             
             Create an engaging 2-3 minute conversational script between two hosts discussing the research paper:
             Title: {paper_data['title']}
@@ -233,7 +235,7 @@ def process_podcast_generation_task(arxiv_id: str, user_id: int, db_engine):
             5. Format as:
             Alex: [dialogue]
             Sam: [dialogue]
-            
+            6. Keep the name of podcast as "Re-dot-search" only, as it will be pronounced as "Re-dot-search" in the podcast.
             Make it conversational and engaging!
             """
 
@@ -244,7 +246,7 @@ def process_podcast_generation_task(arxiv_id: str, user_id: int, db_engine):
             try:
                 desc_resp = client.models.generate_content(
                     model=model_name,
-                    contents=f"Summarize in 2 sentences: {paper.title}",
+                    contents=f"Summarize in 2 sentences: {paper.abstract}",
                 )
                 description = desc_resp.text.strip()
             except:
@@ -319,15 +321,24 @@ def process_podcast_generation_task(arxiv_id: str, user_id: int, db_engine):
                 if generate_podcast_audio(script, path):
                     audio_url = f"/api/podcast/audio/{arxiv_id}"
 
-            # Transcript
+            # Transcript and duration
             transcript_json = None
+            audio_duration = None
             if audio_url:
                 try:
-                    timings, _ = transcribe_with_timestamps(path)
+                    timings, duration = transcribe_with_timestamps(path)
                     if timings:
                         transcript_json = json.dumps(timings)
+                    audio_duration = int(duration) if duration else None
                 except Exception as e:
                     print(f"Transcription Failed: {e}")
+                    # Try to get duration from pydub as fallback
+                    try:
+                        from pydub import AudioSegment
+                        audio = AudioSegment.from_mp3(path)
+                        audio_duration = int(len(audio) / 1000)  # milliseconds to seconds
+                    except:
+                        pass
 
             # Save Podcast
             podcast = Podcast(
@@ -336,6 +347,7 @@ def process_podcast_generation_task(arxiv_id: str, user_id: int, db_engine):
                 script=script,
                 audio_url=audio_url,
                 transcript_json=transcript_json,
+                duration=audio_duration,
                 paper_id=paper.id,
             )
             session.add(podcast)

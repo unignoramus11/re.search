@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Database Seeding Script for Project Hadron
+# Database Seeding Script for Project re.search
 # Run from project root: ./scripts/seed.sh
 
 set -e

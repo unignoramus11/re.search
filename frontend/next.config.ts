@@ -1,13 +1,15 @@
 import type { NextConfig } from "next";
 
-// Base path for reverse proxy (e.g., '/hadron' for Apache)
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+// Base path from environment (e.g., '/re.search')
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 const nextConfig: NextConfig = {
-  // Base path for reverse proxy support
-  basePath: basePath,
-  assetPrefix: basePath,
-  
+  // Base path for reverse proxy support - Next.js serves at this path
+  basePath: basePath || undefined,
+
+  // Avoid trailing-slash redirects (nginx will proxy both forms)
+  trailingSlash: false,
+
   // Enable React strict mode for better development experience
   reactStrictMode: true,
 
@@ -23,12 +25,12 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Service-Worker-Allowed",
-            value: "/",
+            value: basePath || "/",
           },
         ],
       },
       {
-        source: "/manifest.json",
+        source: "/manifest.webmanifest",
         headers: [
           {
             key: "Cache-Control",

@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -17,7 +18,7 @@ import { api } from "@/lib/api";
 function extractArxivId(url: string): string | null {
   if (!url) return null;
   const match = url.match(/arxiv\.org\/(?:abs|pdf)\/([\.\w]+)/);
-  return match ? match[1].replace('.pdf', '') : null;
+  return match ? match[1].replace(".pdf", "") : null;
 }
 
 interface SwipeableReelProps {
@@ -88,7 +89,8 @@ export function SwipeableReel({
             transition: { duration: 0.2 },
           });
           onSwipe("left");
-        } else if (e.key === " ") { // Spacebar to toggle
+        } else if (e.key === " ") {
+          // Spacebar to toggle
           e.preventDefault();
           togglePlay();
         }
@@ -127,7 +129,6 @@ export function SwipeableReel({
     }, 500);
   };
 
-
   const handlePointerUp = (e: any) => {
     if (longPressTimerRef.current) {
       clearTimeout(longPressTimerRef.current);
@@ -147,7 +148,8 @@ export function SwipeableReel({
     if (!isLongPressRef.current && !isSwipe) {
       // Check if click was on a button/interactive element
       const target = e.target as HTMLElement;
-      const isInteractive = target.closest("button") || target.closest(".cursor-pointer");
+      const isInteractive =
+        target.closest("button") || target.closest(".cursor-pointer");
 
       // If we clicked on the video container itself (not a button)
       if (!isInteractive) {
@@ -166,14 +168,13 @@ export function SwipeableReel({
     }
   };
 
-
   const handleLike = async () => {
     if (isLiking) return;
     setIsLiking(true);
     try {
       await api.reels.like(data.id);
       // Mark reel as viewed when user interacts with it
-      api.reels.markViewed(data.id).catch(() => { });
+      api.reels.markViewed(data.id).catch(() => {});
     } catch (error) {
       console.error("Failed to like reel:", error);
     } finally {
@@ -187,7 +188,7 @@ export function SwipeableReel({
     try {
       await api.reels.dislike(data.id);
       // Mark reel as viewed when user interacts with it
-      api.reels.markViewed(data.id).catch(() => { });
+      api.reels.markViewed(data.id).catch(() => {});
     } catch (error) {
       console.error("Failed to dislike reel:", error);
     } finally {
@@ -255,9 +256,12 @@ export function SwipeableReel({
 
   const handleShare = async () => {
     // Mark reel as viewed when user shares it
-    api.reels.markViewed(data.id).catch(() => { });
+    api.reels.markViewed(data.id).catch(() => {});
 
-    const shareUrl = `${window.location.origin}/reels?id=${data.id}`;
+    // Get base path from current URL (e.g., /re.search from /re.search/reels)
+    const pathMatch = window.location.pathname.match(/^(\/[^/]+)/);
+    const basePath = pathMatch ? pathMatch[1] : "";
+    const shareUrl = `${window.location.origin}${basePath}/reels?id=${data.id}`;
 
     // Helper function to copy using legacy method
     const copyToClipboardLegacy = (text: string): boolean => {
@@ -292,13 +296,16 @@ export function SwipeableReel({
     // Try modern clipboard API
     try {
       await navigator.clipboard.writeText(shareUrl);
+      toast.success("Link copied to clipboard");
       return;
     } catch (err) {
       // Fall through to legacy method
     }
 
     // Legacy clipboard method
-    copyToClipboardLegacy(shareUrl);
+    if (copyToClipboardLegacy(shareUrl)) {
+      toast.success("Link copied to clipboard");
+    }
   };
 
   return (
@@ -341,7 +348,7 @@ export function SwipeableReel({
         src={
           data.video_url?.startsWith("http")
             ? data.video_url
-            : `${process.env.NEXT_PUBLIC_API_URL || ""}${data.video_url}`
+            : `${process.env.NEXT_PUBLIC_BASE_PATH || ""}${data.video_url}`
         }
         className="w-full h-full object-cover pointer-events-none"
         loop
@@ -353,7 +360,10 @@ export function SwipeableReel({
       {!isPlaying && isFront && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
           <div className="bg-black/40 rounded-full p-4">
-            <svg className="w-12 h-12 text-white fill-white" viewBox="0 0 24 24">
+            <svg
+              className="w-12 h-12 text-white fill-white"
+              viewBox="0 0 24 24"
+            >
               <path d="M8 5v14l11-7z" />
             </svg>
           </div>

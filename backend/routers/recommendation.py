@@ -310,7 +310,7 @@ def sample_reels_by_distribution(
 # Endpoints
 # -------------------------
 @router.get("/distribution", response_model=CategoryDistributionResponse)
-async def get_category_distribution(
+def get_category_distribution(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
@@ -334,7 +334,7 @@ async def get_category_distribution(
 
 
 @router.get("/", response_model=RecommendationsResponse)
-async def get_recommendations(
+def get_recommendations(
     limit_papers: int = Query(
         20, ge=1, le=100, description="Number of papers to recommend"
     ),
@@ -427,7 +427,7 @@ async def get_recommendations(
 
 
 @router.get("/papers", response_model=List[PaperRecommendation])
-async def get_paper_recommendations(
+def get_paper_recommendations(
     limit: int = Query(20, ge=1, le=100),
     current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session),
@@ -467,7 +467,7 @@ async def get_paper_recommendations(
 
 
 @router.get("/reels", response_model=List[ReelRecommendation])
-async def get_reel_recommendations(
+def get_reel_recommendations(
     limit: int = Query(20, ge=1, le=100),
     current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session),
@@ -515,7 +515,7 @@ def get_for_you_feed(session: Session = Depends(get_session)):
 
 
 @router.delete("/preferences/reset")
-async def reset_user_preferences(
+def reset_user_preferences(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):

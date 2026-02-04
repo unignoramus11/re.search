@@ -1,16 +1,23 @@
 import type { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://hadron.app";
+  // APP_URL should be the full public URL including base path
+  // e.g., https://something.iiit.ac.in/re.search
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://re.search.app";
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
   return {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
-        disallow: ["/admin", "/api/", "/_next/"],
+        allow: `${basePath}/`,
+        disallow: [
+          `${basePath}/admin`,
+          `${basePath}/api/`,
+          `${basePath}/_next/`,
+        ],
       },
     ],
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: `${baseUrl}${basePath}/sitemap.xml`,
   };
 }

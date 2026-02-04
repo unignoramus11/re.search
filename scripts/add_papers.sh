@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Add Papers Script for Project Hadron
+# Add Papers Script for Project re.search
 # Run from project root: ./scripts/add_papers.sh
 
 set -e

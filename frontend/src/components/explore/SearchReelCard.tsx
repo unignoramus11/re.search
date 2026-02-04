@@ -3,6 +3,7 @@
 import { Play, Heart, ThumbsDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 
 interface SearchReelCardProps {
   id: number;
@@ -35,6 +36,8 @@ function getGradient(text: string): string {
   return gradients[Math.abs(hash) % gradients.length];
 }
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
 export function SearchReelCard({
   id,
   caption,
@@ -48,17 +51,24 @@ export function SearchReelCard({
   const title = paper?.title || caption || "Research Reel";
   const gradient = getGradient(title);
 
+  // Manually prefix basePath for API URLs (Image component only auto-prefixes static assets)
+  const fullThumbnailUrl = thumbnailUrl
+    ? (thumbnailUrl.startsWith('http') ? thumbnailUrl : `${basePath}${thumbnailUrl}`)
+    : undefined;
+
   return (
     <div
       onClick={() => router.push(`/reels?id=${id}`)}
       className="group relative aspect-[9/16] bg-neutral-900 overflow-hidden cursor-pointer rounded-xl border border-neutral-800 hover:border-neutral-600 transition-all duration-200 hover:scale-[1.02]"
     >
       {/* Background */}
-      {thumbnailUrl ? (
-        <img 
-          src={thumbnailUrl} 
+      {fullThumbnailUrl ? (
+        <Image 
+          src={fullThumbnailUrl} 
           alt="" 
-          className="absolute inset-0 w-full h-full object-cover"
+          fill
+          className="object-cover"
+          unoptimized
         />
       ) : (
         <div className={cn(
@@ -80,10 +90,10 @@ export function SearchReelCard({
       {/* Content */}
       <div className="absolute bottom-0 left-0 right-0 p-3 space-y-2">
         <h3 className="text-xs font-medium text-white line-clamp-2 leading-relaxed">
-          {caption || paper?.title || "Research Reel"}
+          {paper?.title || caption || "Research Reel"}
         </h3>
         
-        <div className="flex items-center gap-3 text-[10px] text-white/70">
+        {/* <div className="flex items-center gap-3 text-[10px] text-white/70">
           <span className="flex items-center gap-1">
             <Heart className="w-3 h-3" />
             {likeCount}
@@ -92,7 +102,7 @@ export function SearchReelCard({
             <ThumbsDown className="w-3 h-3" />
             {dislikeCount}
           </span>
-        </div>
+        </div> */}
       </div>
 
       {/* Reel badge */}

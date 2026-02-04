@@ -167,6 +167,7 @@ export default function LabPage({ params }: LabPageProps) {
                 publishedDate={paper.published_date}
                 url={paper.url}
                 postId={paper.post_id}
+                imageUrl={paper.post_image_url}
               />
             ))}
           </div>

@@ -6,6 +6,13 @@ services:
     volumes:
       - ollama_data:/root/.ollama
     restart: unless-stopped
+    networks:
+      - re-search-network
 
 volumes:
   ollama_data:
+
+networks:
+  re-search-network:
+    external: true
+    name: project-re-search_default

@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { MessageSquare, Share2 } from "lucide-react";
 import { VoteControl } from "./VoteControl";
 import { useRouter } from "next/navigation";
@@ -62,7 +63,10 @@ function getCommunityColor(name: string): string {
 
 async function handleShare(e: React.MouseEvent, id: number) {
   e.stopPropagation();
-  const shareUrl = `${window.location.origin}/community/post/${id}`;
+  // Get base path from current URL (e.g., /re.search from /re.search/community)
+  const pathMatch = window.location.pathname.match(/^(\/[^/]+)/);
+  const basePath = pathMatch ? pathMatch[1] : "";
+  const shareUrl = `${window.location.origin}${basePath}/community/post/${id}`;
 
   // Helper function to copy using legacy method
   const copyToClipboardLegacy = (text: string): boolean => {
@@ -97,13 +101,16 @@ async function handleShare(e: React.MouseEvent, id: number) {
   // Try modern clipboard API
   try {
     await navigator.clipboard.writeText(shareUrl);
+    toast.success("Link copied to clipboard");
     return;
   } catch (err) {
     // Fall through to legacy method
   }
 
   // Legacy clipboard method
-  copyToClipboardLegacy(shareUrl);
+  if (copyToClipboardLegacy(shareUrl)) {
+    toast.success("Link copied to clipboard");
+  }
 }
 
 export function CommunityPostCard({

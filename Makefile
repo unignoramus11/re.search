@@ -1,5 +1,5 @@
 # =============================================================================
-# Project Hadron - Makefile
+# Project re.search - Makefile
 # =============================================================================
 # Comprehensive build, deployment, and management tool
 # Run 'make help' for available commands
@@ -14,7 +14,7 @@
 # Configuration
 # -----------------------------------------------------------------------------
 SHELL := /bin/bash
-PROJECT_NAME := project-hadron
+PROJECT_NAME := project-re-search
 BACKUP_DIR := db_backups
 MAX_BACKUP_VERSIONS := 10
 
@@ -96,7 +96,7 @@ WARN := [WARN]
 help:
 	@echo ""
 	@echo -e "$(CYAN)=============================================================================$(NC)"
-	@echo -e "$(WHITE)                    Project Hadron - Management Commands$(NC)"
+	@echo -e "$(WHITE)                    Project re.search - Management Commands$(NC)"
 	@echo -e "$(CYAN)=============================================================================$(NC)"
 	@echo ""
 	@echo -e "$(YELLOW)CONTAINER MANAGEMENT$(NC)"
@@ -186,8 +186,8 @@ up: ollama-ensure
 		BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.yml up -d; \
 		echo -e "$(GREEN)$(CHECK) Containers started$(NC)"; \
 	fi; \
-	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
-	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"
+	echo -e "$(GREEN)    Frontend: http://localhost:3000/re.search | http://$$DETECTED_IP:3000/re.search$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:3000/re.search/api | http://$$DETECTED_IP:3000/re.search/api$(NC)"
 
 down:
 	@echo -e "$(BLUE)$(ARROW) Stopping containers...$(NC)"
@@ -204,6 +204,9 @@ logs-backend:
 
 logs-frontend:
 	@docker compose logs -f frontend
+
+logs-nginx:
+	@docker compose logs -f nginx
 
 status:
 	@echo ""
@@ -253,8 +256,8 @@ dev: ollama-ensure
 		BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.yml up -d; \
 		echo -e "$(GREEN)$(CHECK) Development environment ready$(NC)"; \
 	fi; \
-	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
-	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"; \
+	echo -e "$(GREEN)    Frontend: http://localhost:3000/re.search | http://$$DETECTED_IP:3000/re.search$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:3000/re.search/api | http://$$DETECTED_IP:3000/re.search/api$(NC)"; \
 	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
 
 dev-build: ollama-ensure
@@ -279,8 +282,8 @@ dev-build: ollama-ensure
 		BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.yml up -d --build; \
 		echo -e "$(GREEN)$(CHECK) Development environment ready$(NC)"; \
 	fi; \
-	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
-	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"; \
+	echo -e "$(GREEN)    Frontend: http://localhost:3000/re.search | http://$$DETECTED_IP:3000/re.search$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:3000/re.search/api | http://$$DETECTED_IP:3000/re.search/api$(NC)"; \
 	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
 
 backend-shell:
@@ -320,8 +323,8 @@ prod: ollama-ensure
 		BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d; \
 		echo -e "$(GREEN)$(CHECK) Production environment started$(NC)"; \
 	fi; \
-	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
-	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"; \
+	echo -e "$(GREEN)    Frontend: http://localhost:3000/re.search | http://$$DETECTED_IP:3000/re.search$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:3000/re.search/api | http://$$DETECTED_IP:3000/re.search/api$(NC)"; \
 	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
 
 prod-build: ollama-ensure
@@ -346,8 +349,8 @@ prod-build: ollama-ensure
 		BACKEND_HOST=$$DETECTED_IP OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d --build; \
 		echo -e "$(GREEN)$(CHECK) Production environment ready$(NC)"; \
 	fi; \
-	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$$DETECTED_IP:3000$(NC)"; \
-	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$$DETECTED_IP:8000$(NC)"; \
+	echo -e "$(GREEN)    Frontend: http://localhost:3000/re.search | http://$$DETECTED_IP:3000/re.search$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:3000/re.search/api | http://$$DETECTED_IP:3000/re.search/api$(NC)"; \
 	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
 
 prod-build-ip: ollama-ensure
@@ -371,8 +374,8 @@ prod-build-ip: ollama-ensure
 		BACKEND_HOST=$(IP) OLLAMA_HOST=$(OLLAMA_HOST) docker compose -f docker-compose.prod.yml up -d --build; \
 		echo -e "$(GREEN)$(CHECK) Production environment ready$(NC)"; \
 	fi; \
-	echo -e "$(GREEN)    Frontend: http://localhost:3000 | http://$(IP):3000$(NC)"; \
-	echo -e "$(GREEN)    Backend:  http://localhost:8000 | http://$(IP):8000$(NC)"; \
+	echo -e "$(GREEN)    Frontend: http://localhost:3000/re.search | http://$(IP):3000/re.search$(NC)"; \
+	echo -e "$(GREEN)    Backend:  http://localhost:3000/re.search/api | http://$(IP):3000/re.search/api$(NC)"; \
 	echo -e "$(GREEN)    Ollama:   $(OLLAMA_HOST)$(NC)"
 
 # -----------------------------------------------------------------------------
@@ -514,7 +517,7 @@ backup-list:
 # -----------------------------------------------------------------------------
 CRON_SCHEDULE := 0 2 * * *
 CRON_CMD := cd $(shell pwd) && make backup >> $(shell pwd)/$(BACKUP_DIR)/cron.log 2>&1
-CRON_MARKER := \# project-hadron-backup
+CRON_MARKER := \# project-re-search-backup
 
 cron-install:
 	@echo -e "$(BLUE)$(ARROW) Installing backup cron job...$(NC)"
@@ -586,16 +589,18 @@ ifeq ($(OLLAMA_MODE),native)
 	fi
 else ifeq ($(OLLAMA_MODE),docker-gpu)
 	@echo -e "$(BLUE)$(ARROW) Starting Ollama (Docker with GPU)...$(NC)"
-	@if docker compose -f docker-compose.ollama-gpu.yml up -d 2>&1; then \
+	@docker network create project-re-search_default 2>/dev/null || true
+	@if docker compose -p re-search-ollama -f docker-compose.ollama-gpu.yml up -d 2>&1; then \
 		echo -e "$(GREEN)$(CHECK) Ollama container started with GPU support$(NC)"; \
 	else \
 		echo -e "$(YELLOW)$(WARN) GPU mode failed, falling back to CPU mode...$(NC)"; \
-		docker compose -f docker-compose.ollama-cpu.yml up -d; \
+		docker compose -p re-search-ollama -f docker-compose.ollama-cpu.yml up -d; \
 		echo -e "$(GREEN)$(CHECK) Ollama container started (CPU fallback)$(NC)"; \
 	fi
 else
 	@echo -e "$(BLUE)$(ARROW) Starting Ollama (Docker CPU-only)...$(NC)"
-	@docker compose -f docker-compose.ollama-cpu.yml up -d
+	@docker network create project-re-search_default 2>/dev/null || true
+	@docker compose -p re-search-ollama -f docker-compose.ollama-cpu.yml up -d
 	@echo -e "$(GREEN)$(CHECK) Ollama container started (CPU mode)$(NC)"
 endif
 
@@ -618,10 +623,10 @@ ifeq ($(OLLAMA_MODE),native)
 		echo -e "$(INFO) Install via: brew install ollama"; \
 	fi
 else ifeq ($(OLLAMA_MODE),docker-gpu)
-	@docker compose -f docker-compose.ollama-gpu.yml up -d
+	@docker compose -p re-search-ollama -f docker-compose.ollama-gpu.yml up -d
 	@echo -e "$(GREEN)$(CHECK) Ollama started with GPU support$(NC)"
 else
-	@docker compose -f docker-compose.ollama-cpu.yml up -d
+	@docker compose -p re-search-ollama -f docker-compose.ollama-cpu.yml up -d
 	@echo -e "$(GREEN)$(CHECK) Ollama started (CPU mode)$(NC)"
 endif
 
@@ -632,8 +637,8 @@ ifeq ($(OLLAMA_MODE),native)
 	@pkill -x ollama 2>/dev/null || true
 	@echo -e "$(GREEN)$(CHECK) Ollama stopped$(NC)"
 else
-	@docker compose -f docker-compose.ollama-gpu.yml down 2>/dev/null || true
-	@docker compose -f docker-compose.ollama-cpu.yml down 2>/dev/null || true
+	@docker compose -p re-search-ollama -f docker-compose.ollama-gpu.yml down 2>/dev/null || true
+	@docker compose -p re-search-ollama -f docker-compose.ollama-cpu.yml down 2>/dev/null || true
 	@echo -e "$(GREEN)$(CHECK) Ollama container stopped$(NC)"
 endif
 

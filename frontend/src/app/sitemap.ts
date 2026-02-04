@@ -1,42 +1,45 @@
 import type { MetadataRoute } from "next";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://hadron.app";
+  // APP_URL is the domain, BASE_PATH is the path prefix
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://re.search.app";
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+  const fullBaseUrl = `${baseUrl}${basePath}`;
 
   // Static routes
   const staticRoutes: MetadataRoute.Sitemap = [
     {
-      url: baseUrl,
+      url: fullBaseUrl,
       lastModified: new Date(),
       changeFrequency: "daily",
       priority: 1,
     },
     {
-      url: `${baseUrl}/explore`,
+      url: `${fullBaseUrl}/explore`,
       lastModified: new Date(),
       changeFrequency: "hourly",
       priority: 0.9,
     },
     {
-      url: `${baseUrl}/podcasts`,
+      url: `${fullBaseUrl}/podcasts`,
       lastModified: new Date(),
       changeFrequency: "daily",
       priority: 0.8,
     },
     {
-      url: `${baseUrl}/reels`,
+      url: `${fullBaseUrl}/reels`,
       lastModified: new Date(),
       changeFrequency: "daily",
       priority: 0.8,
     },
     {
-      url: `${baseUrl}/community`,
+      url: `${fullBaseUrl}/community`,
       lastModified: new Date(),
       changeFrequency: "hourly",
       priority: 0.8,
     },
     {
-      url: `${baseUrl}/labs`,
+      url: `${fullBaseUrl}/labs`,
       lastModified: new Date(),
       changeFrequency: "weekly",
       priority: 0.7,

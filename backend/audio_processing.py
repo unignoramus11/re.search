@@ -4,6 +4,7 @@ Shared utilities for audio transcription and processing.
 """
 from typing import Tuple, List, Dict, Optional
 import logging
+import os
 
 logger = logging.getLogger(__name__)
 
@@ -125,10 +126,29 @@ def transcribe_with_timestamps(audio_path: str) -> Tuple[List[Dict], float]:
         import torch
         model, device_used = load_whisper_model()
 
+        if not os.path.exists(audio_path):
+            logger.error(f"Audio file not found at: {audio_path}")
+            print(f"ERROR: Audio file not found at: {audio_path}")
+            return [], 0
+
         logger.info(f"Transcribing audio using device: {device_used}")
+        print(f"Transcribing audio from {audio_path} using device: {device_used}")
         result = model.transcribe(audio_path, word_timestamps=True)
 
+        if result is None:
+            logger.error("Whisper transcribe returned None. This indicates a model failure or invalid input.")
+            print("ERROR: Whisper transcribe returned None. Model failure or invalid input.")
+            return [], 0
+            
+        logger.debug(f"Whisper result keys: {result.keys() if result else 'None'}")
+
         words = []
+        # Ensure segments key exists and is not None
+        if "segments" not in result or result["segments"] is None:
+             logger.warning("Whisper result has no 'segments' or it is None")
+             print(f"WARNING: Whisper result has no 'segments' or it is None. Keys: {list(result.keys())}")
+             return [], 0
+
         for seg in result["segments"]:
             for w in seg.get("words", []):
                 words.append({
@@ -150,6 +170,5 @@ def transcribe_with_timestamps(audio_path: str) -> Tuple[List[Dict], float]:
         return words, duration
 
     except Exception as e:
-        logger.error(f"Error transcribing with Whisper: {e}")
-        print(f"Error transcribing with Whisper: {e}")
+        logger.error(f"Error transcribing with Whisper: {e}", exc_info=True)
         return [], 0

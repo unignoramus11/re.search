@@ -63,7 +63,7 @@ if __name__ == "__main__":
     max_papers = int(sys.argv[2]) if len(sys.argv) > 2 else 5
 
     print("=" * 60)
-    print("⚛️ Re.Search Feed Populator")
+    print("⚛️ re.search Feed Populator")
     print("=" * 60)
 
     populate_feed(category, max_papers)

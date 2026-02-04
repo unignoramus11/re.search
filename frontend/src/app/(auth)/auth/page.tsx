@@ -69,7 +69,7 @@ export default function AuthPage() {
         <div className="flex flex-col items-center gap-4 mb-8">
           <Image
             src={`${basePath}/logo.png`}
-            alt="Re.Search Logo"
+            alt="re.search Logo"
             width={80}
             height={80}
             className="w-20 h-20 object-contain"
@@ -77,12 +77,12 @@ export default function AuthPage() {
             unoptimized
           />
           <h1 className="font-bold text-2xl tracking-tight text-white">
-            Re.Search
+            re.search
           </h1>
           <p className="text-ig-secondary text-sm text-center">
             {isLogin ? "Log in " : "Sign up "} to enjoy the magic of{" "}
             <span className="inline-flex items-center gap-1 text-ig-blue font-semibold">
-              Re.Search
+              re.search
             </span>
           </p>
         </div>

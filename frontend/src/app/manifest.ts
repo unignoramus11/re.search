@@ -1,12 +1,12 @@
 import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
-  // Get base path from environment (e.g., '/Re.Search')
+  // Get base path from environment (e.g., '/re.search')
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
   return {
-    name: "Re.Search - Where Ideas Collide",
-    short_name: "Re.Search",
+    name: "re.search - Where Ideas Collide",
+    short_name: "re.search",
     description:
       "A modern social platform for researchers featuring AI-powered content generation, podcast creation, video reels, and community discussions.",
     start_url: `${basePath}/`,

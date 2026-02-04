@@ -6,9 +6,9 @@ import { QueryProvider } from "@/components/providers/QueryProvider";
 import { ServiceWorkerProvider } from "@/components/providers/ServiceWorkerProvider";
 import { AuthGuard } from "@/components/providers/AuthGuard";
 
-const APP_NAME = "Re.Search";
-const APP_DEFAULT_TITLE = "Re.Search - Where Ideas Collide";
-const APP_TITLE_TEMPLATE = "%s | Re.Search";
+const APP_NAME = "re.search";
+const APP_DEFAULT_TITLE = "re.search - Where Ideas Collide";
+const APP_TITLE_TEMPLATE = "%s | re.search";
 const APP_DESCRIPTION =
   "A modern social platform for researchers featuring AI-powered content generation, podcast creation, video reels, and community discussions.";
 
@@ -26,7 +26,7 @@ export const viewport: Viewport = {
 
 // Get base path for metadata URLs
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://Re.Search.app";
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://re.search.app";
 
 export const metadata: Metadata = {
   // Base URL for resolving relative URLs (includes basePath)
@@ -53,9 +53,9 @@ export const metadata: Metadata = {
     "science",
     "education",
   ],
-  authors: [{ name: "Re.Search Team" }],
-  creator: "Re.Search",
-  publisher: "Re.Search",
+  authors: [{ name: "re.search Team" }],
+  creator: "re.search",
+  publisher: "re.search",
 
   // PWA & Mobile - manifest.ts generates /manifest.webmanifest automatically
   appleWebApp: {
@@ -174,7 +174,7 @@ export const metadata: Metadata = {
         url: "/android-icon-192x192.png",
         width: 192,
         height: 192,
-        alt: "Re.Search Logo",
+        alt: "re.search Logo",
       },
     ],
   },

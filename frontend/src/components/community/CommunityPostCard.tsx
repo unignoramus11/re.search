@@ -63,7 +63,7 @@ function getCommunityColor(name: string): string {
 
 async function handleShare(e: React.MouseEvent, id: number) {
   e.stopPropagation();
-  // Get base path from current URL (e.g., /Re.Search from /Re.Search/community)
+  // Get base path from current URL (e.g., /re.search from /re.search/community)
   const pathMatch = window.location.pathname.match(/^(\/[^/]+)/);
   const basePath = pathMatch ? pathMatch[1] : "";
   const shareUrl = `${window.location.origin}${basePath}/community/post/${id}`;

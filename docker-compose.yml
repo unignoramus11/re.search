@@ -7,8 +7,8 @@ services:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/templates:/etc/nginx/templates:ro
     environment:
-      - BASE_PATH=${NEXT_PUBLIC_BASE_PATH:-/Re.Search}
-      - API_ROOT_PATH=${API_ROOT_PATH:-/Re.Search/api}
+      - BASE_PATH=${NEXT_PUBLIC_BASE_PATH:-/re.search}
+      - API_ROOT_PATH=${API_ROOT_PATH:-/re.search/api}
     depends_on:
       - frontend
       - backend
@@ -31,7 +31,7 @@ services:
       - PYTHONUNBUFFERED=1
       - OLLAMA_HOST=${OLLAMA_HOST:-http://ollama:11434}
       - BACKEND_HOST=${BACKEND_HOST:-backend}
-      - API_ROOT_PATH=${API_ROOT_PATH:-/Re.Search/api}
+      - API_ROOT_PATH=${API_ROOT_PATH:-/re.search/api}
     env_file:
       - .env
     command: sh -c "chown -R root:root /data && chmod -R 777 /data && uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload"
@@ -41,7 +41,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       target: dev
-    image: project-Re.Search-frontend:dev
+    image: project-re.search-frontend:dev
     pull_policy: build
     command: sh -c "npm install && npm run dev"
     # ports: <-- Commented out to enforce Nginx access
@@ -51,8 +51,8 @@ services:
       - frontend_node_modules:/app/node_modules # Named volume to bypass stale anon volume
       - frontend_next_data:/app/.next
     environment:
-      # BASE_PATH tells Next.js its URL prefix (e.g., /Re.Search)
-      - NEXT_PUBLIC_BASE_PATH=${NEXT_PUBLIC_BASE_PATH:-/Re.Search}
+      # BASE_PATH tells Next.js its URL prefix (e.g., /re.search)
+      - NEXT_PUBLIC_BASE_PATH=${NEXT_PUBLIC_BASE_PATH:-/re.search}
       # API_URL is derived from BASE_PATH in api.ts, no need to set here
       - WATCHPACK_POLLING=true # Often helps with hot reload in Docker
     depends_on:

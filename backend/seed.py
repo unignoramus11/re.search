@@ -1,5 +1,5 @@
 """
-Comprehensive Seed Script for Re.Search - Where Ideas Collide
+Comprehensive Seed Script for re.search - Where Ideas Collide
 Seeds: Categories, Labs, Default Users, Papers, Posts, Reels, Discussions
 """
 

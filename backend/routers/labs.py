@@ -29,7 +29,7 @@ def lab_to_response(lab: Lab) -> LabResponse:
     """Convert Lab model to LabResponse with image URL"""
     image_url = None
     if lab.image_data:
-        api_root = os.environ.get("API_ROOT_PATH", "/Re.Search/api")
+        api_root = os.environ.get("API_ROOT_PATH", "/re.search/api")
         image_url = f"{api_root}/labs/{lab.id}/image"
     return LabResponse(
         id=lab.id,

@@ -7,8 +7,8 @@ services:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/templates:/etc/nginx/templates:ro
     environment:
-      - BASE_PATH=${NEXT_PUBLIC_BASE_PATH:-/Re.Search}
-      - API_ROOT_PATH=${API_ROOT_PATH:-/Re.Search/api}
+      - BASE_PATH=${NEXT_PUBLIC_BASE_PATH:-/re.search}
+      - API_ROOT_PATH=${API_ROOT_PATH:-/re.search/api}
     depends_on:
       - frontend
       - backend
@@ -30,7 +30,7 @@ services:
       - SQLITE_DB_PATH=/data/database.db
       - BACKEND_HOST=${BACKEND_HOST:-backend}
       - OLLAMA_HOST=${OLLAMA_HOST:-http://ollama:11434}
-      - API_ROOT_PATH=${API_ROOT_PATH:-/Re.Search/api}
+      - API_ROOT_PATH=${API_ROOT_PATH:-/re.search/api}
     env_file:
       - .env
     command: sh -c "chown -R root:root /data && chmod -R 777 /data && uvicorn backend.main:app --host 0.0.0.0 --port 8000"
@@ -41,9 +41,9 @@ services:
       dockerfile: Dockerfile
       target: runner
       args:
-        # BASE_PATH tells Next.js its URL prefix (e.g., /Re.Search)
-        NEXT_PUBLIC_BASE_PATH: ${NEXT_PUBLIC_BASE_PATH:-/Re.Search}
-    image: project-Re.Search-frontend:prod
+        # BASE_PATH tells Next.js its URL prefix (e.g., /re.search)
+        NEXT_PUBLIC_BASE_PATH: ${NEXT_PUBLIC_BASE_PATH:-/re.search}
+    image: project-re.search-frontend:prod
     pull_policy: build
     restart: always
     # ports:
@@ -52,7 +52,7 @@ services:
       - generated_reels:/app/public/generated_reels
     environment:
       # BASE_PATH tells Next.js its URL prefix
-      - NEXT_PUBLIC_BASE_PATH=${NEXT_PUBLIC_BASE_PATH:-/Re.Search}
+      - NEXT_PUBLIC_BASE_PATH=${NEXT_PUBLIC_BASE_PATH:-/re.search}
     depends_on:
       - backend
 

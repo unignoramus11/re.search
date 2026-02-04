@@ -7,12 +7,12 @@ services:
       - ollama_data:/root/.ollama
     restart: unless-stopped
     networks:
-      - Re.Search-network
+      - re.search-network
 
 volumes:
   ollama_data:
 
 networks:
-  Re.Search-network:
+  re.search-network:
     external: true
-    name: project-Re.Search_default
+    name: project-re.search_default

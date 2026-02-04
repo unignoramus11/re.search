@@ -13,14 +13,14 @@ export function Header() {
         {/* Logo Image and Text */}
         <Image
           src={`${basePath}/logo.png`}
-          alt="Re.Search Logo"
+          alt="re.search Logo"
           width={32}
           height={32}
           className="w-8 h-8 object-contain"
           unoptimized
         />
         <h1 className="font-bold text-xl tracking-tight text-white flex items-center gap-1">
-          Re.Search
+          re.search
         </h1>
       </div>
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Comprehensive seed data for Re.Search - Where Ideas Collide
+Comprehensive seed data for re.search - Where Ideas Collide
 Populates the database with realistic sample data for all tables
 """
 

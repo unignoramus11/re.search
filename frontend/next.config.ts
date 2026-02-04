@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// Base path from environment (e.g., '/Re.Search')
+// Base path from environment (e.g., '/re.search')
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 const nextConfig: NextConfig = {

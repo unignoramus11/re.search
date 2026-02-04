@@ -1,4 +1,4 @@
-# ⚛️ Re.Search - Where Ideas Collide
+# ⚛️ re.search - Where Ideas Collide
 
 An AI-powered social hub for researchers that transforms dense academic papers into snackable slide-stories, conversational podcasts, and crisp reels. Built for IIIT-H but universally adaptable—making research discoverable, social, and actually fun.
 
@@ -173,7 +173,7 @@ hackiiit-2026-anotheruselessgroup/
 
 ## 🤝 Contributing
 
-We're an open-source project built for HackIIIT 2026! Thus, the work is not a refined piece, and the team welcomes contributions from the community to enhance and expand Re.Search's capabilities.
+We're an open-source project built for HackIIIT 2026! Thus, the work is not a refined piece, and the team welcomes contributions from the community to enhance and expand re.search's capabilities.
 
 ### How to Contribute
 

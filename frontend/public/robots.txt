@@ -1,5 +1,5 @@
-# Re.Search - Research Platform
-# https://Re.Search.app
+# re.search - Research Platform
+# https://re.search.app
 
 User-agent: *
 Allow: /

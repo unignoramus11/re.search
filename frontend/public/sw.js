@@ -3,7 +3,7 @@
 const params = new URL(self.location.href).searchParams;
 const basePath = params.get("basePath") || "";
 
-const CACHE_NAME = "Re.Search-v1";
+const CACHE_NAME = "re.search-v1";
 const OFFLINE_URL = `${basePath}/offline`;
 
 // Assets to cache on install

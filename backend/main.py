@@ -37,7 +37,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-# Root path for reverse proxy (e.g., '/Re.Search' for Apache)
+# Root path for reverse proxy (e.g., '/re.search' for Apache)
 root_path = os.environ.get("API_ROOT_PATH", "")
 app = FastAPI(lifespan=lifespan, root_path=root_path)
 
@@ -74,7 +74,7 @@ app.include_router(analytics.router)
 
 @app.get("/")
 def read_root():
-    return {"message": "Welcome to Re.Search - Where Ideas Collide"}
+    return {"message": "Welcome to re.search - Where Ideas Collide"}
 
 
 @app.get("/health")

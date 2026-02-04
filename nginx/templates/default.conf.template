@@ -32,7 +32,7 @@ server {
         proxy_redirect ~^(/.*) $scheme://$http_host$1;
     }
 
-    # Redirect /Re.Search to /Re.Search/
+    # Redirect /re.search to /re.search/
     location = ${BASE_PATH} {
         return 301 $scheme://$http_host${BASE_PATH}/;
     }

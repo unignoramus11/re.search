@@ -90,7 +90,7 @@ export function PodcastPlayer({
     if ('mediaSession' in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: title || 'Podcast',
-        artist: 'Project Re.Search',
+        artist: 'Project re.search',
         album: 'Podcasts',
       });
 

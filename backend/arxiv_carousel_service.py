@@ -558,13 +558,14 @@ def generate_gradient_background(
     overlay_draw = ImageDraw.Draw(overlay)
 
     # Add subtle decorative circles
-    random.seed(hash(slide_type) % 1000)  # Consistent pattern per slide type
+    # Use local Random instance to avoid polluting global state
+    rnd = random.Random(hash(slide_type) % 1000)
 
     for _ in range(8):
-        x = random.randint(-100, width + 100)
-        y = random.randint(-100, height + 100)
-        size = random.randint(100, 350)
-        opacity = random.randint(8, 20)
+        x = rnd.randint(-100, width + 100)
+        y = rnd.randint(-100, height + 100)
+        size = rnd.randint(100, 350)
+        opacity = rnd.randint(8, 20)
         overlay_draw.ellipse(
             [x - size, y - size, x + size, y + size], fill=(*accent_color, opacity)
         )

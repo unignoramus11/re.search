@@ -43,7 +43,7 @@ services:
       args:
         # BASE_PATH tells Next.js its URL prefix (e.g., /re.search)
         NEXT_PUBLIC_BASE_PATH: ${NEXT_PUBLIC_BASE_PATH:-/re.search}
-    image: project-re.search-frontend:prod
+    image: project-re-search-frontend:prod
     pull_policy: build
     restart: always
     # ports:

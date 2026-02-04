@@ -41,7 +41,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       target: dev
-    image: project-re.search-frontend:dev
+    image: project-re-search-frontend:dev
     pull_policy: build
     command: sh -c "npm install && npm run dev"
     # ports: <-- Commented out to enforce Nginx access

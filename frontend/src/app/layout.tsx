@@ -7,7 +7,7 @@ import { ServiceWorkerProvider } from "@/components/providers/ServiceWorkerProvi
 import { AuthGuard } from "@/components/providers/AuthGuard";
 
 const APP_NAME = "re.search";
-const APP_DEFAULT_TITLE = "re.search - Where Ideas Collide";
+const APP_DEFAULT_TITLE = "re.search";
 const APP_TITLE_TEMPLATE = "%s | re.search";
 const APP_DESCRIPTION =
   "A modern social platform for researchers featuring AI-powered content generation, podcast creation, video reels, and community discussions.";
@@ -53,9 +53,9 @@ export const metadata: Metadata = {
     "science",
     "education",
   ],
-  authors: [{ name: "re.search Team" }],
-  creator: "re.search",
-  publisher: "re.search",
+  authors: [{ name: "Team Hadron" }],
+  creator: "Team Hadron",
+  publisher: "Team Hadron",
 
   // PWA & Mobile - manifest.ts generates /manifest.webmanifest automatically
   appleWebApp: {

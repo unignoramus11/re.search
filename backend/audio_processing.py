@@ -18,11 +18,27 @@ def transcribe_with_timestamps(audio_path: str) -> Tuple[List[Dict], float]:
         Tuple of (word_timings, total_duration)
         word_timings is a list of {"word": str, "start": float, "end": float}
     """
+    import whisper
+    import torch
+    
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    logger.info(f"Attempting to use device: {device}")
+    
     try:
-        import whisper
-        
-        # Load small model by default as it's faster and accurate enough for clear TTS
-        model = whisper.load_model("base")
+        # Load small model by default
+        # Try loading on the preferred device
+        try:
+            model = whisper.load_model("base", device=device)
+        except RuntimeError as e:
+            if device == "cuda":
+                logger.warning(f"Failed to load Whisper on GPU: {e}. Falling back to CPU.")
+                print(f"Failed to load Whisper on GPU: {e}. Falling back to CPU for transcription.")
+                device = "cpu"
+                model = whisper.load_model("base", device=device)
+            else:
+                raise e
+
+        logger.info(f"Transcribing using device: {device}")
         result = model.transcribe(audio_path, word_timestamps=True)
         
         words = []

@@ -589,6 +589,7 @@ ifeq ($(OLLAMA_MODE),native)
 	fi
 else ifeq ($(OLLAMA_MODE),docker-gpu)
 	@echo -e "$(BLUE)$(ARROW) Starting Ollama (Docker with GPU)...$(NC)"
+	@docker network create project-re-search_default 2>/dev/null || true
 	@if docker compose -p re-search-ollama -f docker-compose.ollama-gpu.yml up -d 2>&1; then \
 		echo -e "$(GREEN)$(CHECK) Ollama container started with GPU support$(NC)"; \
 	else \
@@ -598,6 +599,7 @@ else ifeq ($(OLLAMA_MODE),docker-gpu)
 	fi
 else
 	@echo -e "$(BLUE)$(ARROW) Starting Ollama (Docker CPU-only)...$(NC)"
+	@docker network create project-re-search_default 2>/dev/null || true
 	@docker compose -p re-search-ollama -f docker-compose.ollama-cpu.yml up -d
 	@echo -e "$(GREEN)$(CHECK) Ollama container started (CPU mode)$(NC)"
 endif

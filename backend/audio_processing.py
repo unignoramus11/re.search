@@ -155,7 +155,16 @@ def transcribe_with_timestamps(audio_path: str) -> Tuple[List[Dict], float]:
         print(f"Transcribing audio from {audio_path} using device: {device_used}")
         
         # Pass the audio array directly to transcribe
-        result = model.transcribe(audio, word_timestamps=True)
+        try:
+            result = model.transcribe(audio, word_timestamps=True)
+        except Exception as e:
+            logger.warning(f"Whisper transcription with word_timestamps=True failed: {e}. Retrying without word timestamps.")
+            print(f"WARNING: Whisper word_timestamps failed: {e}. Retrying without word timestamps.")
+            try:
+                result = model.transcribe(audio, word_timestamps=False)
+            except Exception as e2:
+                logger.error(f"Whisper transcription failed completely: {e2}")
+                return [], 0
 
         if result is None:
             logger.error("Whisper transcribe returned None. This indicates a model failure or invalid input.")
@@ -174,12 +183,34 @@ def transcribe_with_timestamps(audio_path: str) -> Tuple[List[Dict], float]:
              return [], duration
 
         for seg in result["segments"]:
-            for w in seg.get("words", []):
-                words.append({
-                    "word": w["word"].strip(),
-                    "start": w["start"],
-                    "end": w["end"]
-                })
+            # If word timestamps were successful
+            if "words" in seg:
+                for w in seg.get("words", []):
+                    words.append({
+                        "word": w["word"].strip(),
+                        "start": w["start"],
+                        "end": w["end"]
+                    })
+            else:
+                # Fallback: Approximate word timings from segment timing
+                segment_text = seg.get("text", "").strip()
+                if not segment_text:
+                    continue
+                    
+                segment_words = segment_text.split()
+                if not segment_words:
+                    continue
+                    
+                seg_start = seg.get("start", 0)
+                seg_end = seg.get("end", 0)
+                duration_per_word = (seg_end - seg_start) / len(segment_words)
+                
+                for i, word in enumerate(segment_words):
+                    words.append({
+                        "word": word,
+                        "start": seg_start + (i * duration_per_word),
+                        "end": seg_start + ((i + 1) * duration_per_word)
+                    })
 
         duration = result["segments"][-1]["end"] if result["segments"] else (len(audio) / SAMPLE_RATE)
 

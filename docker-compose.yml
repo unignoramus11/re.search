@@ -63,3 +63,8 @@ volumes:
   frontend_node_modules:
   frontend_next_data:
   generated_reels:
+
+networks:
+  default:
+    external: true
+    name: project-re-search_default

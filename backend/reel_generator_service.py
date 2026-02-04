@@ -187,12 +187,30 @@ Output ONLY the spoken script (no quotes, no stage directions):"""
 async def select_dynamic_voice() -> Tuple[str, str]:
     """
     Selects a random English voice and describes its persona.
+    Uses SystemRandom to ensure true randomness regardless of global seed state.
+    Includes a robust fallback list of known good voices.
     
     Returns:
         Tuple of (voice_shortname, voice_persona_description)
     """
+    # Robust fallback list of known good high-quality voices
+    FALLBACK_CANDIDATES = [
+        "en-US-GuyNeural",
+        "en-US-JennyNeural", 
+        "en-US-AriaNeural",
+        "en-GB-SoniaNeural",
+        "en-GB-RyanNeural",
+        "en-AU-NatashaNeural",
+        "en-CA-LiamNeural",
+        "en-US-BrianMultilingualNeural"  # The one the user saw, keeping it in the mix
+    ]
+    
+    # Use SystemRandom to bypass any global random.seed() effects
+    secure_random = random.SystemRandom()
+
     try:
         import edge_tts
+        print("🎙️ Listing available voices from edge-tts...")
         voices = await edge_tts.list_voices()
         
         # Filter for ANY English voice
@@ -201,11 +219,23 @@ async def select_dynamic_voice() -> Tuple[str, str]:
             if "en-" in v["ShortName"]
         ]
         
-        if not english_voices:
-            # Fallback
-            return "en-US-GuyNeural", "A generic male American narrator"
-            
-        selected = random.choice(english_voices)
+        print(f"🎙️ Found {len(voices)} total voices, {len(english_voices)} English voices")
+        
+        selected = None
+        
+        if english_voices:
+            # Pick from available dynamic voices
+            selected = secure_random.choice(english_voices)
+        else:
+            print("⚠️ No English voices found! Using fallback list.")
+            # If dynamic list fails, pick random from hardcoded fallback (pseudo-randomly if valid)
+            # Since we can't check validity easily without list, we just pick one.
+            # But wait, if list_voices returned empty, maybe these won't work?
+            # Usually list_voices might fail due to network, but generation might still work if cached?
+            # Safest is to pick one random shortname from candidates
+            shortname = secure_random.choice(FALLBACK_CANDIDATES)
+            return shortname, "A fallback narrator"
+
         shortname = selected["ShortName"]
         gender = selected.get("Gender", "Unknown")
         
@@ -236,8 +266,14 @@ async def select_dynamic_voice() -> Tuple[str, str]:
         return shortname, persona
         
     except Exception as e:
-        print(f"Error selecting voice: {e}")
-        return "en-US-GuyNeural", "A generic male narrator"
+        print(f"❌ Error selecting voice: {e}")
+        import traceback
+        traceback.print_exc()
+        
+        # Fallback to random choice from candidates on error too
+        shortname = secure_random.choice(FALLBACK_CANDIDATES)
+        print(f"⚠️ Using fallback voice due to error: {shortname}")
+        return shortname, "A standard narrator"
 
 
 # -------------------------

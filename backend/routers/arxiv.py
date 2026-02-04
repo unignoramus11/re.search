@@ -551,7 +551,6 @@ async def scan_categories_endpoint(
         create_posts: Whether to create posts for each paper (default: True)
         create_reels: Whether to create reels for each paper (default: True)
     """
-    """
     try:
         # bulk_import_papers performs many network calls and DB writes.
         # DB writes in thread are unsafe if using shared session.

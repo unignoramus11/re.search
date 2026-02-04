@@ -11,6 +11,7 @@ interface VoteControlProps {
   targetId: number;
   initialUserVote?: "up" | "down" | null;
   orientation?: "horizontal" | "vertical";
+  communityColor?: string;
 }
 
 export function VoteControl({ 
@@ -18,7 +19,8 @@ export function VoteControl({
   initialDownvotes, 
   targetId, 
   initialUserVote = null,
-  orientation = "horizontal"
+  orientation = "horizontal",
+  communityColor = "#f97316"
 }: VoteControlProps) {
   const [upvotes, setUpvotes] = useState(initialUpvotes);
   const [downvotes, setDownvotes] = useState(initialDownvotes);
@@ -90,44 +92,58 @@ export function VoteControl({
   const isVertical = orientation === "vertical";
 
   return (
-    <div className={cn(
-      "flex items-center gap-0.5",
-      isVertical ? "flex-col bg-transparent" : "flex-row bg-neutral-800/80 px-2 py-1 rounded-full"
-    )}>
+    <div 
+      className={cn(
+        "flex items-center rounded-lg transition-colors",
+        isVertical ? "flex-col gap-0.5 p-1" : "flex-row gap-0.5 bg-[#21262d] px-1 py-0.5"
+      )}
+      onClick={(e) => e.stopPropagation()}
+    >
       <button 
         onClick={(e) => handleVote("up", e)}
         disabled={isVoting}
         className={cn(
-            "p-1 rounded-md hover:bg-white/10 transition-colors disabled:opacity-50",
-            userVote === "up" ? "text-white" : "text-neutral-400 hover:text-white"
+          "p-1.5 rounded-md transition-all duration-150 disabled:opacity-50",
+          "hover:text-emerald-300 active:bg-[#30363d] active:scale-90",
+          userVote === "up" 
+            ? "text-emerald-400" 
+            : "text-[#8b949e]"
         )}
+        aria-label="Upvote"
       >
         <ArrowBigUp className={cn(
-          isVertical ? "w-6 h-6" : "w-5 h-5", 
-          userVote === "up" && "fill-white"
+          "w-5 h-5 transition-transform", 
+          userVote === "up" && "fill-emerald-400 scale-110"
         )} />
       </button>
       
-      <span className={cn(
-          "font-bold text-center",
-          isVertical ? "text-sm min-w-[24px]" : "text-xs min-w-[20px]",
-          userVote === "up" ? "text-white" : 
-          userVote === "down" ? "text-blue-500" : "text-white"
-      )}>
+      <div 
+        className={cn(
+          "font-semibold text-center tabular-nums min-w-[2ch] transition-colors",
+          isVertical ? "text-xs py-0.5" : "text-xs px-1",
+          userVote === "up" ? "text-emerald-400" : 
+          userVote === "down" ? "text-rose-400" : 
+          "text-[#e6edf3]"
+        )}
+      >
         {score}
-      </span>
+      </div>
       
       <button 
         onClick={(e) => handleVote("down", e)}
         disabled={isVoting}
         className={cn(
-            "p-1 rounded-md hover:bg-white/10 transition-colors disabled:opacity-50",
-            userVote === "down" ? "text-blue-500" : "text-neutral-400 hover:text-blue-400"
+          "p-1.5 rounded-md transition-all duration-150 disabled:opacity-50",
+          "hover:text-rose-300 active:bg-[#30363d] active:scale-90",
+          userVote === "down" 
+            ? "text-rose-400" 
+            : "text-[#8b949e]"
         )}
+        aria-label="Downvote"
       >
         <ArrowBigDown className={cn(
-          isVertical ? "w-6 h-6" : "w-5 h-5", 
-          userVote === "down" && "fill-current"
+          "w-5 h-5 transition-transform", 
+          userVote === "down" && "fill-rose-400 scale-110"
         )} />
       </button>
     </div>

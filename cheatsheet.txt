@@ -1,0 +1,268 @@
+Here is the updated **"Zero to Hero" Ada HPC Guide**, now enriched with practical day-to-day commands, monitoring tools, and robust job submission scripts.
+
+# 📘 The Complete Beginner’s Guide to Ada HPC
+
+## Lesson 1: Onboarding & Access
+
+**Goal:** Get your credentials and log in.
+
+### 1. Applying for an Account
+
+If you are a research student (MS/PhD), apply by emailing `hpc@iiit.ac.in` (CC your advisor) :
+
+* **Subject:** Application for Ada account
+* **Details:** Name, Roll Number, Research Center, Faculty Advisor, Preferred Login ID.
+
+### 2. Logging In
+
+* 
+**Command:** `ssh username@ada.iiit.ac.in` 
+
+
+* 
+**Pro Tip:** If your internet is unstable, use `mosh username@ada.iiit.ac.in` to maintain persistent sessions.
+
+
+
+---
+
+## Lesson 2: Checking Cluster Status
+
+**Goal:** Know which nodes are free before submitting jobs.
+
+* 
+**Check Partition Status:** `sinfo -a` 
+
+
+* **`idle`**: Completely free (Best target).
+* **`mix`**: Partially used, has some free resources.
+* **`alloc`**: Fully busy.
+* **`down/drain`**: Avoid these (broken or maintenance).
+
+
+* 
+**Check GPU Availability:** `pestat -G` 
+
+
+* This gives a quick overview of GPU usage across the cluster to spot free cards.
+
+
+
+---
+
+## Lesson 3: File Management & Transfer
+
+**Goal:** Move data in/out and manage storage quotas.
+
+### 1. Transferring Files (`scp`)
+
+* **Local → Ada (Upload):**
+```bash
+# Upload a file
+scp C:\Users\Path\file.py username@ada.iiit.ac.in:~/project_folder/
+
+# Upload a folder (Recursive -r)
+scp -r C:\Users\Path\folder username@ada.iiit.ac.in:~/project_folder/
+
+```
+
+
+
+
+
+* **Ada → Local (Download):**
+```bash
+# Download a file
+scp username@ada.iiit.ac.in:~/project_folder/log.txt C:\Users\Path\
+
+# Download a folder
+scp -r username@ada.iiit.ac.in:~/project_folder C:\Users\Path\
+
+```
+
+
+
+
+
+
+### 2. Managing Files on Ada
+
+* **Check Size:**
+* `ls -lh file.py`: Size of a single file (Human readable).
+* `du -sh foldername`: Size of a directory (Essential for checking quota).
+
+
+* **Delete:**
+* `rm file.txt`: Delete a file.
+* 
+`rm -rf foldername`: Force delete a folder.
+
+
+
+
+
+---
+
+## Lesson 4: Environment Setup
+
+**Goal:** Install Python libraries properly.
+
+### 1. The Rule of Installation
+
+**Never** install heavy libraries on the Login Node. Always request a compute node first.
+
+### 2. Creating an Environment
+
+1. 
+**Get a Node:** `sinteractive -c 9 -A <your_account>` (Requesting resources to install).
+
+
+2. 
+**Create:** `conda create -n MyEnv python=3.12 -y`.
+
+
+3. **Activate:** `conda activate MyEnv`.
+* *Note:* If conda isn't found, run `source ~/miniconda3/etc/profile.d/conda.sh` first.
+
+
+4. 
+**View Envs:** `conda env list`.
+
+
+
+---
+
+## Lesson 5: Job Submission (The Core Workflow)
+
+**Goal:** Run your training scripts robustly.
+
+### Mode A: Interactive (Debugging)
+
+Use this to code, debug, or install libraries.
+
+```bash
+sinteractive -c 9 -g 1 -p short --time=2:00:00
+
+```
+
+* **-c 9**: Request 9 CPU cores.
+* **-g 1**: Request 1 GPU.
+
+### Mode B: Batch (Production)
+
+Use this for long training runs. This script ensures your data is copied to the fast `/scratch` storage before running, which is critical for performance.
+
+1. Create the script: `nano run_job.sh` 
+**2. Paste the following template:**
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=MyTrainingJob
+#SBATCH --account=research      # or your specific lab account (e.g., irel, cvit)
+#SBATCH --gres=gpu:1            # Number of GPUs
+#SBATCH --cpus-per-task=10      # 10:1 CPU:GPU ratio recommended
+#SBATCH --time=12:00:00         # Max runtime
+#SBATCH --output=training_log_%j.txt
+
+echo "Job Started on $(hostname)"
+
+# 1. Setup Scratch Directory (Fast Temporary Storage)
+export SCRATCH_DIR="/scratch/$USER/$SLURM_JOB_ID"
+mkdir -p $SCRATCH_DIR
+
+# 2. Copy Code/Data to Scratch
+cp -r ~/MyProject/* $SCRATCH_DIR/
+cd $SCRATCH_DIR
+
+# 3. Environment Setup
+source ~/miniconda3/etc/profile.d/conda.sh
+conda activate MyEnv
+
+# 4. Run Training
+echo "Starting Script..."
+python main.py
+echo "Script Finished."
+
+# 5. Copy Results Back to Home
+cp -r $SCRATCH_DIR/checkpoints ~/MyProject/
+# Clean up scratch
+rm -rf $SCRATCH_DIR
+
+```
+
+**3. Submit the job:**
+
+```bash
+sbatch run_job.sh
+
+```
+
+
+
+---
+
+## Lesson 6: Monitoring & Live Debugging
+
+**Goal:** See what your code is doing *right now*.
+
+1. 
+**Check Queue:** `squeue -u username` (See job status/ID).
+
+
+2. **Live Logs:** Watch your output file in real-time.
+```bash
+tail -f training_log_<job_id>.txt
+
+```
+
+
+
+
+
+3. **Live GPU Monitoring:**
+* First, find which node your job is on (from `squeue`).
+* SSH into that node: `ssh gnode057` (replace with your node).
+
+
+* Run: `watch nvidia-smi` to see memory/utilization live.
+
+
+
+---
+
+## Lesson 7: Remote Visualization (Jupyter)
+
+**Goal:** Run Jupyter Notebooks on the server but view them on your laptop.
+
+1. **On Ada (Compute Node):** Start Jupyter on a specific port (e.g., 8889).
+```bash
+jupyter notebook --no-browser --port=8889
+
+```
+
+
+2. **On Laptop:** Tunnel that port to your local machine.
+```bash
+# Syntax: ssh -N -f -L local_port:localhost:remote_port user@ada...
+ssh -N -f -L 8889:localhost:8889 username@ada.iiit.ac.in
+
+```
+
+
+3. **Browser:** Open `localhost:8889` and paste the token provided by the Jupyter command.
+
+---
+
+## ⚡ Quick Cheat Sheet
+
+| Task | Command |
+| --- | --- |
+| **Check Nodes** | `sinfo -a` (Look for 'idle') |
+| **Check GPUs** | `pestat -G` |
+| **My Jobs** | `squeue -u $USER` |
+| **Real-time Log** | `tail -f log_file.txt` |
+| **Interactive** | `sinteractive -c 10 -g 1` |
+| **Submit Job** | `sbatch script.sh` |
+| **Kill Job** | `scancel <job_id>` |
+| **Folder Size** | `du -sh folder_name` |
+| **Best Ratio** | **9 CPUs per 1 GPU** |

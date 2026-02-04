@@ -36,19 +36,38 @@ function getTimeAgo(dateString: string): string {
   return date.toLocaleDateString();
 }
 
+// Sanitize content: strip HTML, trim, and clean up formatting
+function sanitizeContent(content: string): string {
+  // Strip HTML tags
+  let cleaned = content.replace(/<[^>]*>/g, ' ');
+  // Replace multiple spaces/newlines with single space
+  cleaned = cleaned.replace(/\s+/g, ' ');
+  // Trim leading/trailing whitespace and punctuation
+  cleaned = cleaned.trim().replace(/^[^\w]+/, '');
+  // Limit length and add ellipsis if needed
+  if (cleaned.length > 180) {
+    cleaned = cleaned.substring(0, 180).trim();
+    // Don't cut in the middle of a word
+    const lastSpace = cleaned.lastIndexOf(' ');
+    if (lastSpace > 140) {
+      cleaned = cleaned.substring(0, lastSpace);
+    }
+    cleaned += '…';
+  }
+  return cleaned;
+}
+
 // Generate a consistent color from a string
 function getCommunityColor(name: string): string {
   const colors = [
-    "from-orange-500 to-red-500",
-    "from-blue-500 to-indigo-500",
-    "from-green-500 to-emerald-500",
-    "from-purple-500 to-pink-500",
-    "from-yellow-500 to-orange-500",
-    "from-cyan-500 to-blue-500",
-    "from-rose-500 to-pink-500",
-    "from-teal-500 to-green-500",
-    "from-violet-500 to-purple-500",
-    "from-amber-500 to-yellow-500",
+    "#f97316", // orange
+    "#3b82f6", // blue
+    "#10b981", // emerald
+    "#8b5cf6", // purple
+    "#ec4899", // pink
+    "#06b6d4", // cyan
+    "#f59e0b", // amber
+    "#14b8a6", // teal
   ];
 
   // Simple hash function
@@ -129,108 +148,100 @@ export function CommunityPostCard({
 }: CommunityPostCardProps) {
   const router = useRouter();
   const communityColor = explicitColor || getCommunityColor(communityName);
+  const score = upvotes - downvotes;
+  const sanitizedContent = sanitizeContent(content);
 
   return (
     <div
       onClick={() => router.push(`/community/post/${id}`)}
-      className="group bg-neutral-900/50 hover:bg-neutral-800/70 border border-neutral-800 hover:border-neutral-700 rounded-2xl overflow-hidden transition-all duration-200 cursor-pointer active:scale-[0.99] active:bg-neutral-800"
+      className="group relative rounded-xl overflow-hidden transition-all duration-150 cursor-pointer active:scale-[0.98] border-2"
+      style={{
+        background: `linear-gradient(135deg, ${explicitColor || '#3b82f6'}28 0%, transparent 100%), #000000`,
+        borderColor: `${explicitColor || '#3b82f6'}50`
+      }}
     >
-      <div className="flex">
-        {/* Vote Sidebar - Community Color */}
-        <div
-          className={cn(
-            "w-10 flex-shrink-0 flex flex-col items-center py-3 bg-opacity-20",
-            !explicitColor && "bg-gradient-to-b",
-            !explicitColor && communityColor,
-          )}
-          style={
-            explicitColor
-              ? { backgroundColor: explicitColor, opacity: 0.9 }
-              : undefined
-          }
-        >
+      <div className="p-4">
+        {/* Header - Community & Meta */}
+        <div className="flex items-center gap-2 mb-3 text-xs">
+          {/* Community Indicator Dot */}
+          <span
+            className="w-2 h-2 rounded-full flex-shrink-0"
+            style={{ backgroundColor: communityColor }}
+          />
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              router.push(`/community/h/${communityName}`);
+            }}
+            className="font-semibold text-[#e6edf3] hover:text-white active:opacity-70"
+          >
+            h/{communityName}
+          </button>
+          <span className="text-[#484f58]">·</span>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              router.push(`/profile/${author}`);
+            }}
+            className="text-[#8b949e] hover:text-[#c9d1d9] active:text-[#e6edf3] transition-colors"
+          >
+            u/{author}
+          </button>
+
+          {/* Discussion Type Badge */}
+          <span
+            className={cn(
+              "ml-auto px-2 py-0.5 rounded-md text-[10px] font-medium uppercase tracking-wide",
+              discussionType === "question"
+                ? "bg-orange-500/10 text-orange-400 border border-orange-500/20"
+                : discussionType === "collab"
+                  ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
+                  : discussionType === "news"
+                    ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                    : "bg-[#21262d] text-[#8b949e] border border-[#30363d]",
+            )}
+          >
+            {discussionType}
+          </span>
+        </div>
+
+        {/* Title */}
+        <h3 className="font-semibold text-base text-[#e6edf3] leading-snug mb-2">
+          {title}
+        </h3>
+
+        {/* Content Preview */}
+        <p className="text-sm text-[#8b949e] leading-relaxed mb-4 break-words">
+          {sanitizedContent}
+        </p>
+
+        {/* Action Bar */}
+        <div className="flex items-center gap-1 pt-2 border-t border-[#21262d]">
           <VoteControl
             initialUpvotes={upvotes}
             initialDownvotes={downvotes}
             targetId={id}
             initialUserVote={userVote}
-            orientation="vertical"
+            orientation="horizontal"
+            communityColor={communityColor}
           />
-        </div>
+          
+          <button
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-center gap-1.5 text-[#8b949e] hover:text-[#c9d1d9] active:text-[#e6edf3] active:bg-[#21262d] px-3 py-1.5 rounded-lg transition-all duration-150 text-xs font-medium"
+          >
+            <MessageSquare className="w-4 h-4" />
+            <span>{commentsCount}</span>
+          </button>
 
-        {/* Content Area */}
-        <div className="flex-1 p-3 pl-2">
-          {/* Header - Community & Meta */}
-          <div className="flex items-center gap-1.5 mb-2 text-xs flex-wrap">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                router.push(`/community/h/${communityName}`);
-              }}
-              className="font-bold text-white hover:underline"
-            >
-              h/{communityName}
-            </button>
-            <span className="text-neutral-500">•</span>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                router.push(`/profile/${author}`);
-              }}
-              className="text-neutral-400 hover:text-white hover:underline transition-colors"
-            >
-              u/{author}
-            </button>
-            <span className="text-neutral-500">•</span>
-            <span className="text-neutral-500">{getTimeAgo(createdAt)}</span>
+          <button
+            onClick={(e) => handleShare(e, id)}
+            className="flex items-center gap-1.5 text-[#8b949e] hover:text-[#c9d1d9] active:text-[#e6edf3] active:bg-[#21262d] px-3 py-1.5 rounded-lg transition-all duration-150 text-xs font-medium"
+          >
+            <Share2 className="w-4 h-4" />
+          </button>
 
-            {/* Discussion Type Badge */}
-            <span
-              className={cn(
-                "ml-auto px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide",
-                discussionType === "question"
-                  ? "bg-orange-500/20 text-orange-400 border border-orange-500/30"
-                  : discussionType === "collab"
-                    ? "bg-blue-500/20 text-blue-400 border border-blue-500/30"
-                    : discussionType === "news"
-                      ? "bg-green-500/20 text-green-400 border border-green-500/30"
-                      : "bg-neutral-700/50 text-neutral-400 border border-neutral-600/30",
-              )}
-            >
-              {discussionType}
-            </span>
-          </div>
-
-          {/* Title */}
-          <h3 className="font-semibold text-[15px] text-white leading-snug mb-1.5 group-hover:text-white/90">
-            {title}
-          </h3>
-
-          {/* Content Preview */}
-          <p className="text-sm text-neutral-400 line-clamp-2 leading-relaxed mb-3">
-            {content}
-          </p>
-
-          {/* Action Bar */}
-          <div className="flex items-center gap-1 -ml-1.5">
-            <button
-              onClick={(e) => e.stopPropagation()}
-              className="flex items-center gap-1.5 text-neutral-400 hover:bg-neutral-700/50 px-2.5 py-1.5 rounded-full transition-colors text-xs font-medium"
-            >
-              <MessageSquare className="w-4 h-4" />
-              <span>
-                {commentsCount} {commentsCount === 1 ? "Comment" : "Comments"}
-              </span>
-            </button>
-
-            <button
-              onClick={(e) => handleShare(e, id)}
-              className="flex items-center gap-1.5 text-neutral-400 hover:bg-neutral-700/50 px-2.5 py-1.5 rounded-full transition-colors text-xs font-medium"
-            >
-              <Share2 className="w-4 h-4" />
-              <span>Share</span>
-            </button>
-          </div>
+          <span className="ml-auto text-[#6e7681] text-xs">{getTimeAgo(createdAt)}</span>
         </div>
       </div>
     </div>

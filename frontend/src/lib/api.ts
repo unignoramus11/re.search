@@ -417,6 +417,7 @@ class ApiClient {
         `/api/community/communities${joinedOnly ? "?joined_only=true" : ""}`,
       ),
     getMy: () => this.request<any[]>("/api/community/my-communities"),
+    getPinned: () => this.request<any[]>("/api/community/pinned"),
     getById: (id: string | number) =>
       this.request<any>(`/api/community/communities/${id}`),
     create: (data: {
@@ -439,6 +440,14 @@ class ApiClient {
       }),
     leave: (communityId: number) =>
       this.request(`/api/community/communities/${communityId}/leave`, {
+        method: "POST",
+      }),
+    pin: (communityName: string) =>
+      this.request(`/api/community/h/${communityName}/pin`, {
+        method: "POST",
+      }),
+    unpin: (communityName: string) =>
+      this.request(`/api/community/h/${communityName}/unpin`, {
         method: "POST",
       }),
     getMembers: (communityId: number) =>

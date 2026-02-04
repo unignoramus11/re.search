@@ -5,6 +5,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import rehypeHighlight from 'rehype-highlight';
+import 'highlight.js/styles/github-dark.css';
 import {
   Loader2,
   ArrowLeft,
@@ -28,6 +32,7 @@ interface Discussion {
   author_username: string;
   community_id: number;
   community_name: string;
+  community_color?: string;
   upvotes: number;
   downvotes: number;
   user_vote?: "up" | "down" | null;
@@ -129,38 +134,47 @@ function CommentThread({
   currentUsername?: string;
   getTimeAgo: (date: string) => string;
 }) {
-  const maxDepth = 4; // Max nesting level for visual clarity
+  const maxDepth = 4;
   const isAuthor = currentUsername === reply.author_username;
   const canDelete = canModerate || isAuthor;
 
+  // Alternating subtle colors for nesting depth
+  const depthColors = [
+    "border-[#30363d]",
+    "border-blue-500/30",
+    "border-purple-500/30",
+    "border-emerald-500/30",
+    "border-orange-500/30",
+  ];
+
   return (
     <div
-      className={`${depth > 0 ? "ml-4 pl-3 border-l border-neutral-800" : ""}`}
+      className={`${depth > 0 ? `ml-3 pl-3 border-l-2 ${depthColors[depth % depthColors.length]}` : ""}`}
     >
-      <div className="py-2">
-        <div className="flex items-center gap-2 text-xs text-neutral-400 mb-1.5">
+      <div className="py-3">
+        <div className="flex items-center gap-2 text-xs mb-2">
           <Link
             href={`/profile/${reply.author_username}`}
             onClick={(e: React.MouseEvent) => e.stopPropagation()}
-            className="font-semibold text-white hover:underline"
+            className="font-semibold text-[#e6edf3] hover:text-white active:opacity-70"
           >
             {reply.author_username}
           </Link>
-          <span className="text-neutral-600">•</span>
-          <span className="text-neutral-500">
+          <span className="text-[#484f58]">·</span>
+          <span className="text-[#6e7681]">
             {getTimeAgo(reply.created_at)}
           </span>
         </div>
 
-        <p className="text-white/90 text-sm leading-relaxed">{reply.content}</p>
+        <p className="text-[#e6edf3]/90 text-sm leading-relaxed">{reply.content}</p>
 
-        <div className="flex items-center gap-3 mt-2">
+        <div className="flex items-center gap-4 mt-2.5">
           {!isLocked && (
             <button
               onClick={() => onReply(reply.id)}
-              className="flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-300 transition-colors"
+              className="flex items-center gap-1.5 text-xs text-[#8b949e] hover:text-[#c9d1d9] active:text-[#e6edf3] transition-colors py-1"
             >
-              <ReplyIcon className="w-3 h-3" />
+              <ReplyIcon className="w-3.5 h-3.5" />
               Reply
             </button>
           )}
@@ -168,9 +182,9 @@ function CommentThread({
           {canDelete && (
             <button
               onClick={() => onDelete(reply.id)}
-              className="flex items-center gap-1 text-xs text-red-500/70 hover:text-red-400 transition-colors"
+              className="flex items-center gap-1.5 text-xs text-rose-500/70 hover:text-rose-400 active:text-rose-400 transition-colors py-1"
             >
-              <Trash2 className="w-3 h-3" />
+              <Trash2 className="w-3.5 h-3.5" />
               Delete
             </button>
           )}
@@ -313,69 +327,87 @@ export default function PostDetailPage() {
   if (loadingDiscussion) {
     return (
       <div className="flex justify-center py-20 bg-black min-h-full">
-        <Loader2 className="w-8 h-8 animate-spin text-neutral-500" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#484f58]" />
       </div>
     );
   }
 
-  if (!discussion) return <div className="text-white p-10">Post not found</div>;
+  if (!discussion) return <div className="text-[#e6edf3] p-10">Post not found</div>;
 
   return (
     <div className="min-h-full bg-black flex flex-col">
       {/* Header */}
-      <div className="sticky top-0 z-20 bg-neutral-900/95 backdrop-blur-lg border-b border-neutral-800 px-4 py-3 flex items-center gap-3">
+      <div 
+        className="sticky top-0 z-20 bg-black/95 backdrop-blur-xl border-b px-4 py-3 flex items-center gap-3"
+        style={{
+          borderBottomColor: discussion.community_color ? `${discussion.community_color}80` : '#21262d',
+        }}
+      >
         <button
           onClick={() => router.back()}
-          className="text-white hover:bg-white/10 p-1.5 rounded-full transition-colors"
+          className="text-[#e6edf3] hover:bg-[#21262d]/50 active:bg-[#21262d] p-2 rounded-lg transition-colors"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div>
-          <h1 className="font-bold text-white text-base">Thread</h1>
-          <p className="text-xs text-neutral-500">
-            {discussion.reply_count} comments
+          <h1 className="font-semibold text-[#e6edf3] text-base">Thread</h1>
+          <p className="text-xs text-[#6e7681]">
+            {discussion.reply_count} {discussion.reply_count === 1 ? 'comment' : 'comments'}
           </p>
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto pb-4">
         {/* Main Post */}
-        <div className="bg-neutral-900/50 border-b border-neutral-800">
+        <div 
+          className="border-b-2"
+          style={{
+            background: discussion.community_color 
+              ? `linear-gradient(135deg, ${discussion.community_color}28 0%, transparent 100%), #000000`
+              : '#000000',
+            borderBottomColor: discussion.community_color ? `${discussion.community_color}80` : '#21262d',
+          }}
+        >
           {/* Post Header */}
-          <div className="px-4 pt-4 pb-3">
-            <div className="flex items-center gap-1.5 mb-3 text-sm">
+          <div className="px-4 pt-5 pb-4">
+            <div className="flex items-center gap-2 mb-4 text-sm">
               <button
                 onClick={() =>
                   router.push(`/community/h/${discussion.community_name}`)
                 }
-                className="font-bold text-white hover:underline"
+                className="font-semibold text-[#e6edf3] hover:text-white active:opacity-70"
               >
                 h/{discussion.community_name}
               </button>
-              <span className="text-neutral-500">•</span>
-              <span className="text-neutral-400 text-xs">
+              <span className="text-[#484f58]">·</span>
+              <span className="text-[#8b949e] text-xs">
                 <button
                   onClick={() =>
                     router.push(`/profile/${discussion.author_username}`)
                   }
-                  className="hover:text-white hover:underline transition-colors"
+                  className="hover:text-[#c9d1d9] active:text-[#e6edf3] transition-colors"
                 >
                   u/{discussion.author_username}
                 </button>{" "}
-                • {getTimeAgo(discussion.created_at)}
+                · {getTimeAgo(discussion.created_at)}
               </span>
             </div>
 
-            <h1 className="text-xl font-bold text-white mb-3 leading-tight">
+            <h1 className="text-xl font-semibold text-[#e6edf3] mb-4 leading-snug">
               {discussion.title}
             </h1>
-            <div className="text-white/90 text-[15px] leading-relaxed whitespace-pre-wrap">
-              {discussion.content}
+            <div className="prose prose-invert prose-sm max-w-none prose-headings:text-[#e6edf3] prose-p:text-[#8b949e] prose-p:leading-relaxed prose-strong:text-[#e6edf3] prose-code:text-emerald-400 prose-code:bg-[#21262d] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-pre:bg-[#161b22] prose-pre:border prose-pre:border-[#30363d] prose-a:text-blue-400 prose-li:text-[#8b949e] prose-table:border-[#30363d]">
+              <ReactMarkdown 
+                remarkPlugins={[remarkGfm]}
+                rehypePlugins={[rehypeHighlight]}
+              >
+                {discussion.content}
+              </ReactMarkdown>
             </div>
           </div>
 
-          {/* Action Bar - Horizontal Vote Controls */}
-          <div className="px-4 py-3 flex items-center gap-2 border-t border-neutral-800">
+          {/* Action Bar */}
+          <div className="px-4 py-3 flex items-center gap-2 border-t border-[#21262d]">
             <VoteControl
               initialUpvotes={discussion.upvotes}
               initialDownvotes={discussion.downvotes}
@@ -384,35 +416,34 @@ export default function PostDetailPage() {
               orientation="horizontal"
             />
 
-            <button className="flex items-center gap-1.5 text-neutral-400 hover:bg-neutral-700/50 px-3 py-1.5 rounded-full transition-colors text-xs font-medium">
+            <button className="flex items-center gap-1.5 text-[#8b949e] hover:text-[#c9d1d9] active:text-[#e6edf3] active:bg-[#21262d] px-3 py-1.5 rounded-lg transition-all text-xs font-medium">
               <MessageSquare className="w-4 h-4" />
               <span>{discussion.reply_count}</span>
             </button>
 
             <button
               onClick={() => handleShare(discussion)}
-              className="flex items-center gap-1.5 text-neutral-400 hover:bg-neutral-700/50 px-3 py-1.5 rounded-full transition-colors text-xs font-medium"
+              className="flex items-center gap-1.5 text-[#8b949e] hover:text-[#c9d1d9] active:text-[#e6edf3] active:bg-[#21262d] px-3 py-1.5 rounded-lg transition-all text-xs font-medium"
             >
               <Share2 className="w-4 h-4" />
-              <span>Share</span>
             </button>
 
             {discussion.is_locked && (
-              <div className="flex items-center gap-1 text-amber-500 ml-2">
+              <div className="flex items-center gap-1.5 text-amber-500 ml-auto">
                 <Lock className="w-4 h-4" />
-                <span className="text-xs">Locked</span>
+                <span className="text-xs font-medium">Locked</span>
               </div>
             )}
           </div>
         </div>
 
         {/* Comments Section */}
-        <div className="px-4 py-4">
+        <div className="px-4 py-5">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-neutral-400">Comments</h2>
+            <h2 className="text-sm font-medium text-[#8b949e]">Comments</h2>
             {canModerate && (
-              <div className="flex items-center gap-1 text-green-400 text-xs">
-                <Shield className="w-3 h-3" />
+              <div className="flex items-center gap-1.5 text-emerald-400 text-xs">
+                <Shield className="w-3.5 h-3.5" />
                 <span>Moderator</span>
               </div>
             )}
@@ -420,14 +451,16 @@ export default function PostDetailPage() {
 
           {loadingReplies ? (
             <div className="flex justify-center py-8">
-              <Loader2 className="w-6 h-6 animate-spin text-neutral-500" />
+              <Loader2 className="w-6 h-6 animate-spin text-[#484f58]" />
             </div>
           ) : replies?.length === 0 ? (
-            <div className="text-center py-8 text-neutral-500 text-sm">
-              No comments yet. Be the first to comment!
+            <div className="text-center py-12 text-[#6e7681]">
+              <MessageSquare className="w-10 h-10 mx-auto mb-3 opacity-50" />
+              <p className="text-sm">No comments yet</p>
+              <p className="text-xs mt-1">Start the conversation!</p>
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-1">
               {replies?.map((reply) => (
                 <CommentThread
                   key={reply.id}
@@ -446,23 +479,33 @@ export default function PostDetailPage() {
         </div>
       </div>
 
-      {/* Comment Input - Sticky at bottom */}
-      <div className="sticky bottom-3 left-0 right-0 z-40 bg-neutral-900/95 backdrop-blur-lg border-t border-neutral-800 w-full">
+      {/* Comment Input - Floating at bottom */}
+      <div className="sticky bottom-3 left-0 right-0 z-40 mx-3">
         {discussion.is_locked ? (
-          <div className="p-4 flex items-center justify-center gap-2 text-neutral-500">
+          <div 
+            className="bg-black/95 backdrop-blur-xl border rounded-xl p-4 flex items-center justify-center gap-2 text-[#6e7681]"
+            style={{
+              borderColor: discussion.community_color ? `${discussion.community_color}40` : '#30363d',
+            }}
+          >
             <Lock className="w-4 h-4" />
             <span className="text-sm">This discussion is locked</span>
           </div>
         ) : (
-          <div className="p-3">
+          <div 
+            className="bg-black/95 backdrop-blur-xl border rounded-xl p-3 shadow-lg"
+            style={{
+              borderColor: discussion.community_color ? `${discussion.community_color}40` : '#30363d',
+            }}
+          >
             {replyingTo && (
               <div className="flex items-center gap-2 mb-2 px-1">
-                <span className="text-xs text-neutral-400">
+                <span className="text-xs text-[#8b949e]">
                   Replying to a comment
                 </span>
                 <button
                   onClick={cancelReply}
-                  className="text-xs text-red-400 hover:text-red-300"
+                  className="text-xs text-rose-400 hover:text-rose-300 font-medium"
                 >
                   Cancel
                 </button>
@@ -475,7 +518,10 @@ export default function PostDetailPage() {
                 placeholder={
                   replyingTo ? "Write a reply..." : "Add a comment..."
                 }
-                className="flex-1 bg-neutral-800 border border-neutral-700 rounded-full px-4 py-2 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
+                className="flex-1 bg-black border rounded-lg px-4 py-2.5 text-sm text-[#e6edf3] placeholder:text-[#6e7681] focus:outline-none transition-colors"
+                style={{
+                  borderColor: discussion.community_color ? `${discussion.community_color}40` : '#30363d',
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
@@ -486,7 +532,17 @@ export default function PostDetailPage() {
               <button
                 onClick={handleSubmitComment}
                 disabled={!commentText.trim()}
-                className="bg-orange-500 hover:bg-orange-600 text-white p-2.5 rounded-full disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="text-white p-2.5 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-95"
+                style={{
+                  backgroundColor: discussion.community_color || '#10b981',
+                  opacity: !commentText.trim() ? 0.4 : 0.9,
+                }}
+                onMouseEnter={(e) => {
+                  if (commentText.trim()) e.currentTarget.style.opacity = '1';
+                }}
+                onMouseLeave={(e) => {
+                  if (commentText.trim()) e.currentTarget.style.opacity = '0.9';
+                }}
               >
                 <Send className="w-4 h-4" />
               </button>

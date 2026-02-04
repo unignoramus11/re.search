@@ -110,6 +110,7 @@ class CommunityResponse(BaseModel):
     created_at: str
     tags: List[str]
     is_member: bool = False
+    is_pinned: bool = False
     user_role: Optional[str] = None  # "member", "moderator", "admin" - only set for my-communities
 
 
@@ -135,6 +136,7 @@ class DiscussionResponse(BaseModel):
     author_profile_pic: Optional[str]
     community_id: int
     community_name: str
+    community_color: Optional[str] = None
     reply_count: int
     user_vote: Optional[str] = None  # "up", "down", or None
 
@@ -202,6 +204,16 @@ def check_is_moderator(session: Session, user_id: int, community_id: int) -> boo
     return membership is not None and membership.role in ["moderator", "admin"]
 
 
+def check_is_pinned(session: Session, user_id: int, community_id: int) -> bool:
+    """Check if user has pinned this community"""
+    import json
+    user = session.get(User, user_id)
+    if not user:
+        return False
+    pinned = json.loads(user.pinned_communities or "[]")
+    return community_id in pinned
+
+
 def build_discussion_response(
     discussion: Discussion,
     session: Session,
@@ -237,6 +249,7 @@ def build_discussion_response(
         author_profile_pic=author.profile_pic if author else None,
         community_id=community.id if community else 0,
         community_name=community.name if community else "Unknown",
+        community_color=community.color if community else None,
         reply_count=len(reply_count),
         user_vote=user_vote
     )
@@ -262,8 +275,10 @@ async def get_communities(
     result = []
     for c in communities:
         is_member = False
+        is_pinned = False
         if current_user:
             is_member = check_is_member(session, current_user.id, c.id)
+            is_pinned = check_is_pinned(session, current_user.id, c.id)
         
         result.append(CommunityResponse(
             id=c.id,
@@ -276,7 +291,8 @@ async def get_communities(
             member_count=c.member_count,
             created_at=c.created_at.isoformat(),
             tags=eval(c.tags) if c.tags and c.tags != "[]" else [],
-            is_member=is_member
+            is_member=is_member,
+            is_pinned=is_pinned
         ))
     
     return result
@@ -294,8 +310,10 @@ async def get_community(
         raise HTTPException(status_code=404, detail="Community not found")
     
     is_member = False
+    is_pinned = False
     if current_user:
         is_member = check_is_member(session, current_user.id, community.id)
+        is_pinned = check_is_pinned(session, current_user.id, community.id)
     
     return CommunityResponse(
         id=community.id,
@@ -308,7 +326,8 @@ async def get_community(
         member_count=community.member_count,
         created_at=community.created_at.isoformat(),
         tags=eval(community.tags) if community.tags and community.tags != "[]" else [],
-        is_member=is_member
+        is_member=is_member,
+        is_pinned=is_pinned
     )
 
 
@@ -1034,3 +1053,98 @@ async def get_personalized_feed(
     ).all()
     
     return [build_discussion_response(d, session, current_user) for d in discussions]
+
+
+# --- Pin/Unpin Community Endpoints ---
+
+@router.post("/h/{community_name}/pin", status_code=200)
+async def pin_community(
+    community_name: str,
+    current_user: User = Depends(get_current_user_required),
+    session: Session = Depends(get_session)
+):
+    """Pin a community for quick access"""
+    import json
+    
+    # Find community
+    community = session.exec(
+        select(Community).where(Community.name == community_name)
+    ).first()
+    if not community:
+        raise HTTPException(status_code=404, detail="Community not found")
+    
+    # Get current pinned communities
+    pinned = json.loads(current_user.pinned_communities or "[]")
+    
+    # Add if not already pinned
+    if community.id not in pinned:
+        pinned.append(community.id)
+        current_user.pinned_communities = json.dumps(pinned)
+        session.add(current_user)
+        session.commit()
+    
+    return {"message": "Community pinned successfully", "pinned": True}
+
+
+@router.post("/h/{community_name}/unpin", status_code=200)
+async def unpin_community(
+    community_name: str,
+    current_user: User = Depends(get_current_user_required),
+    session: Session = Depends(get_session)
+):
+    """Unpin a community"""
+    import json
+    
+    # Find community
+    community = session.exec(
+        select(Community).where(Community.name == community_name)
+    ).first()
+    if not community:
+        raise HTTPException(status_code=404, detail="Community not found")
+    
+    # Get current pinned communities
+    pinned = json.loads(current_user.pinned_communities or "[]")
+    
+    # Remove if pinned
+    if community.id in pinned:
+        pinned.remove(community.id)
+        current_user.pinned_communities = json.dumps(pinned)
+        session.add(current_user)
+        session.commit()
+    
+    return {"message": "Community unpinned successfully", "pinned": False}
+
+
+@router.get("/pinned", response_model=List[CommunityResponse])
+async def get_pinned_communities(
+    current_user: User = Depends(get_current_user_required),
+    session: Session = Depends(get_session)
+):
+    """Get user's pinned communities"""
+    import json
+    
+    pinned_ids = json.loads(current_user.pinned_communities or "[]")
+    
+    if not pinned_ids:
+        return []
+    
+    communities = session.exec(
+        select(Community).where(Community.id.in_(pinned_ids))
+    ).all()
+    
+    return [
+        CommunityResponse(
+            id=c.id,
+            name=c.name,
+            display_name=c.display_name,
+            description=c.description,
+            research_field=c.research_field or "General",
+            icon_url=c.icon_url,
+            banner_url=c.banner_url,
+            member_count=c.member_count,
+            created_at=c.created_at.isoformat(),
+            tags=json.loads(c.tags or "[]"),
+            is_member=check_is_member(session, current_user.id, c.id)
+        )
+        for c in communities
+    ]

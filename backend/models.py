@@ -79,6 +79,8 @@ class User(SQLModel, table=True):
     )
     # For now, simplistic following (can be N:N link table later)
     followed_labs: Optional[str] = Field(default="[]")  # JSON string of lab IDs
+    # Pinned communities for quick access
+    pinned_communities: Optional[str] = Field(default="[]")  # JSON array of community IDs
 
 
 class Lab(SQLModel, table=True):

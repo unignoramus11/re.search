@@ -22,9 +22,13 @@ import {
   Filter,
 } from "lucide-react";
 import { CommunityPostCard } from "@/components/community/CommunityPostCard";
+import { AdaHPCGuide } from "@/components/community/AdaHPCGuide";
 import { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { DISCUSSION_TYPES } from "@/lib/constants";
+
+// Special communities with custom UIs
+const SPECIAL_COMMUNITIES = ["BeginnerTooltips", "beginnertooltips"];
 
 interface Community {
   id: number;
@@ -339,14 +343,22 @@ export default function CommunityDetailPage() {
 
   if (loadingCommunity) {
     return (
-      <div className="flex justify-center py-20 bg-black min-h-full">
-        <Loader2 className="w-8 h-8 animate-spin text-neutral-500" />
+      <div className="flex justify-center py-20 bg-[#0d1117] min-h-full">
+        <Loader2 className="w-8 h-8 animate-spin text-[#484f58]" />
       </div>
     );
   }
 
   if (!community) {
-    return <div className="text-white p-10">Community not found</div>;
+    return <div className="text-[#e6edf3] p-10">Community not found</div>;
+  }
+
+  // Check if this is a special community with custom UI
+  const isSpecialCommunity = SPECIAL_COMMUNITIES.includes(community.name);
+
+  // Render special UI for BeginnerTooltips
+  if (isSpecialCommunity) {
+    return <AdaHPCGuide />;
   }
 
   const filteredDiscussions = uniqueDiscussions?.filter(
@@ -357,32 +369,35 @@ export default function CommunityDetailPage() {
     <div className="min-h-full bg-black pb-24">
       {/* Header */}
       <div
-        className="sticky top-0 z-20 bg-neutral-900/95 backdrop-blur-lg border-b border-neutral-800 transition-colors duration-300"
+        className="sticky top-0 z-20 backdrop-blur-xl border-b transition-colors duration-300"
         style={
           community.color
             ? {
-                backgroundColor: community.color,
+                backgroundColor: community.color + "e6",
                 borderColor: "rgba(255,255,255,0.1)",
               }
-            : undefined
+            : {
+                backgroundColor: "rgba(22, 27, 34, 0.95)",
+                borderColor: "#21262d",
+              }
         }
       >
         <div className="px-4 py-3 flex items-center gap-3">
           <button
             onClick={() => router.back()}
-            className="text-white hover:bg-white/10 p-1.5 rounded-full transition-colors"
+            className="text-white hover:bg-white/5 active:bg-white/10 p-2 rounded-lg transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="flex-1">
-            <h1 className="font-bold text-white text-base">
+            <h1 className="font-semibold text-white text-base">
               {community.display_name}
             </h1>
-            <p className="text-xs text-neutral-500">h/{community.name}</p>
+            <p className="text-xs text-white/60">h/{community.name}</p>
           </div>
           <button
             onClick={handleShare}
-            className="text-white hover:bg-white/10 p-1.5 rounded-full transition-colors"
+            className="text-white hover:bg-white/5 active:bg-white/10 p-2 rounded-lg transition-colors"
             title="Share community"
           >
             <Share2 className="w-5 h-5" />
@@ -391,10 +406,10 @@ export default function CommunityDetailPage() {
             onClick={handleJoinLeave}
             disabled={joinMutation.isPending || leaveMutation.isPending}
             className={cn(
-              "font-bold px-4 py-1.5 rounded-full text-sm transition-colors flex items-center gap-1.5",
+              "font-medium px-4 py-2 rounded-lg text-sm transition-all duration-150 flex items-center gap-1.5",
               isMember
-                ? "bg-neutral-700 text-white hover:bg-red-600"
-                : "bg-white text-black hover:bg-white/90",
+                ? "bg-white/20 text-white active:bg-rose-500 border border-white/20"
+                : "bg-white text-[#0d1117] active:bg-white/90",
               (joinMutation.isPending || leaveMutation.isPending) &&
                 "opacity-50",
             )}
@@ -414,23 +429,22 @@ export default function CommunityDetailPage() {
       </div>
 
       {/* Community Info */}
-      <div className="px-4 py-4 border-b border-neutral-800 bg-neutral-900/30">
-        <p className="text-sm text-white/80 leading-relaxed mb-3">
+      <div className="px-4 py-5 border-b border-[#21262d] bg-[#161b22]/50">
+        <p className="text-sm text-[#e6edf3]/80 leading-relaxed mb-4">
           {community.description}
         </p>
 
         {/* User Role Text */}
         {(userRole || isSuperAdmin) && (
-          <p className="text-xs font-medium text-neutral-400 mb-2">
+          <p className="text-xs font-medium text-[#8b949e] mb-3">
             You are a{" "}
             <span
               className={cn(
-                "text-white",
                 userRole === "admin" || isSuperAdmin
                   ? "text-purple-400"
                   : userRole === "moderator"
-                    ? "text-green-400"
-                    : "text-neutral-300",
+                    ? "text-emerald-400"
+                    : "text-[#e6edf3]",
               )}
             >
               {(userRole || (isSuperAdmin ? "SUPER ADMIN" : "")).toUpperCase()}
@@ -439,13 +453,13 @@ export default function CommunityDetailPage() {
           </p>
         )}
 
-        <div className="flex items-center gap-4 text-xs text-neutral-400">
+        <div className="flex items-center gap-3 text-xs text-[#8b949e] flex-wrap">
           <div className="flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5" />
             <span>{community.member_count.toLocaleString()} members</span>
           </div>
-          <span className="w-1 h-1 rounded-full bg-neutral-700" />
-          <span className="px-2.5 py-1 bg-neutral-800 rounded-md text-neutral-300 font-medium border border-neutral-700/50">
+          <span className="w-1 h-1 rounded-full bg-[#30363d]" />
+          <span className="px-2.5 py-1 bg-[#21262d] rounded-md text-[#e6edf3] font-medium border border-[#30363d]">
             {community.research_field}
           </span>
 
@@ -453,10 +467,10 @@ export default function CommunityDetailPage() {
             userRole === "moderator" ||
             isSuperAdmin) && (
             <>
-              <span className="w-1 h-1 rounded-full bg-neutral-700" />
+              <span className="w-1 h-1 rounded-full bg-[#30363d]" />
               <button
                 onClick={() => setShowMembers(!showMembers)}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white transition-colors border border-neutral-700/50"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#21262d] hover:bg-[#262c36] active:bg-[#30363d] text-[#e6edf3] transition-colors border border-[#30363d]"
               >
                 <Settings className="w-3.5 h-3.5" />
                 Manage
@@ -469,15 +483,15 @@ export default function CommunityDetailPage() {
       {/* Members Management Panel (for admins/mods/super admins) */}
       {showMembers &&
         (userRole === "admin" || userRole === "moderator" || isSuperAdmin) && (
-          <div className="px-4 py-4 border-b border-neutral-800 bg-neutral-900/50">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                <Shield className="w-4 h-4 text-green-400" />
+          <div className="px-4 py-4 border-b border-[#21262d] bg-[#161b22]/80">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-sm font-semibold text-[#e6edf3] flex items-center gap-2">
+                <Shield className="w-4 h-4 text-emerald-400" />
                 Member Management
               </h3>
               <button
                 onClick={() => setShowMembers(false)}
-                className="text-neutral-500 hover:text-white"
+                className="text-[#8b949e] hover:text-[#c9d1d9] active:text-[#e6edf3] p-1 rounded transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -487,15 +501,15 @@ export default function CommunityDetailPage() {
               {members?.map((member) => (
                 <div
                   key={member.id}
-                  className="flex items-center justify-between bg-neutral-800/50 rounded-lg px-3 py-2"
+                  className="flex items-center justify-between bg-[#21262d] rounded-lg px-3 py-2.5 border border-[#30363d]"
                 >
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-pink-500 flex items-center justify-center text-white text-xs font-bold">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-blue-500 flex items-center justify-center text-white text-xs font-bold">
                       {member.username[0].toUpperCase()}
                     </div>
                     <div>
-                      <p className="text-sm text-white">{member.username}</p>
-                      <p className="text-xs text-neutral-500">
+                      <p className="text-sm text-[#e6edf3]">{member.username}</p>
+                      <p className="text-xs text-[#6e7681]">
                         {member.full_name || "Member"}
                       </p>
                     </div>
@@ -511,7 +525,7 @@ export default function CommunityDetailPage() {
                         })
                       }
                       disabled={updateRoleMutation.isPending}
-                      className="bg-neutral-700 border border-neutral-600 rounded px-2 py-1 text-xs text-white"
+                      className="bg-[#0d1117] border border-[#30363d] rounded-lg px-2 py-1.5 text-xs text-[#e6edf3] focus:outline-none focus:border-[#484f58]"
                     >
                       <option value="member">Member</option>
                       <option value="moderator">Moderator</option>
@@ -520,12 +534,12 @@ export default function CommunityDetailPage() {
                   ) : (
                     <span
                       className={cn(
-                        "px-2 py-0.5 rounded-full text-xs",
+                        "px-2 py-1 rounded-md text-xs font-medium",
                         member.role === "admin"
-                          ? "bg-blue-500/30 text-blue-300"
+                          ? "bg-blue-500/20 text-blue-400"
                           : member.role === "moderator"
-                            ? "bg-green-500/30 text-green-300"
-                            : "bg-neutral-600 text-neutral-300",
+                            ? "bg-emerald-500/20 text-emerald-400"
+                            : "bg-[#30363d] text-[#8b949e]",
                       )}
                     >
                       {member.role}
@@ -538,17 +552,17 @@ export default function CommunityDetailPage() {
         )}
 
       {/* Sort Controls + Create Post */}
-      <div className="sticky top-[52px] z-10 bg-black/95 backdrop-blur border-b border-neutral-800 px-4 py-2 flex items-center gap-2">
-        <div className="flex gap-2">
-          {["new", "top", "hot"].map((sort) => (
+      <div className="sticky top-[52px] z-10 bg-black/95 backdrop-blur-xl border-b border-[#21262d] px-4 py-2.5 flex items-center gap-2">
+        <div className="flex gap-1.5">
+          {["new", "top"].map((sort) => (
             <button
               key={sort}
               onClick={() => setSortBy(sort)}
               className={cn(
-                "px-3 py-1.5 rounded-full text-sm font-medium transition-colors capitalize",
+                "px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 capitalize",
                 sortBy === sort
-                  ? "bg-white text-black"
-                  : "text-neutral-400 hover:bg-neutral-800",
+                  ? "bg-[#e6edf3] text-[#0d1117]"
+                  : "text-[#8b949e] hover:text-[#c9d1d9] active:bg-[#21262d] active:text-[#e6edf3]",
               )}
             >
               {sort}
@@ -558,7 +572,13 @@ export default function CommunityDetailPage() {
 
         <button
           onClick={handleCreatePost}
-          className="ml-auto bg-orange-500 hover:bg-orange-600 text-white px-3 py-1.5 rounded-full text-sm font-medium transition-colors flex items-center gap-1.5"
+          className="ml-auto text-white px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 flex items-center gap-1.5 active:scale-95"
+          style={{
+            backgroundColor: community.color || '#10b981',
+            opacity: 0.9
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.opacity = '1'}
+          onMouseLeave={(e) => e.currentTarget.style.opacity = '0.9'}
         >
           <Plus className="w-4 h-4" />
           Post
@@ -571,15 +591,15 @@ export default function CommunityDetailPage() {
         className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2"
       >
         {showFilters && (
-          <div className="bg-neutral-900/95 backdrop-blur border border-neutral-800 p-2 rounded-xl shadow-2xl flex flex-col gap-1.5 min-w-[140px] animate-in slide-in-from-bottom-2 fade-in duration-200">
+          <div className="bg-[#161b22]/95 backdrop-blur-xl border border-[#30363d] p-2 rounded-xl shadow-2xl flex flex-col gap-1 min-w-[160px] animate-in slide-in-from-bottom-2 fade-in duration-200">
             <button
               onClick={() => {
                 setSelectedTag(null);
                 setShowFilters(false);
               }}
               className={cn(
-                "px-3 py-2 rounded-lg text-sm font-medium transition-colors text-left w-full hover:bg-neutral-800",
-                !selectedTag ? "bg-white/10 text-white" : "text-neutral-400",
+                "px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 text-left w-full",
+                !selectedTag ? "bg-[#21262d] text-[#e6edf3]" : "text-[#8b949e] hover:text-[#c9d1d9] active:bg-[#21262d] active:text-[#e6edf3]",
               )}
             >
               All Posts
@@ -594,10 +614,10 @@ export default function CommunityDetailPage() {
                   setShowFilters(false);
                 }}
                 className={cn(
-                  "px-3 py-2 rounded-lg text-sm font-medium transition-colors text-left w-full hover:bg-neutral-800",
+                  "px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 text-left w-full",
                   selectedTag === type.value
-                    ? "bg-white/10 text-white"
-                    : "text-neutral-400",
+                    ? "bg-[#21262d] text-[#e6edf3]"
+                    : "text-[#8b949e] hover:text-[#c9d1d9] active:bg-[#21262d] active:text-[#e6edf3]",
                 )}
               >
                 {type.label}
@@ -608,25 +628,25 @@ export default function CommunityDetailPage() {
         <button
           onClick={() => setShowFilters(!showFilters)}
           className={cn(
-            "p-3 rounded-full shadow-lg transition-all active:scale-95 border",
+            "p-3.5 rounded-xl shadow-lg transition-all duration-150 active:scale-95 border",
             selectedTag || showFilters
-              ? "bg-white text-black border-white"
-              : "bg-neutral-900 text-white border-neutral-800 hover:bg-neutral-800",
+              ? "bg-[#e6edf3] text-[#0d1117] border-[#e6edf3]"
+              : "bg-[#21262d] text-[#e6edf3] border-[#30363d] hover:bg-[#262c36] active:bg-[#30363d]",
           )}
         >
           {showFilters ? (
-            <X className="w-6 h-6" />
+            <X className="w-5 h-5" />
           ) : (
-            <Filter className="w-6 h-6" />
+            <Filter className="w-5 h-5" />
           )}
         </button>
       </div>
 
       {/* Posts */}
-      <div className="p-2 sm:p-4 max-w-2xl mx-auto">
+      <div className="p-3 sm:p-4 max-w-2xl mx-auto">
         {loadingDiscussions ? (
           <div className="flex justify-center py-10">
-            <Loader2 className="w-8 h-8 animate-spin text-neutral-500" />
+            <Loader2 className="w-8 h-8 animate-spin text-[#484f58]" />
           </div>
         ) : (
           <div className="space-y-3">
@@ -654,17 +674,22 @@ export default function CommunityDetailPage() {
             })}
 
             {!filteredDiscussions?.length && (
-              <div className="text-center py-20 text-neutral-500">
-                <p>
+              <div className="text-center py-20 text-[#6e7681]">
+                <p className="text-base">
                   No discussions found
                   {selectedTag
                     ? ` for ${DISCUSSION_TYPES.find((t) => t.value === selectedTag)?.label}`
                     : ""}
-                  .
                 </p>
                 <button
                   onClick={handleCreatePost}
-                  className="mt-4 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-full text-sm font-medium transition-colors"
+                  className="mt-4 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all active:scale-95"
+                  style={{
+                    backgroundColor: community.color || '#10b981',
+                    opacity: 0.9
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.opacity = '1'}
+                  onMouseLeave={(e) => e.currentTarget.style.opacity = '0.9'}
                 >
                   Create the first post
                 </button>
@@ -675,7 +700,7 @@ export default function CommunityDetailPage() {
             {(hasNextPage || isFetchingNextPage) && (
               <div className="py-4 flex justify-center">
                 {isFetchingNextPage && (
-                  <Loader2 className="w-6 h-6 animate-spin text-neutral-500" />
+                  <Loader2 className="w-6 h-6 animate-spin text-[#484f58]" />
                 )}
               </div>
             )}

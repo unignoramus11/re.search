@@ -42,25 +42,25 @@ export default function CommunityPage() {
 
   return (
     <div className="min-h-full bg-black pb-24">
-      {/* Sub-Header (Reddit style) */}
-      <div className="sticky top-0 z-10 bg-ig-elevated/80 backdrop-blur border-b border-ig-stroke px-4 py-2">
+      {/* Sub-Header */}
+      <div className="sticky top-0 z-10 bg-black/80 backdrop-blur-xl border-b border-[#21262d] px-4 py-2">
          <CommunityList showJoined={showJoined} setShowJoined={setShowJoined} />
       </div>
 
       {/* Floating Filter Button */}
       <div ref={filterRef} className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2">
          {showFilters && (
-            <div className="bg-neutral-900/95 backdrop-blur border border-neutral-800 p-2 rounded-xl shadow-2xl flex flex-col gap-1.5 min-w-[140px] animate-in slide-in-from-bottom-2 fade-in duration-200">
+            <div className="bg-[#161b22]/95 backdrop-blur-xl border border-[#30363d] p-2 rounded-xl shadow-2xl flex flex-col gap-1 min-w-[160px] animate-in slide-in-from-bottom-2 fade-in duration-200">
                <button
                   onClick={() => {
                       setSelectedTag(null);
                       setShowFilters(false);
                   }}
                   className={cn(
-                    "px-3 py-2 rounded-lg text-sm font-medium transition-colors text-left w-full hover:bg-neutral-800",
+                    "px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 text-left w-full",
                      !selectedTag 
-                       ? "bg-white/10 text-white" 
-                       : "text-neutral-400"
+                       ? "bg-[#21262d] text-[#e6edf3]" 
+                       : "text-[#8b949e] hover:text-[#c9d1d9] active:bg-[#21262d] active:text-[#e6edf3]"
                   )}
               >
                   All Posts
@@ -73,10 +73,10 @@ export default function CommunityPage() {
                         setShowFilters(false);
                     }}
                     className={cn(
-                        "px-3 py-2 rounded-lg text-sm font-medium transition-colors text-left w-full hover:bg-neutral-800",
+                        "px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 text-left w-full",
                         selectedTag === type.value
-                            ? "bg-white/10 text-white"
-                            : "text-neutral-400"
+                            ? "bg-[#21262d] text-[#e6edf3]"
+                            : "text-[#8b949e] hover:text-[#c9d1d9] active:bg-[#21262d] active:text-[#e6edf3]"
                     )}
                   >
                       {type.label}
@@ -87,24 +87,24 @@ export default function CommunityPage() {
          <button 
            onClick={() => setShowFilters(!showFilters)}
            className={cn(
-               "p-3 rounded-full shadow-lg transition-all active:scale-95 border",
+               "p-3.5 rounded-xl shadow-lg transition-all duration-150 active:scale-95 border",
                selectedTag || showFilters
-                ? "bg-white text-black border-white"
-                : "bg-neutral-900 text-white border-neutral-800 hover:bg-neutral-800"
+                ? "bg-[#e6edf3] text-[#0d1117] border-[#e6edf3]"
+                : "bg-[#21262d] text-[#e6edf3] border-[#30363d] hover:bg-[#262c36] active:bg-[#30363d]"
            )}
          >
-           {showFilters ? <X className="w-6 h-6" /> : <Filter className="w-6 h-6" />}
+           {showFilters ? <X className="w-5 h-5" /> : <Filter className="w-5 h-5" />}
          </button>
       </div>
 
       {/* Feed */}
-      <div className="p-2 sm:p-4 max-w-2xl mx-auto">
+      <div className="p-3 sm:p-4 max-w-2xl mx-auto">
         {isLoading ? (
           <div className="flex justify-center py-10">
-            <Loader2 className="w-8 h-8 animate-spin text-ig-secondary" />
+            <Loader2 className="w-8 h-8 animate-spin text-[#484f58]" />
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-3">
             {filteredDiscussions?.map((post: any) => (
               <CommunityPostCard
                 id={post.id}
@@ -124,8 +124,9 @@ export default function CommunityPage() {
             ))}
              
              {!filteredDiscussions?.length && (
-                 <div className="text-center py-20 text-ig-secondary">
-                     <p>No discussions found{selectedTag ? ` for ${DISCUSSION_TYPES.find(t => t.value === selectedTag)?.label}` : ""}.</p>
+                 <div className="text-center py-20 text-[#8b949e]">
+                     <p className="text-base">No discussions found{selectedTag ? ` for ${DISCUSSION_TYPES.find(t => t.value === selectedTag)?.label}` : ""}.</p>
+                     <p className="text-sm mt-2 text-[#6e7681]">Be the first to start a conversation!</p>
                  </div>
              )}
           </div>

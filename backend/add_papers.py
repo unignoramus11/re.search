@@ -15,7 +15,8 @@ def load_json_file(filename: str) -> list:
         f"seed_databank/{filename}",
         f"../seed_databank/{filename}",
         f"/app/seed_databank/{filename}",
-        os.path.join(os.path.dirname(__file__), "..", "seed_databank", filename),
+        os.path.join(os.path.dirname(__file__), "..",
+                     "seed_databank", filename),
     ]
 
     for path in paths_to_try:
@@ -102,6 +103,11 @@ def add_papers():
             traceback.print_exc()
             skipped_count += 1
             continue
+
+        # Wait 2 minutes before processing the next paper
+        if i < total:
+            print(f"      ⏳ Waiting 2 minutes before next upload...")
+            time.sleep(120)  # 120 seconds = 2 minutes
 
     print("\n" + "=" * 60)
     print("✅ Paper Addition Complete!")

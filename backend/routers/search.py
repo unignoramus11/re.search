@@ -163,7 +163,7 @@ def serialize_discussion(discussion: Discussion) -> dict:
 # --- Search Endpoint ---
 
 @router.get("", response_model=SearchResults)
-async def unified_search(
+def unified_search(
     q: str = Query(..., min_length=1, description="Search query"),
     limit: int = Query(10, ge=1, le=50, description="Results per category"),
     session: Session = Depends(get_session)

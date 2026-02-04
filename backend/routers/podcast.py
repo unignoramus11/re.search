@@ -59,6 +59,8 @@ class PaperSearchResponse(BaseModel):
     podcast_id: Optional[int] = None
 
 
+from ..utils.async_utils import run_sync
+
 @router.get("/search-papers", response_model=List[PaperSearchResponse])
 async def search_papers_for_podcast(
     query: str, max_results: int = 10, session: Session = Depends(get_session)
@@ -68,7 +70,7 @@ async def search_papers_for_podcast(
     """
     try:
         # Fetch papers from arXiv
-        papers = fetch_arxiv_papers(query, max_results)
+        papers = await run_sync(fetch_arxiv_papers, query, max_results)
 
         results = []
         for paper_data in papers:

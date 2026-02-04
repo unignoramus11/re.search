@@ -417,6 +417,13 @@ async def generate_reel_from_arxiv(
     Returns:
         Tuple of (success, video_path, script, duration)
     """
+    import functools
+    
+    async def run_sync(func, *args, **kwargs):
+        """Run a synchronous function in a separate thread."""
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(None, functools.partial(func, *args, **kwargs))
+
     # Ensure output directory exists
     os.makedirs(output_dir, exist_ok=True)
     
@@ -425,7 +432,8 @@ async def generate_reel_from_arxiv(
         try:
             # 1. Fetch paper from arXiv
             print(f"📄 Fetching paper {arxiv_id} from arXiv...")
-            papers = fetch_arxiv_papers(f"id:{arxiv_id}", max_results=1)
+            # Run blocking fetch in executor
+            papers = await run_sync(fetch_arxiv_papers, f"id:{arxiv_id}", max_results=1)
             
             if not papers:
                 return False, None, None, None
@@ -441,7 +449,8 @@ async def generate_reel_from_arxiv(
             
             # 3. Generate script using Gemini
             print("✍️ Generating reel script...")
-            script = generate_reel_script(paper_text, mode)
+            # Run blocking LLM generation in executor
+            script = await run_sync(generate_reel_script, paper_text, mode)
             
             if not script:
                 return False, None, None, None
@@ -451,6 +460,7 @@ async def generate_reel_from_arxiv(
             # 4. Generate TTS audio
             print("🔊 Generating TTS audio...")
             audio_path = os.path.join(temp_dir, "voice.mp3")
+            # This is already async, so we await it directly
             tts_success = await generate_tts_audio(script, audio_path)
             
             if not tts_success:
@@ -458,7 +468,9 @@ async def generate_reel_from_arxiv(
             
             # 5. Transcribe with Whisper for word timestamps
             print("📝 Transcribing for caption alignment...")
-            word_timings, duration = transcribe_with_timestamps(audio_path)
+            # Run blocking Whisper transcription in executor
+            result_tuple = await run_sync(transcribe_with_timestamps, audio_path)
+            word_timings, duration = result_tuple
             
             if not word_timings:
                 return False, None, script, None
@@ -466,7 +478,8 @@ async def generate_reel_from_arxiv(
             # 6. Generate ASS subtitles
             print("🎬 Generating subtitles...")
             subs_path = os.path.join(temp_dir, "subs.ass")
-            write_karaoke_subs(word_timings, subs_path)
+            # Write subtitles (fast, but safe to wrap)
+            await run_sync(write_karaoke_subs, word_timings, subs_path)
             
             # 7. Get background video
             background_video = get_random_background_video()
@@ -479,7 +492,9 @@ async def generate_reel_from_arxiv(
             output_filename = f"reel_{arxiv_id.replace('/', '_')}_{mode}.mp4"
             output_path = os.path.join(output_dir, output_filename)
             
-            compose_success = compose_final_video(
+            # Run blocking FFmpeg in executor
+            compose_success = await run_sync(
+                compose_final_video,
                 background_video,
                 audio_path,
                 subs_path,

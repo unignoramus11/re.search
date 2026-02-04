@@ -188,6 +188,8 @@ async def process_reel_generation(reel_id: int, arxiv_id: str, mode: str):
 # -------------------------
 # API Endpoints
 # -------------------------
+from ..utils.async_utils import run_sync
+
 @router.post("/generate", response_model=ReelResponse)
 async def generate_reel(
     request: ReelGenerateRequest, background_tasks: BackgroundTasks
@@ -205,7 +207,8 @@ async def generate_reel(
         )
 
     try:
-        papers = fetch_arxiv_papers(f"id:{arxiv_id}", max_results=1)
+        # Wrap blocking network call
+        papers = await run_sync(fetch_arxiv_papers, f"id:{arxiv_id}", max_results=1)
         if not papers:
             raise HTTPException(
                 status_code=404, detail=f"Paper {arxiv_id} not found on arXiv"

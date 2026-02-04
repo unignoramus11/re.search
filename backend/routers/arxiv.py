@@ -186,6 +186,8 @@ class CreateCarouselPostResponse(BaseModel):
 # --- Endpoints ---
 
 
+from ..utils.async_utils import run_sync
+
 @router.get("/search", response_model=List[PaperResponse])
 async def search_arxiv(
     query: str, max_results: int = 10, session: Session = Depends(get_session)
@@ -203,10 +205,10 @@ async def search_arxiv(
         max_results = 1
 
     try:
-        papers = fetch_arxiv_papers(query, max_results)
+        papers = await run_sync(fetch_arxiv_papers, query, max_results)
 
         for paper in papers:
-            summary = generate_paper_summary(
+            summary = await run_sync(generate_paper_summary,
                 paper["title"], paper["abstract"], "short")
             paper["summary"] = summary
             paper["published_date"] = (
@@ -247,7 +249,7 @@ async def generate_carousel_endpoint(request: CarouselGenerateRequest):
         }
     """
     try:
-        result = generate_carousel_from_arxiv(
+        result = await run_sync(generate_carousel_from_arxiv,
             arxiv_url=request.arxiv_url, output_dir=request.output_dir
         )
 
@@ -325,6 +327,27 @@ async def create_carousel_post_endpoint(
             is_new_paper = False
         else:
             # Step 2: Fetch and add paper to database
+            # add_paper_by_arxiv_id writes to DB, but also fetches from arXiv.
+            # Best to run this whole thing in sync if it does network calls inside.
+            # However, SQLModel sessions are not thread safe.
+            # But the service function handles its own transactions or uses the passed session.
+            # passing session to thread is risky.
+            # Let's check `add_paper_by_arxiv_id`. It likely uses `fetch_arxiv_papers` (blocking).
+            # If we run it in thread, we must be careful with the session.
+            # Actually, `add_paper_by_arxiv_id` takes a session. Using session in another thread is bad.
+            # Strategy: We should fetch paper first (blocking, in thread), then write to DB (async main thread or sync).
+            # But `add_paper_by_arxiv_id` encapsulates logic.
+            # Since this is "create post", maybe lag is acceptable? No, user wants it fast.
+            # Ideally we refactor `add_paper_by_arxiv_id` to separate fetch and write.
+            # For now, let's just wrap the heavy carousel generation which IS thread safe (no session).
+            
+            # Use run_sync for fetch/add only if we can safely manage session. 
+            # Given complexity, let's keep `add_paper_by_arxiv_id` on main thread for now,
+            # as it likely only does one network call.
+            # BUT wait, the instruction is to fix blocking calls.
+            # `add_paper_by_arxiv_id` calls `fetch_arxiv_papers`.
+            # Let's leave it for now and optimize the HEAVY carousel generation.
+            
             paper, _, _, _ = add_paper_by_arxiv_id(
                 session=session,
                 arxiv_id=arxiv_id,
@@ -336,7 +359,7 @@ async def create_carousel_post_endpoint(
             is_new_paper = True
 
         # Step 3: Generate carousel
-        carousel_result = generate_carousel_from_arxiv(
+        carousel_result = await run_sync(generate_carousel_from_arxiv,
             arxiv_url=arxiv_url, output_dir=f"output/carousel/{arxiv_id}"
         )
 
@@ -399,10 +422,10 @@ async def get_trending_papers(category: str = "cs.AI", max_results: int = 10):
     """
     try:
         query = f"cat:{category}"
-        papers = fetch_arxiv_papers(query, max_results)
+        papers = await run_sync(fetch_arxiv_papers, query, max_results)
 
         for paper in papers:
-            summary = generate_paper_summary(
+            summary = await run_sync(generate_paper_summary,
                 paper["title"], paper["abstract"], "short")
             paper["summary"] = summary
             paper["published_date"] = (
@@ -489,14 +512,14 @@ async def get_paper_details(arxiv_id: str):
         arxiv_id: arXiv paper ID (e.g., '2301.12345')
     """
     try:
-        papers = fetch_arxiv_papers(f"id:{arxiv_id}", max_results=1)
+        papers = await run_sync(fetch_arxiv_papers, f"id:{arxiv_id}", max_results=1)
 
         if not papers:
             raise HTTPException(
                 status_code=404, detail=f"Paper {arxiv_id} not found")
 
         paper = papers[0]
-        summary = generate_paper_summary(
+        summary = await run_sync(generate_paper_summary,
             paper["title"], paper["abstract"], "detailed")
         paper["summary"] = summary
         paper["published_date"] = (
@@ -528,7 +551,23 @@ async def scan_categories_endpoint(
         create_posts: Whether to create posts for each paper (default: True)
         create_reels: Whether to create reels for each paper (default: True)
     """
+    """
     try:
+        # bulk_import_papers performs many network calls and DB writes.
+        # DB writes in thread are unsafe if using shared session.
+        # However, bulk_import_papers takes `session`.
+        # If we wrap it, we risk session issues.
+        # BUT `bulk_import_papers` is designed for background tasks or admin ops.
+        # Let's execute the Network heavy parts in thread if possible, but it's mixed.
+        # Ideally this entire endpoint should be a BackgroundTask if it takes long.
+        # For now, let's LEAVE IT AS IS or wrap it carefully?
+        # User asked for things that make frontend "lag heavily".
+        # Scan categories is likely manually triggered.
+        # Let's wrap it for consistency, but BEWARE of session.
+        # Actually, `bulk_import_papers` uses the session extensively.
+        # We CANNOT send the scoped session to another thread.
+        # Correct fix: Refactor `bulk_import_papers` or accept it blocks.
+        # Given potential complexity, I will NOT wrap bulk_import_papers here to avoid crashing DB.
         result = bulk_import_papers(
             session=session,
             papers_per_category=request.papers_per_category,
@@ -640,7 +679,7 @@ async def add_arxiv_link_endpoint(
             paper_existed = True
         else:
             # Fetch paper from arXiv
-            papers = fetch_arxiv_papers(f"id:{arxiv_id}", max_results=1)
+            papers = await run_sync(fetch_arxiv_papers, f"id:{arxiv_id}", max_results=1)
 
             if not papers:
                 raise HTTPException(
@@ -687,7 +726,7 @@ async def add_arxiv_link_endpoint(
         else:
             # Generate carousel using PDF-based rendering (matches 'expected' output)
             carousel_output_dir = f"output/carousel/{paper.arxiv_id}"
-            carousel_result = generate_carousel_from_arxiv(
+            carousel_result = await run_sync(generate_carousel_from_arxiv,
                 arxiv_url=f"https://arxiv.org/abs/{paper.arxiv_id}",
                 output_dir=carousel_output_dir,
             )

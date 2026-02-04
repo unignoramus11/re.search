@@ -257,7 +257,7 @@ export function FeedPost({
     api.feed.markPostViewed(postId).catch(() => {});
     onViewMarked?.();
 
-    // Get base path from current URL (e.g., /hadron from /hadron/post/123)
+    // Get base path from current URL (e.g., /Re.Search from /Re.Search/post/123)
     const pathMatch = window.location.pathname.match(/^(\/[^/]+)/);
     const basePath = pathMatch ? pathMatch[1] : "";
     const shareUrl = `${window.location.origin}${basePath}/post/${postId}`;

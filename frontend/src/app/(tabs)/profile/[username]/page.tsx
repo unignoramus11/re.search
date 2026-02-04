@@ -116,7 +116,7 @@ export default function ProfilePage() {
     };
 
     const handleShare = async () => {
-        // Get base path from current URL (e.g., /hadron from /hadron/profile)
+        // Get base path from current URL (e.g., /Re.Search from /Re.Search/profile)
         const pathMatch = window.location.pathname.match(/^(\/[^/]+)/);
         const basePath = pathMatch ? pathMatch[1] : "";
         const shareUrl = `${window.location.origin}${basePath}/profile/${username}`;

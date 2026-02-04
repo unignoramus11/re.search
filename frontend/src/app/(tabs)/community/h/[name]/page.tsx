@@ -262,7 +262,7 @@ export default function CommunityDetailPage() {
   });
 
   const handleShare = async () => {
-    // Get base path from current URL (e.g., /hadron from /hadron/community/h/...)
+    // Get base path from current URL (e.g., /Re.Search from /Re.Search/community/h/...)
     const pathMatch = window.location.pathname.match(/^(\/[^/]+)/);
     const basePath = pathMatch ? pathMatch[1] : "";
     const shareUrl = `${window.location.origin}${basePath}/community/h/${communityName}`;

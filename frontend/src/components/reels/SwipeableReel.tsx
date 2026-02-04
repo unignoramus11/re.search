@@ -258,7 +258,7 @@ export function SwipeableReel({
     // Mark reel as viewed when user shares it
     api.reels.markViewed(data.id).catch(() => {});
 
-    // Get base path from current URL (e.g., /hadron from /hadron/reels)
+    // Get base path from current URL (e.g., /Re.Search from /Re.Search/reels)
     const pathMatch = window.location.pathname.match(/^(\/[^/]+)/);
     const basePath = pathMatch ? pathMatch[1] : "";
     const shareUrl = `${window.location.origin}${basePath}/reels?id=${data.id}`;

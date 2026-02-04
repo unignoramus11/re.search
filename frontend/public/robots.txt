@@ -1,5 +1,5 @@
-# Hadron - Research Platform
-# https://hadron.app
+# Re.Search - Research Platform
+# https://Re.Search.app
 
 User-agent: *
 Allow: /

@@ -1,6 +1,6 @@
 # Quick Start: Populating Your Feed
 
-Get content into your Hadron feed in minutes!
+Get content into your Re.Search feed in minutes!
 
 ---
 

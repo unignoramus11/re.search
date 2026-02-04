@@ -1,6 +1,6 @@
-# ⚛️ How to Run Hadron
+# ⚛️ How to Run Re.Search
 
-Complete setup guide for running Hadron locally or in production. Docker is recommended for the smoothest experience.
+Complete setup guide for running Re.Search locally or in production. Docker is recommended for the smoothest experience.
 
 ---
 
@@ -303,12 +303,12 @@ docker compose -f docker-compose.prod.yml down
 # Backend (.env)
 GEMINI_API_KEY=your_production_key
 SECRET_KEY=strong-random-secret-key-min-32-chars
-DATABASE_URL=postgresql://user:pass@host:5432/hadron
-CORS_ORIGINS=https://hadron.yourdomain.com
+DATABASE_URL=postgresql://user:pass@host:5432/Re.Search
+CORS_ORIGINS=https://Re.Search.yourdomain.com
 ENVIRONMENT=production
 
 # Frontend (.env.production)
-NEXT_PUBLIC_API_URL=https://api.hadron.yourdomain.com
+NEXT_PUBLIC_API_URL=https://api.Re.Search.yourdomain.com
 ```
 
 ---

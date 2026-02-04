@@ -302,7 +302,7 @@ async def get_reel(reel_id: int):
         if reel.paper and reel.paper.lab:
             lab_name = reel.paper.lab.code
             if reel.paper.lab.image_data:
-                api_root = os.environ.get("API_ROOT_PATH", "/hadron/api")
+                api_root = os.environ.get("API_ROOT_PATH", "/Re.Search/api")
                 lab_image = (
                     f"{api_root}/labs/{reel.paper.lab.id}/image"
                 )
@@ -635,7 +635,7 @@ async def list_reels(status: Optional[str] = None, limit: int = 20, offset: int 
             if reel.paper and reel.paper.lab:
                 lab_name = reel.paper.lab.code
                 if reel.paper.lab.image_data:
-                    api_root = os.environ.get("API_ROOT_PATH", "/hadron/api")
+                    api_root = os.environ.get("API_ROOT_PATH", "/Re.Search/api")
                     lab_image = (
                         f"{api_root}/labs/{reel.paper.lab.id}/image"
                     )

@@ -1,12 +1,12 @@
 // API base URL - uses NEXT_PUBLIC_BASE_PATH for reverse proxy support
 // API paths in this file already include /api/ prefix (e.g., /api/auth/token)
-// So we just need the base path prefix (e.g., /hadron) to make /hadron/api/auth/token
+// So we just need the base path prefix (e.g., /Re.Search) to make /Re.Search/api/auth/token
 const API_BASE_URL = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 // Get base URL for sharing links (uses current window location)
 export function getShareBaseUrl(): string {
   if (typeof window === "undefined") return "";
-  // Returns the origin + pathname base, e.g., "https://something.iiit.ac.in/hadron"
+  // Returns the origin + pathname base, e.g., "https://something.iiit.ac.in/Re.Search"
   const pathname = window.location.pathname;
   const match = pathname.match(/^(\/[^/]+)/);
   const basePath = match ? match[1] : "";

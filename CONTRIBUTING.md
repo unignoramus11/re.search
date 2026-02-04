@@ -1,6 +1,6 @@
-# Contributing to Hadron
+# Contributing to Re.Search
 
-Thank you for your interest in contributing to Hadron! This project originated as part of HackIIIT 2026.
+Thank you for your interest in contributing to Re.Search! This project originated as part of HackIIIT 2026.
 
 ---
 
@@ -193,4 +193,4 @@ When opening an issue, include:
 - Welcome newcomers and help them learn
 - Focus on constructive feedback
 
-Thank you for contributing to Hadron!
+Thank you for contributing to Re.Search!

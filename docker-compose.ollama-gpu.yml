@@ -15,12 +15,12 @@ services:
               capabilities: [gpu]
     entrypoint: ["/bin/sh", "-c", "ollama serve & sleep 5 && ollama pull mistral && wait"]
     networks:
-      - hadron-network
+      - Re.Search-network
 
 volumes:
   ollama_data:
 
 networks:
-  hadron-network:
+  Re.Search-network:
     external: true
-    name: project-hadron_default
+    name: project-Re.Search_default

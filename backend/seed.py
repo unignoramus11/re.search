@@ -1,5 +1,5 @@
 """
-Comprehensive Seed Script for Hadron - Where IIIT Ideas Collide
+Comprehensive Seed Script for Re.Search - Where Ideas Collide
 Seeds: Categories, Labs, Default Users, Papers, Posts, Reels, Discussions
 """
 

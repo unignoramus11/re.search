@@ -29,7 +29,7 @@ FROM base AS builder
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# Accept base path as build argument (e.g., /hadron)
+# Accept base path as build argument (e.g., /Re.Search)
 ARG NEXT_PUBLIC_BASE_PATH
 ENV NEXT_PUBLIC_BASE_PATH=$NEXT_PUBLIC_BASE_PATH
 

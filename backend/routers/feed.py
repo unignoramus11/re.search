@@ -55,7 +55,7 @@ def get_lab_image_url(lab: Lab) -> Optional[str]:
     if lab and lab.image_data:
         # Use relative path for proxy support
         # This allows it to work on any host/IP without configuration
-        api_root = os.environ.get("API_ROOT_PATH", "/hadron/api")
+        api_root = os.environ.get("API_ROOT_PATH", "/Re.Search/api")
         return f"{api_root}/labs/{lab.id}/image"
     return None
 

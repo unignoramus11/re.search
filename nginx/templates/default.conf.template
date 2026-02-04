@@ -17,8 +17,8 @@ server {
         proxy_connect_timeout 300s;
     }
 
-    # Frontend Proxy - pass through as-is, Next.js has basePath configured
-    location ^~ ${BASE_PATH}/ {
+    # Frontend Proxy - match base path with or without trailing slash and all subpaths
+    location ~ ^${BASE_PATH}(/.*)?$ {
         proxy_pass http://frontend;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
@@ -28,26 +28,8 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
-        # Rewrite relative redirects to absolute with correct host:port
-        proxy_redirect ~^(/.*) $scheme://$http_host$1;
-    }
-
-    # Normalize base path to no trailing slash
-    location = ${BASE_PATH} {
-        proxy_pass http://frontend;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host $http_host;
-        proxy_cache_bypass $http_upgrade;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_redirect ~^(/.*) $scheme://$http_host$1;
-    }
-
-    location = ${BASE_PATH}/ {
-        return 308 $scheme://$http_host${BASE_PATH};
+        # Suppress any redirects from upstream
+        proxy_redirect off;
     }
 
     # Health check

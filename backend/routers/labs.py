@@ -80,14 +80,19 @@ def read_lab_papers_by_code(
     lab = session.exec(select(Lab).where(Lab.code == lab_code)).first()
     if not lab:
         raise HTTPException(status_code=404, detail="Lab not found")
-    papers = session.exec(
+    
+    # Explicitly count for debugging/headers if needed, but for now just get the slice directly
+    papers_query = (
         select(Paper)
         .where(Paper.lab_id == lab.id)
+        .order_by(Paper.published_date.desc(), Paper.id.desc())
         .offset(offset)
         .limit(limit)
-        .order_by(Paper.published_date.desc(), Paper.id.desc())
         .options(selectinload(Paper.posts))
-    ).all()
+    )
+    
+    papers = session.exec(papers_query).all()
+    
     # Add post_id and post_image_url to each paper response
     result = []
     for paper in papers:
@@ -125,12 +130,23 @@ def get_lab_image(lab_id: int, session: Session = Depends(get_session)):
 
 
 @router.get("/{lab_id}/papers")
-def read_lab_papers(lab_id: int, session: Session = Depends(get_session)):
-    papers = session.exec(
+def read_lab_papers(
+    lab_id: int,
+    limit: int = 10,
+    offset: int = 0,
+    session: Session = Depends(get_session)
+):
+    papers_query = (
         select(Paper)
         .where(Paper.lab_id == lab_id)
+        .order_by(Paper.published_date.desc(), Paper.id.desc())
+        .offset(offset)
+        .limit(limit)
         .options(selectinload(Paper.posts))
-    ).all()
+    )
+    
+    papers = session.exec(papers_query).all()
+    
     # Add post_id and post_image_url to each paper response
     result = []
     for paper in papers:

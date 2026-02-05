@@ -641,7 +641,10 @@ class ApiClient {
     getAll: () => this.request<Lab[]>("/api/labs/"),
     getById: (id: number) => this.request<Lab>(`/api/labs/${id}`),
     getByCode: (code: string) => this.request<Lab>(`/api/labs/code/${code}`),
-    getPapers: (id: number) => this.request<Paper[]>(`/api/labs/${id}/papers`),
+    getPapers: (id: number, limit: number = 10, offset: number = 0) =>
+      this.request<Paper[]>(
+        `/api/labs/${id}/papers?limit=${limit}&offset=${offset}`,
+      ),
     getPapersByCode: (code: string, limit: number = 10, offset: number = 0) =>
       this.request<Paper[]>(
         `/api/labs/code/${code}/papers?limit=${limit}&offset=${offset}`,

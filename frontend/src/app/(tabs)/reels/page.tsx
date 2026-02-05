@@ -27,24 +27,51 @@ export default function ReelsPage() {
     staleTime: 5 * 60 * 1000,
   });
 
-  const reels = data?.pages.flatMap(p => p) || [];
+  const reelsList = data?.pages.flatMap(p => p) || [];
+  const [specificReel, setSpecificReel] = useState<any>(null);
+  
+  // Combine specific reel with list, avoiding duplicates
+  const reels = specificReel 
+    ? [specificReel, ...reelsList.filter((r: any) => r.id !== specificReel.id)]
+    : reelsList;
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showTutorial, setShowTutorial] = useState(false);
   const [isMuted, setIsMuted] = useState(true); // Start muted by default
   const [initialIndexSet, setInitialIndexSet] = useState(false);
+  const [isLoadingSpecific, setIsLoadingSpecific] = useState(false);
 
-  // Handle deep link - find the reel by ID and set as starting index
+  // Handle deep link - fetch specific reel if needed
   useEffect(() => {
-    if (reels && reels.length > 0 && reelIdParam && !initialIndexSet) {
-      const reelId = parseInt(reelIdParam, 10);
-      const index = reels.findIndex((reel: any) => reel.id === reelId);
-      if (index !== -1) {
-        setCurrentIndex(index);
-      }
-      setInitialIndexSet(true);
+    if (!reelIdParam) return;
+    
+    const reelId = parseInt(reelIdParam, 10);
+    
+    // Check if we already have it in the loaded list
+    const existingReel = reelsList.find((r: any) => r.id === reelId);
+    if (existingReel) {
+        if (!initialIndexSet) {
+            const index = reelsList.findIndex((r: any) => r.id === reelId);
+            setCurrentIndex(index);
+            setInitialIndexSet(true);
+        }
+    } else {
+        // Not in list, need to fetch it
+        setIsLoadingSpecific(true);
+        api.reels.getById(reelId)
+            .then(reel => {
+                setSpecificReel(reel);
+                setCurrentIndex(0); // It will be prepended, so index 0
+                setInitialIndexSet(true);
+            })
+            .catch(err => {
+                console.error("Failed to fetch shared reel:", err);
+                // Fallback to normal behavior if fetch fails
+                setInitialIndexSet(true);
+            })
+            .finally(() => setIsLoadingSpecific(false));
     }
-  }, [reels, reelIdParam, initialIndexSet]);
+  }, [reelIdParam, reelsList.length, initialIndexSet]); // Depend on list length so we re-check if list loads later
 
   // Check for first-time visit
   useEffect(() => {
@@ -176,7 +203,7 @@ export default function ReelsPage() {
       {/* Card Stack Container */}
       <div className="flex-1 relative w-full h-full overflow-hidden">
         <div className="relative w-full h-full">
-          {isLoading ? (
+          {isLoading || isLoadingSpecific ? (
             <div className="h-full flex items-center justify-center text-ig-secondary">
               <Loader2 className="w-8 h-8 animate-spin" />
             </div>

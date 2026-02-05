@@ -37,3 +37,271 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Code block styling - fix line number alignment */
+.prose pre {
+  overflow-x: auto;
+}
+
+.prose pre code {
+  display: block;
+  font-family: "Menlo", "Monaco", "Courier New", monospace;
+  font-size: 0.875em;
+  line-height: 1.6;
+  white-space: pre;
+  word-wrap: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+/* Highlight.js line numbers fix */
+.hljs {
+  display: block;
+  overflow-x: auto;
+  padding: 1em;
+  background: #161b22;
+  color: #c9d1d9;
+}
+
+/* Fix for line number alignment in code blocks */
+.hljs-ln {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.hljs-ln tbody {
+  display: table;
+  width: 100%;
+}
+
+.hljs-ln-numbers {
+  text-align: right;
+  vertical-align: top;
+  padding-right: 1em;
+  color: #6e7681;
+  user-select: none;
+  border-right: 1px solid #30363d;
+  white-space: nowrap;
+}
+
+.hljs-ln-code {
+  padding-left: 1em;
+  white-space: pre;
+  word-wrap: normal;
+  word-break: normal;
+}
+
+/* Ensure line numbers stay aligned even with long lines */
+.hljs-ln tr {
+  display: table-row;
+}
+
+.hljs-ln td {
+  display: table-cell;
+}
+
+/* Make tables and wide content horizontally scrollable */
+.prose table {
+  display: block;
+  overflow-x: auto;
+  white-space: nowrap;
+  margin: 1em 0;
+}
+
+.prose table tbody tr {
+  white-space: nowrap;
+}
+
+.prose table th,
+.prose table td {
+  padding: 0.75em 1em;
+  border: 1px solid #30363d;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.prose table thead {
+  background: #161b22;
+  border-bottom: 2px solid #30363d;
+}
+
+.prose table tbody tr:hover {
+  background: rgba(58, 166, 255, 0.1);
+}
+
+/* Make code blocks with long lines scrollable */
+.prose pre > code {
+  display: block;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  white-space: pre;
+  word-wrap: normal;
+}
+
+/* Blockquotes scrollable if necessary */
+.prose blockquote {
+  overflow-x: auto;
+  margin: 1.5em 0;
+  padding-left: 1em;
+  border-left: 4px solid #30363d;
+}
+
+/* Ensure all inline code doesn't break layout */
+.prose code {
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+/* Make any container with overflow scrollable with smooth scrolling */
+.prose {
+  scroll-behavior: smooth;
+}
+
+.prose * {
+  max-width: 100%;
+}
+
+/* Comprehensive prose styling for markdown - GitHub dark theme */
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4,
+.prose h5,
+.prose h6 {
+  color: #e6edf3;
+  font-weight: 600;
+  margin-top: 1.5em;
+  margin-bottom: 0.75em;
+  line-height: 1.25;
+  border: 0;
+}
+
+.prose h1 {
+  font-size: 2em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid #21262d;
+}
+
+.prose h2 {
+  font-size: 1.5em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid #21262d;
+}
+
+.prose h3 {
+  font-size: 1.25em;
+}
+
+.prose h4 {
+  font-size: 1em;
+}
+
+.prose h5 {
+  font-size: 0.875em;
+}
+
+.prose h6 {
+  font-size: 0.85em;
+  color: #7d8590;
+}
+
+.prose p {
+  color: #e6edf3;
+  margin-top: 0;
+  margin-bottom: 1em;
+  line-height: 1.7;
+}
+
+.prose hr {
+  height: 0.25em;
+  padding: 0;
+  margin: 1.5em 0;
+  background-color: #21262d;
+  border: 0;
+}
+
+.prose a {
+  color: #58a6ff;
+  text-decoration: none;
+}
+
+.prose a:hover {
+  text-decoration: underline;
+}
+
+.prose strong {
+  color: #e6edf3;
+  font-weight: 600;
+}
+
+.prose em {
+  color: #e6edf3;
+  font-style: italic;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 2em;
+  margin-top: 0;
+  margin-bottom: 1em;
+}
+
+.prose li {
+  color: #e6edf3;
+  margin-top: 0.25em;
+  line-height: 1.7;
+}
+
+.prose li > p {
+  margin-top: 1em;
+}
+
+.prose ul {
+  list-style-type: disc;
+}
+
+.prose ol {
+  list-style-type: decimal;
+}
+
+.prose blockquote {
+  margin: 0;
+  padding: 0 1em;
+  color: #7d8590;
+  border-left: 0.25em solid #30363d;
+}
+
+.prose blockquote > p {
+  color: #7d8590;
+}
+
+.prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.prose pre:not(.hljs) {
+  background-color: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 1em;
+  overflow-x: auto;
+}
+
+.prose :not(pre) > code {
+  background-color: rgba(110, 118, 129, 0.4);
+  color: #e6edf3;
+  padding: 0.2em 0.4em;
+  border-radius: 6px;
+  font-size: 0.85em;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+}
+
+.prose pre > code {
+  background-color: transparent;
+  color: #e6edf3;
+  padding: 0;
+  font-size: 0.875em;
+}

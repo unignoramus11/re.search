@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, MessageSquare, HelpCircle, Users, Megaphone } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -12,21 +12,33 @@ const DISCUSSION_TYPES = [
     value: "general",
     label: "General",
     description: "Share thoughts, news, or updates",
+    icon: MessageSquare,
+    color: "text-[#58a6ff]",
+    bgActive: "bg-[#58a6ff]/10 border-[#58a6ff]/40",
   },
   {
     value: "question",
     label: "Question",
     description: "Ask the community for help",
+    icon: HelpCircle,
+    color: "text-[#d29922]",
+    bgActive: "bg-[#d29922]/10 border-[#d29922]/40",
   },
   {
     value: "collab",
     label: "Collaboration",
     description: "Looking for collaborators",
+    icon: Users,
+    color: "text-[#a371f7]",
+    bgActive: "bg-[#a371f7]/10 border-[#a371f7]/40",
   },
   {
     value: "news",
     label: "News",
     description: "Share announcements or discoveries",
+    icon: Megaphone,
+    color: "text-[#3fb950]",
+    bgActive: "bg-[#3fb950]/10 border-[#3fb950]/40",
   },
 ];
 
@@ -40,16 +52,14 @@ export default function NewPostPage() {
   const [discussionType, setDiscussionType] = useState("general");
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch community info by name
   const { data: community, isLoading: loadingCommunity } = useQuery({
     queryKey: ["community", communityName],
     queryFn: () => api.communities.getById(communityName),
     enabled: !!communityName,
   });
 
-  // Create discussion mutation
   const createMutation = useMutation({
-    mutationFn: (data: { title: string; content: string; type: string }) =>
+    mutationFn: (data: { title: string; content: string; discussion_type: string }) =>
       api.discussions.create(community!.id, data),
     onSuccess: (data: { id: number }) => {
       router.push(`/community/post/${data.id}`);
@@ -79,88 +89,101 @@ export default function NewPostPage() {
     createMutation.mutate({
       title: title.trim(),
       content: content.trim(),
-      type: discussionType,
+      discussion_type: discussionType,
     });
   };
 
   if (loadingCommunity) {
     return (
-      <div className="flex justify-center py-20 bg-black min-h-full">
-        <Loader2 className="w-8 h-8 animate-spin text-[#484f58]" />
+      <div className="flex justify-center py-20 bg-[#010409] min-h-full">
+        <Loader2 className="w-6 h-6 animate-spin text-[#7d8590]" />
       </div>
     );
   }
 
+  const selectedType = DISCUSSION_TYPES.find((t) => t.value === discussionType);
+
   return (
-    <div className="min-h-full bg-black pb-24">
-      {/* Header */}
-      <div
-        className="sticky top-0 z-20 bg-black/95 backdrop-blur-xl border-b"
-        style={{
-          borderBottomColor: community?.color
-            ? `${community.color}80`
-            : "#21262d",
-        }}
-      >
-        <div className="px-4 py-3 flex items-center gap-3">
+    <div className="min-h-full bg-[#010409] pb-4">
+      {/* GitHub-style Header */}
+      <div className="sticky top-0 z-20 bg-[#010409]/95 backdrop-blur-sm border-b border-[#21262d]">
+        <div className="px-4 py-3 flex items-center gap-3 max-w-3xl mx-auto">
           <button
             onClick={() => router.back()}
-            className="text-[#e6edf3] hover:bg-[#21262d]/50 active:bg-[#21262d] p-2 rounded-lg transition-colors"
+            className="text-[#7d8590] hover:text-[#e6edf3] hover:bg-[#21262d] p-2 rounded-md transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="flex-1">
             <h1 className="font-semibold text-[#e6edf3] text-base">
-              Create Post
+              New discussion
             </h1>
-            <p className="text-xs text-[#6e7681]">
-              in h/{community?.name || communityName}
+            <p className="text-xs text-[#7d8590]">
+              in{" "}
+              <span
+                className="font-medium text-white px-1 py-0.5 rounded"
+                style={{ backgroundColor: community?.color || "#30363d" }}
+              >
+                h/{community?.name || communityName}
+              </span>
             </p>
           </div>
         </div>
       </div>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="p-4 max-w-2xl mx-auto space-y-5">
+      <form onSubmit={handleSubmit} className="p-4 max-w-3xl mx-auto space-y-6">
         {/* Error Alert */}
         {error && (
-          <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-lg text-rose-300 text-sm">
+          <div className="p-3 bg-[#f85149]/10 border border-[#f85149]/30 rounded-md text-[#f85149] text-sm">
             {error}
           </div>
         )}
 
-        {/* Discussion Type */}
+        {/* Discussion Type - GitHub-style segmented control */}
         <div>
-          <label className="block text-sm font-medium text-[#e6edf3] mb-2.5">
-            Post Type
+          <label className="block text-sm font-medium text-[#e6edf3] mb-3">
+            Category
           </label>
           <div className="grid grid-cols-2 gap-2">
-            {DISCUSSION_TYPES.map((type) => (
-              <button
-                key={type.value}
-                type="button"
-                onClick={() => setDiscussionType(type.value)}
-                className={cn(
-                  "p-3 rounded-xl border text-left transition-all duration-150",
-                  discussionType === type.value
-                    ? "text-[#e6edf3]"
-                    : "bg-black border-[#30363d] text-[#8b949e] hover:border-[#3d444d] hover:text-[#c9d1d9] active:border-[#484f58] active:text-[#e6edf3]",
-                )}
-                style={{
-                  ...(discussionType === type.value && community?.color
-                    ? {
-                        backgroundColor: `${community.color}10`,
-                        borderColor: `${community.color}40`,
-                      }
-                    : {}),
-                }}
-              >
-                <div className="font-medium text-sm">{type.label}</div>
-                <div className="text-xs opacity-70 mt-0.5">
-                  {type.description}
-                </div>
-              </button>
-            ))}
+            {DISCUSSION_TYPES.map((type) => {
+              const Icon = type.icon;
+              const isSelected = discussionType === type.value;
+              return (
+                <button
+                  key={type.value}
+                  type="button"
+                  onClick={() => setDiscussionType(type.value)}
+                  className={cn(
+                    "p-3 rounded-md border text-left transition-all duration-150 flex items-start gap-3",
+                    "hover:scale-[1.02] active:scale-[0.98]",
+                    isSelected
+                      ? type.bgActive
+                      : "bg-[#0d1117] border-[#30363d] hover:border-[#484f58]",
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      "w-5 h-5 mt-0.5 shrink-0",
+                      isSelected ? type.color : "text-[#7d8590]",
+                    )}
+                  />
+                  <div>
+                    <div
+                      className={cn(
+                        "font-medium text-sm",
+                        isSelected ? type.color : "text-[#e6edf3]",
+                      )}
+                    >
+                      {type.label}
+                    </div>
+                    <div className="text-xs text-[#7d8590] mt-0.5">
+                      {type.description}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -173,82 +196,65 @@ export default function NewPostPage() {
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="An interesting title for your post..."
+            placeholder="What's this discussion about?"
             maxLength={300}
-            className="w-full px-4 py-3 bg-black border rounded-xl text-[#e6edf3] placeholder:text-[#6e7681] focus:outline-none transition-colors"
-            style={{
-              borderColor: "#30363d",
-            }}
-            onFocus={(e) => {
-              if (community?.color)
-                e.currentTarget.style.borderColor = `${community.color}80`;
-            }}
-            onBlur={(e) => {
-              e.currentTarget.style.borderColor = "#30363d";
-            }}
+            className="w-full px-3 py-2.5 bg-[#0d1117] border border-[#30363d] rounded-md text-[#e6edf3] placeholder:text-[#484f58] focus:outline-none focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff] focus:scale-[1.01] transition-all duration-150 text-sm"
           />
-          <p className="text-xs text-[#6e7681] mt-1.5 text-right">
-            {title.length}/300
-          </p>
+          <div className="flex justify-end mt-1.5">
+            <span className="text-xs text-[#7d8590]">
+              {title.length}/300
+            </span>
+          </div>
         </div>
 
         {/* Content */}
         <div>
           <label className="block text-sm font-medium text-[#e6edf3] mb-2">
-            Content
+            Body
           </label>
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="Write your post content here..."
-            rows={8}
-            className="w-full px-4 py-3 bg-black border rounded-xl text-[#e6edf3] placeholder:text-[#6e7681] focus:outline-none transition-colors resize-none leading-relaxed"
-            style={{
-              borderColor: "#30363d",
-            }}
-            onFocus={(e) => {
-              if (community?.color)
-                e.currentTarget.style.borderColor = `${community.color}80`;
-            }}
-            onBlur={(e) => {
-              e.currentTarget.style.borderColor = "#30363d";
-            }}
+            placeholder="Leave a comment"
+            rows={10}
+            className="w-full px-3 py-2.5 bg-[#0d1117] border border-[#30363d] rounded-md text-[#e6edf3] placeholder:text-[#484f58] focus:outline-none focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff] focus:scale-[1.01] transition-all duration-150 resize-none leading-relaxed text-sm"
           />
+          <p className="text-xs text-[#7d8590] mt-1.5">
+            Markdown supported
+          </p>
         </div>
 
         {/* Submit Button */}
-        <div className="pt-2">
+        <div className="flex items-center gap-3 pt-2">
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="px-4 py-2 rounded-md text-sm font-medium text-[#e6edf3] border border-[#30363d] hover:bg-[#21262d] transition-all duration-150 hover:scale-105 active:scale-95"
+          >
+            Cancel
+          </button>
           <button
             type="submit"
             disabled={
               createMutation.isPending || !title.trim() || !content.trim()
             }
-            className="w-full disabled:bg-[#21262d] disabled:text-[#484f58] disabled:cursor-not-allowed text-white font-medium py-3 px-4 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 active:scale-[0.98]"
-            style={{
-              backgroundColor: community?.color || "#10b981",
-              opacity:
-                createMutation.isPending || !title.trim() || !content.trim()
-                  ? 0.4
-                  : 0.9,
-            }}
-            onMouseEnter={(e) => {
-              if (!createMutation.isPending && title.trim() && content.trim()) {
-                e.currentTarget.style.opacity = "1";
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!createMutation.isPending && title.trim() && content.trim()) {
-                e.currentTarget.style.opacity = "0.9";
-              }
-            }}
+            className={cn(
+              "px-4 py-2 rounded-md text-sm font-medium transition-all duration-150 flex items-center justify-center gap-2",
+              createMutation.isPending || !title.trim() || !content.trim()
+                ? "bg-[#21262d] text-[#484f58] cursor-not-allowed"
+                : "bg-[#238636] text-white hover:bg-[#2ea043] hover:scale-105 active:scale-95 hover:shadow-lg hover:shadow-[#238636]/20",
+            )}
           >
             {createMutation.isPending ? (
               <>
-                <Loader2 className="w-5 h-5 animate-spin" />
-                Posting...
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Creating...
               </>
             ) : (
-              "Post"
+              <>
+                {selectedType && <selectedType.icon className="w-4 h-4" />}
+                Start discussion
+              </>
             )}
           </button>
         </div>

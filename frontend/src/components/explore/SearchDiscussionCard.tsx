@@ -3,6 +3,7 @@
 import { MessageSquare, ArrowUp, ArrowDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
+import { getTimeAgo } from "@/lib/time";
 
 interface SearchDiscussionCardProps {
   id: number;
@@ -23,22 +24,6 @@ const typeColors: Record<string, string> = {
   news: "bg-green-500/20 text-green-400 border-green-500/30",
   general: "bg-neutral-700/50 text-neutral-400 border-neutral-600/30",
 };
-
-function getTimeAgo(dateString?: string): string {
-  if (!dateString) return "";
-  const now = new Date();
-  const date = new Date(dateString);
-  const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-
-  if (seconds < 60) return "just now";
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  return date.toLocaleDateString();
-}
 
 export function SearchDiscussionCard({
   id,

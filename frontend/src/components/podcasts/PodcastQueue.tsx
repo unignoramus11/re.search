@@ -1,10 +1,11 @@
 "use client";
 
 import { Drawer } from "vaul";
-import { List, GripVertical, X } from "lucide-react";
+import { List, GripVertical, X, Share2 } from "lucide-react";
 import { Reorder, useDragControls } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { Podcast } from "@/lib/api";
+import { toast } from "sonner";
 
 interface PodcastQueueProps {
   open: boolean;
@@ -41,10 +42,12 @@ const QueueItem = ({
   podcast,
   isActive,
   onSelect,
+  onShare,
 }: {
   podcast: Podcast;
   isActive: boolean;
   onSelect: () => void;
+  onShare: (e: React.MouseEvent) => void;
 }) => {
   const controls = useDragControls();
 
@@ -76,6 +79,12 @@ const QueueItem = ({
         </h4>
         <p className="text-xs text-white/50 truncate">{podcast.description}</p>
       </div>
+      <button
+         onClick={onShare}
+         className="p-2 text-white/40 hover:text-white transition-colors"
+       >
+        <Share2 className="w-4 h-4" />
+       </button>
     </Reorder.Item>
   );
 };
@@ -88,6 +97,77 @@ export function PodcastQueue({
   onReorder,
   onSelect,
 }: PodcastQueueProps) {
+  const handleShare = async (e: React.MouseEvent, podcastId: number) => {
+    e.stopPropagation();
+
+    // Get base path from current URL (e.g., /re.search from /re.search/post/123)
+    const pathMatch = window.location.pathname.match(/^(\/[^/]+)/);
+    const basePath = pathMatch ? pathMatch[1] : "";
+    const shareUrl = `${window.location.origin}${basePath}/podcasts?id=${podcastId}`;
+
+    // Helper function to copy using legacy method (works without HTTPS)
+    const copyToClipboardLegacy = (text: string, targetElement: HTMLElement | null): boolean => {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      
+      // extensive styling to ensure it's not visible but part of layout
+      textArea.style.position = "absolute";
+      textArea.style.opacity = "0";
+      textArea.style.pointerEvents = "none";
+      textArea.style.left = "0";
+      textArea.style.top = "0";
+      
+      // Append to the specific container if possible (to bypass focus trap), otherwise body
+      const container = targetElement || document.body;
+      container.appendChild(textArea);
+      
+      textArea.focus();
+      textArea.select();
+      try {
+        const success = document.execCommand("copy");
+        container.removeChild(textArea);
+        return success;
+      } catch {
+        if (container.contains(textArea)) {
+          container.removeChild(textArea);
+        }
+        return false;
+      }
+    };
+
+    // Try Web Share API first (for native share sheet on mobile - requires HTTPS)
+    if (navigator.share) {
+      try {
+        await navigator.share({ url: shareUrl });
+        return;
+      } catch (error: unknown) {
+        if ((error as Error)?.name === "AbortError") return; // User cancelled
+        // Fall through to clipboard
+      }
+    }
+
+    // Try modern clipboard API
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(shareUrl);
+        toast.success("Link copied to clipboard");
+        return;
+      }
+    } catch {
+      // Fall through to legacy method
+    }
+
+    // Legacy clipboard method (fallback)
+    // Pass the button's parent (QueueItem) or closer container to ensure focus stays in Drawer
+    // We cast e.currentTarget to HTMLElement to be safe
+    const target = e.currentTarget as HTMLElement;
+    if (copyToClipboardLegacy(shareUrl, target.parentElement)) {
+      toast.success("Link copied to clipboard");
+    } else {
+        toast.error("Failed to copy link");
+    }
+  };
+
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange} direction="top">
       <Drawer.Portal>
@@ -114,6 +194,7 @@ export function PodcastQueue({
                       onSelect(podcast);
                       onOpenChange(false);
                     }}
+                    onShare={(e) => handleShare(e, podcast.id)}
                   />
                 ))}
               </Reorder.Group>

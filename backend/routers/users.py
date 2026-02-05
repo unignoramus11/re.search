@@ -395,10 +395,99 @@ async def get_user_followers(username: str, session: Session = Depends(get_sessi
     return result
 
 
+@router.get("/{user_id}/followers", response_model=List[UserProfileResponse])
+async def get_user_followers_by_id(user_id: int, session: Session = Depends(get_session)):
+    """Get user's followers by user ID"""
+    user = session.get(User, user_id)
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    followers = session.exec(
+        select(User, UserFollowing)
+        .join(UserFollowing, User.id == UserFollowing.follower_id)
+        .where(UserFollowing.followed_id == user.id)
+    ).all()
+
+    result = []
+    for follower, _ in followers:
+        research_interests = []
+        if follower.research_interests:
+            try:
+                import json
+
+                research_interests = json.loads(follower.research_interests)
+            except:
+                research_interests = []
+
+        result.append(
+            UserProfileResponse(
+                id=follower.id,
+                username=follower.username,
+                full_name=follower.full_name,
+                bio=follower.bio,
+                profile_pic=follower.profile_pic,
+                affiliation=follower.affiliation,
+                research_interests=research_interests,
+                academic_title=follower.academic_title,
+                followers_count=follower.followers_count,
+                following_count=follower.following_count,
+                created_at=follower.created_at.isoformat(),
+            )
+        )
+
+    return result
+
+
 @router.get("/profile/{username}/following", response_model=List[UserProfileResponse])
 async def get_user_following(username: str, session: Session = Depends(get_session)):
     """Get users that this user is following"""
     user = session.exec(select(User).where(User.username == username)).first()
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    following = session.exec(
+        select(User, UserFollowing)
+        .join(UserFollowing, User.id == UserFollowing.followed_id)
+        .where(UserFollowing.follower_id == user.id)
+    ).all()
+
+    result = []
+    for followed_user, _ in following:
+        research_interests = []
+        if followed_user.research_interests:
+            try:
+                import json
+
+                research_interests = json.loads(
+                    followed_user.research_interests)
+            except:
+                research_interests = []
+
+        result.append(
+            UserProfileResponse(
+                id=followed_user.id,
+                username=followed_user.username,
+                full_name=followed_user.full_name,
+                bio=followed_user.bio,
+                profile_pic=followed_user.profile_pic,
+                affiliation=followed_user.affiliation,
+                research_interests=research_interests,
+                academic_title=followed_user.academic_title,
+                followers_count=followed_user.followers_count,
+                following_count=followed_user.following_count,
+                created_at=followed_user.created_at.isoformat(),
+            )
+        )
+
+    return result
+
+
+@router.get("/{user_id}/following", response_model=List[UserProfileResponse])
+async def get_user_following_by_id(user_id: int, session: Session = Depends(get_session)):
+    """Get users that this user is following by user ID"""
+    user = session.get(User, user_id)
 
     if not user:
         raise HTTPException(status_code=404, detail="User not found")

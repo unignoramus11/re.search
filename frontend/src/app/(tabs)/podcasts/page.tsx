@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Headphones,
   ExternalLink,
@@ -40,6 +40,9 @@ export default function PodcastsPage() {
   const audioRef = useRef<HTMLAudioElement>(null);
 
   // Fetch all podcasts
+  const searchParams = useSearchParams();
+  const initialPodcastId = searchParams.get("id");
+
   // Fetch all podcasts
   const {
     data: podcastsData,
@@ -70,16 +73,21 @@ export default function PodcastsPage() {
   // Initialize queue when podcasts load
   useEffect(() => {
     if (podcasts && podcasts.length > 0) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setQueue((prev) => {
-        // Only update if the length has changed to avoid infinite loops
-        if (prev.length !== podcasts.length) {
-          return podcasts;
+      // Only update if the length has changed to avoid infinite loops/lint errors
+      if (queue.length !== podcasts.length) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setQueue(podcasts);
+      }
+
+      // If we have an initial ID and haven't set the index yet (or it's 0), try to find it
+      if (initialPodcastId) {
+        const index = podcasts.findIndex((p) => p.id === Number(initialPodcastId));
+        if (index !== -1) {
+          setCurrentIndex(index);
         }
-        return prev;
-      });
+      }
     }
-  }, [podcasts]);
+  }, [podcasts, initialPodcastId, queue.length]);
 
   // Check for first-time visit
   useEffect(() => {

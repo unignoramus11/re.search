@@ -16,10 +16,11 @@ import {
   Plus,
   LogOut,
   Shield,
-  Settings,
+  UserCog,
   X,
   Share2,
-  Filter,
+  SlidersHorizontal,
+  Bookmark,
 } from "lucide-react";
 import { CommunityPostCard } from "@/components/community/CommunityPostCard";
 import { AdaHPCGuide } from "@/components/community/AdaHPCGuide";
@@ -27,10 +28,8 @@ import { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { DISCUSSION_TYPES } from "@/lib/constants";
 
-// Special communities with custom UIs
 const SPECIAL_COMMUNITIES = ["BeginnerTooltips", "beginnertooltips"];
 
-// Member is compatible with User joined_at
 type Member = User & { joined_at: string };
 
 export default function CommunityDetailPage() {
@@ -68,9 +67,6 @@ export default function CommunityDetailPage() {
     };
   }, [showFilters]);
 
-  // Check if user is logged in (handled by initState now)
-
-  // Get current user profile to check if super_admin
   const { data: userProfile } = useQuery({
     queryKey: ["user-profile"],
     queryFn: () => api.users.getProfile(),
@@ -80,7 +76,6 @@ export default function CommunityDetailPage() {
   const isSuperAdmin =
     userProfile?.role === "super_admin" || userProfile?.role === "admin";
 
-  // Fetch community by name
   const { data: community, isLoading: loadingCommunity } = useQuery<Community>({
     queryKey: ["community", communityName],
     queryFn: () => api.communities.getById(communityName),
@@ -95,62 +90,91 @@ export default function CommunityDetailPage() {
     isFetchingNextPage,
   } = useInfiniteQuery({
     queryKey: ["discussions", community?.id, sortBy],
-    queryFn: ({ pageParam = 0 }) => {
+    queryFn: async ({ pageParam = 0 }) => {
       const offset = pageParam as number;
       const limit = offset === 0 ? 1 : 5;
-      return api.discussions.getAll(
+      const result = await api.discussions.getAll(
         community!.id,
         sortBy,
         false,
         limit,
         offset,
       );
+      return result;
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
       const isFirstPage = allPages.length === 1;
       const expectedLimit = isFirstPage ? 1 : 5;
+      const nextOffset = allPages.reduce((total, page) => total + page.length, 0);
 
-      if (lastPage.length < expectedLimit) return undefined;
+      if (lastPage.length < expectedLimit) {
+        return undefined;
+      }
 
-      return allPages.reduce((total, page) => total + page.length, 0);
+      return nextOffset;
     },
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000,
   });
 
   const discussions = discussionsData?.pages.flatMap((p) => p) || [];
 
-  // Deduplicate discussions by ID to prevent key collisions
   const uniqueDiscussions = Array.from(
     new Map(discussions.map((item) => [item.id, item])).values(),
   );
 
-  // Logic-based preemptive loading
-  const observer = useRef<IntersectionObserver | null>(null);
+  // Use refs to track latest values for the intersection observer callback
+  const hasNextPageRef = useRef(hasNextPage);
+  const isFetchingNextPageRef = useRef(isFetchingNextPage);
 
-  // Callback ref to attach to the sentinel element
-  const lastPostElementRef = (node: HTMLDivElement) => {
-    if (loadingDiscussions || isFetchingNextPage) return;
+  useEffect(() => {
+    hasNextPageRef.current = hasNextPage;
+  }, [hasNextPage]);
 
-    if (observer.current) observer.current.disconnect();
+  useEffect(() => {
+    isFetchingNextPageRef.current = isFetchingNextPage;
+  }, [isFetchingNextPage]);
 
-    observer.current = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && hasNextPage) {
-        fetchNextPage();
-      }
-    });
+  const lastPostElementRef = useRef<HTMLDivElement | null>(null);
 
-    if (node) observer.current.observe(node);
-  };
+  useEffect(() => {
+    // Don't set up observer if loading, fetching, or no more pages
+    if (loadingDiscussions || isFetchingNextPage || !hasNextPage) {
+      return;
+    }
 
-  // Check membership status
+    const currentElement = lastPostElementRef.current;
+    if (!currentElement) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const isIntersecting = entries[0].isIntersecting;
+        const hasNext = hasNextPageRef.current;
+        const isFetching = isFetchingNextPageRef.current;
+
+        // Use refs to get the latest values
+        if (isIntersecting && hasNext && !isFetching) {
+          fetchNextPage();
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    observer.observe(currentElement);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [loadingDiscussions, isFetchingNextPage, hasNextPage, fetchNextPage]);
+
   const { data: membershipData } = useQuery({
     queryKey: ["membership", community?.id],
     queryFn: () => api.communities.checkMembership(community!.id),
     enabled: !!community?.id && isLoggedIn,
   });
 
-  // Get members for admin panel
   const { data: members, refetch: refetchMembers } = useQuery<Member[]>({
     queryKey: ["community-members", community?.id],
     queryFn: () =>
@@ -158,7 +182,6 @@ export default function CommunityDetailPage() {
     enabled: !!community?.id && showMembers,
   });
 
-  // Get user's role in my-communities
   const { data: myCommunities } = useQuery<MyCommunity[]>({
     queryKey: ["my-communities"],
     queryFn: () => api.communities.getMy(),
@@ -172,7 +195,6 @@ export default function CommunityDetailPage() {
 
   const isMember = membershipData?.is_member || false;
 
-  // Role update mutation
   const updateRoleMutation = useMutation({
     mutationFn: ({ userId, role }: { userId: number; role: string }) =>
       api.communities.updateMemberRole(community!.id, userId, role),
@@ -186,7 +208,6 @@ export default function CommunityDetailPage() {
     },
   });
 
-  // Join mutation
   const joinMutation = useMutation({
     mutationFn: () => api.communities.join(community!.id),
     onSuccess: () => {
@@ -203,7 +224,6 @@ export default function CommunityDetailPage() {
     },
   });
 
-  // Leave mutation
   const leaveMutation = useMutation({
     mutationFn: () => api.communities.leave(community!.id),
     onSuccess: () => {
@@ -218,12 +238,10 @@ export default function CommunityDetailPage() {
   });
 
   const handleShare = async () => {
-    // Get base path from current URL (e.g., /re.search from /re.search/community/h/...)
     const pathMatch = window.location.pathname.match(/^(\/[^/]+)/);
     const basePath = pathMatch ? pathMatch[1] : "";
     const shareUrl = `${window.location.origin}${basePath}/community/h/${communityName}`;
 
-    // Helper function to copy using legacy method
     const copyToClipboardLegacy = (text: string): boolean => {
       const textArea = document.createElement("textarea");
       textArea.value = text;
@@ -243,7 +261,6 @@ export default function CommunityDetailPage() {
       }
     };
 
-    // Try Web Share API first (requires HTTPS)
     if (navigator.share) {
       try {
         await navigator.share({
@@ -258,7 +275,6 @@ export default function CommunityDetailPage() {
       }
     }
 
-    // Try modern clipboard API
     try {
       await navigator.clipboard.writeText(shareUrl);
       toast.success("Link copied to clipboard");
@@ -267,7 +283,6 @@ export default function CommunityDetailPage() {
       // Fall through to legacy method
     }
 
-    // Legacy clipboard method
     if (copyToClipboardLegacy(shareUrl)) {
       toast.success("Link copied to clipboard");
     }
@@ -296,20 +311,25 @@ export default function CommunityDetailPage() {
 
   if (loadingCommunity) {
     return (
-      <div className="flex justify-center py-20 bg-[#0d1117] min-h-full">
-        <Loader2 className="w-8 h-8 animate-spin text-[#484f58]" />
+      <div className="flex justify-center py-20 bg-[#010409] min-h-full">
+        <Loader2 className="w-6 h-6 animate-spin text-[#7d8590]" />
       </div>
     );
   }
 
   if (!community) {
-    return <div className="text-[#e6edf3] p-10">Community not found</div>;
+    return (
+      <div className="text-[#e6edf3] p-10 bg-[#010409] min-h-full">
+        <div className="max-w-3xl mx-auto text-center py-20">
+          <h1 className="text-xl font-semibold mb-2">Community not found</h1>
+          <p className="text-[#7d8590]">The community you&apos;re looking for doesn&apos;t exist.</p>
+        </div>
+      </div>
+    );
   }
 
-  // Check if this is a special community with custom UI
   const isSpecialCommunity = SPECIAL_COMMUNITIES.includes(community.name);
 
-  // Render special UI for BeginnerTooltips
   if (isSpecialCommunity) {
     return <AdaHPCGuide />;
   }
@@ -319,50 +339,43 @@ export default function CommunityDetailPage() {
   );
 
   return (
-    <div className="min-h-full bg-black pb-24">
-      {/* Header */}
-      <div
-        className="sticky top-0 z-20 backdrop-blur-xl border-b transition-colors duration-300"
-        style={
-          community.color
-            ? {
-                backgroundColor: community.color + "e6",
-                borderColor: "rgba(255,255,255,0.1)",
-              }
-            : {
-                backgroundColor: "rgba(22, 27, 34, 0.95)",
-                borderColor: "#21262d",
-              }
-        }
-      >
-        <div className="px-4 py-3 flex items-center gap-3">
+    <div className="min-h-full bg-[#010409] pb-20">
+      {/* GitHub-style Header */}
+      <div className="sticky top-0 z-20 bg-[#010409]/95 backdrop-blur-sm border-b border-[#21262d]">
+        <div className="px-4 py-3 flex items-center gap-3 max-w-3xl mx-auto">
           <button
             onClick={() => router.back()}
-            className="text-white hover:bg-white/5 active:bg-white/10 p-2 rounded-lg transition-colors"
+            className="text-[#7d8590] hover:text-[#e6edf3] hover:bg-[#21262d] p-2 rounded-md transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <div className="flex-1">
-            <h1 className="font-semibold text-white text-base">
+          <div className="flex-1 min-w-0">
+            <h1 className="font-semibold text-[#e6edf3] text-base truncate mb-1">
               {community.display_name}
             </h1>
-            <p className="text-xs text-white/60">h/{community.name}</p>
+            <button
+              onClick={() => {}}
+              className="font-medium text-white px-2 py-0.5 rounded-md text-xs transition-opacity hover:opacity-80"
+              style={{ backgroundColor: community.color || "#30363d" }}
+            >
+              h/{community.name}
+            </button>
           </div>
           <button
             onClick={handleShare}
-            className="text-white hover:bg-white/5 active:bg-white/10 p-2 rounded-lg transition-colors"
+            className="text-[#7d8590] hover:text-[#e6edf3] hover:bg-[#21262d] p-2 rounded-md transition-colors"
             title="Share community"
           >
-            <Share2 className="w-5 h-5" />
+            <Share2 className="w-4 h-4" />
           </button>
           <button
             onClick={handleJoinLeave}
             disabled={joinMutation.isPending || leaveMutation.isPending}
             className={cn(
-              "font-medium px-4 py-2 rounded-lg text-sm transition-all duration-150 flex items-center gap-1.5",
+              "font-medium px-3 py-1.5 rounded-md text-sm transition-all duration-150 flex items-center gap-1.5 border",
               isMember
-                ? "bg-white/20 text-white active:bg-rose-500 border border-white/20"
-                : "bg-white text-[#0d1117] active:bg-white/90",
+                ? "bg-transparent text-[#f85149] border-[#f85149]/40 hover:bg-[#f85149]/10"
+                : "bg-[#238636] text-white border-[#238636] hover:bg-[#2ea043]",
               (joinMutation.isPending || leaveMutation.isPending) &&
                 "opacity-50",
             )}
@@ -375,169 +388,176 @@ export default function CommunityDetailPage() {
                 Leave
               </>
             ) : (
-              "Join"
+              <>
+                <Bookmark className="w-3.5 h-3.5" />
+                Join
+              </>
             )}
           </button>
         </div>
       </div>
 
-      {/* Community Info */}
-      <div className="px-4 py-5 border-b border-[#21262d] bg-[#161b22]/50">
-        <p className="text-sm text-[#e6edf3]/80 leading-relaxed mb-4">
-          {community.description}
-        </p>
-
-        {/* User Role Text */}
-        {(userRole || isSuperAdmin) && (
-          <p className="text-xs font-medium text-[#8b949e] mb-3">
-            You are a{" "}
-            <span
-              className={cn(
-                userRole === "admin" || isSuperAdmin
-                  ? "text-purple-400"
-                  : userRole === "moderator"
-                    ? "text-emerald-400"
-                    : "text-[#e6edf3]",
-              )}
-            >
-              {(userRole || (isSuperAdmin ? "SUPER ADMIN" : "")).toUpperCase()}
-            </span>{" "}
-            for this community
+      {/* Community Info Box */}
+      <div className="border-b border-[#21262d] bg-[#0d1117]">
+        <div className="px-4 py-4 max-w-3xl mx-auto">
+          <p className="text-sm text-[#7d8590] leading-relaxed mb-4">
+            {community.description}
           </p>
-        )}
 
-        <div className="flex items-center gap-3 text-xs text-[#8b949e] flex-wrap">
-          <div className="flex items-center gap-1.5">
-            <Users className="w-3.5 h-3.5" />
-            <span>{community.member_count.toLocaleString()} members</span>
-          </div>
-          <span className="w-1 h-1 rounded-full bg-[#30363d]" />
-          <span className="px-2.5 py-1 bg-[#21262d] rounded-md text-[#e6edf3] font-medium border border-[#30363d]">
-            {community.research_field}
-          </span>
-
-          {(userRole === "admin" ||
-            userRole === "moderator" ||
-            isSuperAdmin) && (
-            <>
-              <span className="w-1 h-1 rounded-full bg-[#30363d]" />
-              <button
-                onClick={() => setShowMembers(!showMembers)}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#21262d] hover:bg-[#262c36] active:bg-[#30363d] text-[#e6edf3] transition-colors border border-[#30363d]"
+          {/* User Role Badge */}
+          {(userRole || isSuperAdmin) && (
+            <div className="mb-3">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium border",
+                  userRole === "admin" || isSuperAdmin
+                    ? "bg-[#a371f7]/10 text-[#a371f7] border-[#a371f7]/30"
+                    : userRole === "moderator"
+                      ? "bg-[#3fb950]/10 text-[#3fb950] border-[#3fb950]/30"
+                      : "bg-[#21262d] text-[#7d8590] border-[#30363d]",
+                )}
               >
-                <Settings className="w-3.5 h-3.5" />
-                Manage
-              </button>
-            </>
+                <Shield className="w-3 h-3" />
+                {(userRole || (isSuperAdmin ? "SUPER ADMIN" : "")).toUpperCase()}
+              </span>
+            </div>
           )}
+
+          <div className="flex items-center gap-3 text-xs text-[#7d8590] flex-wrap">
+            <div className="flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5" />
+              <span>{community.member_count.toLocaleString()} members</span>
+            </div>
+            {community.research_field && (
+              <>
+                <span className="text-[#30363d]">·</span>
+                <span className="px-2 py-0.5 bg-[#21262d] rounded-md text-[#e6edf3] border border-[#30363d]">
+                  {community.research_field}
+                </span>
+              </>
+            )}
+
+            {(userRole === "admin" ||
+              userRole === "moderator" ||
+              isSuperAdmin) && (
+              <>
+                <span className="text-[#30363d]">·</span>
+                <button
+                  onClick={() => setShowMembers(!showMembers)}
+                  className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#21262d] hover:bg-[#30363d] text-[#e6edf3] transition-colors border border-[#30363d]"
+                >
+                  <UserCog className="w-3.5 h-3.5" />
+                  Manage
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Members Management Panel (for admins/mods/super admins) */}
+      {/* Members Management Panel */}
       {showMembers &&
         (userRole === "admin" || userRole === "moderator" || isSuperAdmin) && (
-          <div className="px-4 py-4 border-b border-[#21262d] bg-[#161b22]/80">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-semibold text-[#e6edf3] flex items-center gap-2">
-                <Shield className="w-4 h-4 text-emerald-400" />
-                Member Management
-              </h3>
-              <button
-                onClick={() => setShowMembers(false)}
-                className="text-[#8b949e] hover:text-[#c9d1d9] active:text-[#e6edf3] p-1 rounded transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-2 max-h-64 overflow-y-auto">
-              {members?.map((member) => (
-                <div
-                  key={member.id}
-                  className="flex items-center justify-between bg-[#21262d] rounded-lg px-3 py-2.5 border border-[#30363d]"
+          <div className="border-b border-[#21262d] bg-[#161b22]">
+            <div className="px-4 py-4 max-w-3xl mx-auto">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-semibold text-[#e6edf3] flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-[#3fb950]" />
+                  Member Management
+                </h3>
+                <button
+                  onClick={() => setShowMembers(false)}
+                  className="text-[#7d8590] hover:text-[#e6edf3] hover:bg-[#21262d] p-1 rounded-md transition-colors"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-linear-to-br from-emerald-500 to-blue-500 flex items-center justify-center text-white text-xs font-bold">
-                      {member.username[0].toUpperCase()}
-                    </div>
-                    <div>
-                      <p className="text-sm text-[#e6edf3]">
-                        {member.username}
-                      </p>
-                      <p className="text-xs text-[#6e7681]">
-                        {member.full_name || "Member"}
-                      </p>
-                    </div>
-                  </div>
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
 
-                  {userRole === "admin" || isSuperAdmin ? (
-                    <select
-                      value={member.role}
-                      onChange={(e) =>
-                        updateRoleMutation.mutate({
-                          userId: member.id,
-                          role: e.target.value,
-                        })
-                      }
-                      disabled={updateRoleMutation.isPending}
-                      className="bg-[#0d1117] border border-[#30363d] rounded-lg px-2 py-1.5 text-xs text-[#e6edf3] focus:outline-none focus:border-[#484f58]"
-                    >
-                      <option value="member">Member</option>
-                      <option value="moderator">Moderator</option>
-                      <option value="admin">Admin</option>
-                    </select>
-                  ) : (
-                    <span
-                      className={cn(
-                        "px-2 py-1 rounded-md text-xs font-medium",
-                        member.role === "admin"
-                          ? "bg-blue-500/20 text-blue-400"
-                          : member.role === "moderator"
-                            ? "bg-emerald-500/20 text-emerald-400"
-                            : "bg-[#30363d] text-[#8b949e]",
-                      )}
-                    >
-                      {member.role}
-                    </span>
-                  )}
-                </div>
-              ))}
+              <div className="space-y-2 max-h-64 overflow-y-auto">
+                {members?.map((member) => (
+                  <div
+                    key={member.id}
+                    className="flex items-center justify-between bg-[#0d1117] rounded-md px-3 py-2.5 border border-[#21262d]"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#3fb950] to-[#58a6ff] flex items-center justify-center text-white text-xs font-bold">
+                        {member.username[0].toUpperCase()}
+                      </div>
+                      <div>
+                        <p className="text-sm text-[#e6edf3]">
+                          {member.username}
+                        </p>
+                        <p className="text-xs text-[#7d8590]">
+                          {member.full_name || "Member"}
+                        </p>
+                      </div>
+                    </div>
+
+                    {userRole === "admin" || isSuperAdmin ? (
+                      <select
+                        value={member.role}
+                        onChange={(e) =>
+                          updateRoleMutation.mutate({
+                            userId: member.id,
+                            role: e.target.value,
+                          })
+                        }
+                        disabled={updateRoleMutation.isPending}
+                        className="bg-[#0d1117] border border-[#30363d] rounded-md px-2 py-1.5 text-xs text-[#e6edf3] focus:outline-none focus:border-[#58a6ff]"
+                      >
+                        <option value="member">Member</option>
+                        <option value="moderator">Moderator</option>
+                        <option value="admin">Admin</option>
+                      </select>
+                    ) : (
+                      <span
+                        className={cn(
+                          "px-2 py-1 rounded-md text-xs font-medium border",
+                          member.role === "admin"
+                            ? "bg-[#a371f7]/10 text-[#a371f7] border-[#a371f7]/30"
+                            : member.role === "moderator"
+                              ? "bg-[#3fb950]/10 text-[#3fb950] border-[#3fb950]/30"
+                              : "bg-[#21262d] text-[#7d8590] border-[#30363d]",
+                        )}
+                      >
+                        {member.role}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}
 
-      {/* Sort Controls + Create Post */}
-      <div className="sticky top-13 z-10 bg-black/95 backdrop-blur-xl border-b border-[#21262d] px-4 py-2.5 flex items-center gap-2">
-        <div className="flex gap-1.5">
-          {["new", "top"].map((sort) => (
-            <button
-              key={sort}
-              onClick={() => setSortBy(sort)}
-              className={cn(
-                "px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 capitalize",
-                sortBy === sort
-                  ? "bg-[#e6edf3] text-[#0d1117]"
-                  : "text-[#8b949e] hover:text-[#c9d1d9] active:bg-[#21262d] active:text-[#e6edf3]",
-              )}
-            >
-              {sort}
-            </button>
-          ))}
-        </div>
+      {/* Sort Controls + Create Post - GitHub style */}
+      <div className="sticky top-[57px] z-10 bg-[#010409]/95 backdrop-blur-sm border-b border-[#21262d]">
+        <div className="px-4 py-2.5 flex items-center gap-2 max-w-3xl mx-auto">
+          <div className="flex rounded-md border border-[#30363d] overflow-hidden">
+            {["new", "top"].map((sort) => (
+              <button
+                key={sort}
+                onClick={() => setSortBy(sort)}
+                className={cn(
+                  "px-3 py-1.5 text-xs font-medium transition-colors capitalize",
+                  sortBy === sort
+                    ? "bg-[#21262d] text-[#f0f6fc]"
+                    : "text-[#7d8590] hover:text-[#e6edf3] hover:bg-[#21262d]/50",
+                )}
+              >
+                {sort}
+              </button>
+            ))}
+          </div>
 
-        <button
-          onClick={handleCreatePost}
-          className="ml-auto text-white px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 flex items-center gap-1.5 active:scale-95"
-          style={{
-            backgroundColor: community.color || "#10b981",
-            opacity: 0.9,
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
-          onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.9")}
-        >
-          <Plus className="w-4 h-4" />
-          Post
-        </button>
+          <button
+            onClick={handleCreatePost}
+            className="ml-auto text-white px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-150 flex items-center gap-1.5 bg-[#238636] hover:bg-[#2ea043] active:scale-95"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            New discussion
+          </button>
+        </div>
       </div>
 
       {/* Floating Filter Button */}
@@ -546,93 +566,98 @@ export default function CommunityDetailPage() {
         className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2"
       >
         {showFilters && (
-          <div className="bg-[#161b22]/95 backdrop-blur-xl border border-[#30363d] p-2 rounded-xl shadow-2xl flex flex-col gap-1 min-w-40 animate-in slide-in-from-bottom-2 fade-in duration-200">
-            <button
-              onClick={() => {
-                setSelectedTag(null);
-                setShowFilters(false);
-              }}
-              className={cn(
-                "px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 text-left w-full",
-                !selectedTag
-                  ? "bg-[#21262d] text-[#e6edf3]"
-                  : "text-[#8b949e] hover:text-[#c9d1d9] active:bg-[#21262d] active:text-[#e6edf3]",
-              )}
-            >
-              All Posts
-            </button>
-            {DISCUSSION_TYPES.map((type: { value: string; label: string }) => (
+          <div className="bg-[#161b22] border border-[#30363d] rounded-lg shadow-xl flex flex-col w-40 overflow-hidden animate-in slide-in-from-bottom-2 fade-in duration-200">
+            <div className="px-3 py-2 border-b border-[#21262d]">
+              <span className="text-xs font-semibold text-[#7d8590]">Filter by type</span>
+            </div>
+            <div className="p-1">
               <button
-                key={type.value}
                 onClick={() => {
-                  setSelectedTag(
-                    type.value === selectedTag ? null : type.value,
-                  );
+                  setSelectedTag(null);
                   setShowFilters(false);
                 }}
                 className={cn(
-                  "px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 text-left w-full",
-                  selectedTag === type.value
-                    ? "bg-[#21262d] text-[#e6edf3]"
-                    : "text-[#8b949e] hover:text-[#c9d1d9] active:bg-[#21262d] active:text-[#e6edf3]",
+                  "w-full px-3 py-2 rounded-md text-sm text-left transition-colors",
+                  !selectedTag
+                    ? "bg-[#21262d] text-[#f0f6fc]"
+                    : "text-[#7d8590] hover:bg-[#21262d]/50 hover:text-[#e6edf3]",
                 )}
               >
-                {type.label}
+                All discussions
               </button>
-            ))}
+              {DISCUSSION_TYPES.map((type: { value: string; label: string }) => (
+                <button
+                  key={type.value}
+                  onClick={() => {
+                    setSelectedTag(
+                      type.value === selectedTag ? null : type.value,
+                    );
+                    setShowFilters(false);
+                  }}
+                  className={cn(
+                    "w-full px-3 py-2 rounded-md text-sm text-left transition-colors",
+                    selectedTag === type.value
+                      ? "bg-[#21262d] text-[#f0f6fc]"
+                      : "text-[#7d8590] hover:bg-[#21262d]/50 hover:text-[#e6edf3]",
+                  )}
+                >
+                  {type.label}
+                </button>
+              ))}
+            </div>
           </div>
         )}
         <button
           onClick={() => setShowFilters(!showFilters)}
           className={cn(
-            "p-3.5 rounded-xl shadow-lg transition-all duration-150 active:scale-95 border",
+            "p-3 rounded-lg shadow-lg transition-all duration-150 active:scale-95 border",
             selectedTag || showFilters
-              ? "bg-[#e6edf3] text-[#0d1117] border-[#e6edf3]"
-              : "bg-[#21262d] text-[#e6edf3] border-[#30363d] hover:bg-[#262c36] active:bg-[#30363d]",
+              ? "bg-[#238636] text-white border-[#238636] hover:bg-[#2ea043]"
+              : "bg-[#21262d] text-[#e6edf3] border-[#30363d] hover:bg-[#30363d] hover:border-[#484f58]",
           )}
         >
           {showFilters ? (
             <X className="w-5 h-5" />
           ) : (
-            <Filter className="w-5 h-5" />
+            <SlidersHorizontal className="w-5 h-5" />
           )}
         </button>
       </div>
 
       {/* Posts */}
-      <div className="p-3 sm:p-4 max-w-2xl mx-auto">
+      <div className="px-4 py-4 max-w-3xl mx-auto">
         {loadingDiscussions ? (
-          <div className="flex justify-center py-10">
-            <Loader2 className="w-8 h-8 animate-spin text-[#484f58]" />
+          <div className="flex justify-center py-16">
+            <Loader2 className="w-6 h-6 animate-spin text-[#7d8590]" />
           </div>
         ) : (
-          <div className="space-y-3">
-            {uniqueDiscussions?.map((post, index) => {
-              const isSentinel =
-                index === Math.max(0, uniqueDiscussions.length - 2);
-              return (
-                <div key={post.id} ref={isSentinel ? lastPostElementRef : null}>
-                  <CommunityPostCard
-                    id={post.id}
-                    title={post.title}
-                    content={post.content}
-                    author={post.author_username || "Unknown"}
-                    communityName={post.community_name || ""}
-                    upvotes={post.upvotes}
-                    downvotes={post.downvotes}
-                    userVote={post.user_vote}
-                    discussionType={post.discussion_type || ""}
-                    commentsCount={post.reply_count || 0}
-                    createdAt={post.created_at}
-                    communityColor={community.color}
-                  />
-                </div>
-              );
-            })}
+          <div className="space-y-2">
+            {filteredDiscussions?.map((post) => (
+              <div key={post.id}>
+                <CommunityPostCard
+                  id={post.id}
+                  title={post.title}
+                  content={post.content}
+                  author={post.author_username || "Unknown"}
+                  communityName={post.community_name || ""}
+                  upvotes={post.upvotes}
+                  downvotes={post.downvotes}
+                  userVote={post.user_vote}
+                  discussionType={post.discussion_type || ""}
+                  commentsCount={post.reply_count || 0}
+                  createdAt={post.created_at}
+                  communityColor={community.color}
+                  isPinned={post.is_pinned}
+                />
+              </div>
+            ))}
 
             {!filteredDiscussions?.length && (
-              <div className="text-center py-20 text-[#6e7681]">
-                <p className="text-base">
+              <div className="text-center py-20">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#21262d] flex items-center justify-center">
+                  <Plus className="w-8 h-8 text-[#484f58]" />
+                </div>
+                <p className="text-[#7d8590] text-sm">
                   No discussions found
                   {selectedTag
                     ? ` for ${DISCUSSION_TYPES.find((t: { value: string; label: string }) => t.value === selectedTag)?.label || ""}`
@@ -640,25 +665,22 @@ export default function CommunityDetailPage() {
                 </p>
                 <button
                   onClick={handleCreatePost}
-                  className="mt-4 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all active:scale-95"
-                  style={{
-                    backgroundColor: community.color || "#10b981",
-                    opacity: 0.9,
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
-                  onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.9")}
+                  className="mt-4 text-white px-4 py-2 rounded-md text-sm font-medium transition-all bg-[#238636] hover:bg-[#2ea043] active:scale-95"
                 >
-                  Create the first post
+                  Create the first discussion
                 </button>
               </div>
             )}
 
+            {/* Sentinel element for infinite scroll - only render when there are more pages */}
+            {!loadingDiscussions && hasNextPage && filteredDiscussions && filteredDiscussions.length > 0 && (
+              <div ref={lastPostElementRef} className="h-px" />
+            )}
+
             {/* Loading Spinner for next page */}
-            {(hasNextPage || isFetchingNextPage) && (
+            {isFetchingNextPage && (
               <div className="py-4 flex justify-center">
-                {isFetchingNextPage && (
-                  <Loader2 className="w-6 h-6 animate-spin text-[#484f58]" />
-                )}
+                <Loader2 className="w-5 h-5 animate-spin text-[#7d8590]" />
               </div>
             )}
           </div>

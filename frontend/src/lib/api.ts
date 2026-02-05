@@ -879,7 +879,7 @@ class ApiClient {
       this.request<Discussion>(`/api/community/discussions/${id}`),
     create: (
       communityId: number,
-      data: { title: string; content: string; type: string },
+      data: { title: string; content: string; discussion_type: string },
     ) =>
       this.request<{ id: number }>(
         `/api/community/communities/${communityId}/discussions`,

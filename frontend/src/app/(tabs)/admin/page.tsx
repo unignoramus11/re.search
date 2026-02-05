@@ -27,6 +27,7 @@ import {
   TopUser,
   CategoryLeaderboardEntry,
 } from "@/lib/api";
+import { formatDateLocal, formatDateWithTime } from "@/lib/time";
 
 // Using types from api.ts
 
@@ -1039,7 +1040,7 @@ export default function AdminPage() {
                         <span>ID: {podcast.id}</span>
                         <span>•</span>
                         <span>
-                          {new Date(podcast.created_at).toLocaleDateString()}
+                          {formatDateLocal(podcast.created_at)}
                         </span>
                         {podcast.duration && (
                           <>
@@ -1313,7 +1314,7 @@ export default function AdminPage() {
 
           {/* Analytics Tab */}
           {activeTab === "analytics" && (
-            <div className="pb-24">
+            <div>
               {/* API Errors */}
               {_systemStatsError && (
                 <div className="mx-4 mt-4 p-4 bg-red-900/20 border border-red-500 rounded-lg">
@@ -1573,7 +1574,7 @@ export default function AdminPage() {
                           </span>
                         </div>
                         <span className="text-gray-500">
-                          {new Date(activity.updated_at).toLocaleTimeString()}
+                          {formatDateWithTime(activity.updated_at)}
                         </span>
                       </div>
                     ))}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { ArrowBigUp, ArrowBigDown } from "lucide-react";
+import { ChevronUp, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 
@@ -27,8 +27,9 @@ export function VoteControl({
     initialUserVote,
   );
   const [isVoting, setIsVoting] = useState(false);
+  const [animateVote, setAnimateVote] = useState<"up" | "down" | null>(null);
+  const [scoreChanged, setScoreChanged] = useState(false);
 
-  // Sync with props when they change
   useEffect(() => {
     setUpvotes(initialUpvotes);
     setDownvotes(initialDownvotes);
@@ -43,24 +44,26 @@ export function VoteControl({
 
     if (isVoting) return;
     setIsVoting(true);
+    setAnimateVote(type);
+    setScoreChanged(true);
 
-    // Optimistic update
+    // Reset animation after a short delay
+    setTimeout(() => setAnimateVote(null), 300);
+    setTimeout(() => setScoreChanged(false), 400);
+
     const prevUpvotes = upvotes;
     const prevDownvotes = downvotes;
     const prevUserVote = userVote;
 
     if (userVote === type) {
-      // Remove vote
       setUserVote(null);
       if (type === "up") setUpvotes(upvotes - 1);
       else setDownvotes(downvotes - 1);
     } else if (userVote === null) {
-      // New vote
       setUserVote(type);
       if (type === "up") setUpvotes(upvotes + 1);
       else setDownvotes(downvotes + 1);
     } else {
-      // Switch vote
       setUserVote(type);
       if (type === "up") {
         setUpvotes(upvotes + 1);
@@ -73,15 +76,12 @@ export function VoteControl({
 
     try {
       if (prevUserVote === type) {
-        // Remove vote
         await api.discussions.removeVote(targetId);
       } else {
-        // Add or change vote
         await api.discussions.vote(targetId, type);
       }
     } catch (error) {
       console.error("Failed to vote", error);
-      // Rollback on error
       setUpvotes(prevUpvotes);
       setDownvotes(prevDownvotes);
       setUserVote(prevUserVote);
@@ -95,60 +95,71 @@ export function VoteControl({
   return (
     <div
       className={cn(
-        "flex items-center rounded-lg transition-colors",
-        isVertical
-          ? "flex-col gap-0.5 p-1"
-          : "flex-row gap-0.5 bg-[#21262d] px-1 py-0.5",
+        "flex items-center transition-colors",
+        isVertical ? "flex-col gap-0" : "flex-row gap-0",
       )}
       onClick={(e) => e.stopPropagation()}
     >
+      {/* Upvote */}
       <button
         onClick={(e) => handleVote("up", e)}
         disabled={isVoting}
         className={cn(
-          "p-1.5 rounded-md transition-all duration-150 disabled:opacity-50",
-          "hover:text-emerald-300 active:bg-[#30363d] active:scale-90",
-          userVote === "up" ? "text-emerald-400" : "text-[#8b949e]",
+          "p-1 rounded transition-all duration-150 disabled:opacity-50",
+          "active:scale-90",
+          animateVote === "up",
+          userVote === "up"
+            ? "text-[#3fb950]"
+            : "text-[#7d8590] hover:text-[#3fb950] hover:bg-[#3fb950]/10 hover:scale-110",
         )}
         aria-label="Upvote"
       >
-        <ArrowBigUp
+        <ChevronUp
           className={cn(
-            "w-5 h-5 transition-transform",
-            userVote === "up" && "fill-emerald-400 scale-110",
+            "w-5 h-5 transition-all duration-200",
+            userVote === "up" && "fill-[#3fb950]",
+            animateVote === "up" && "scale-125",
           )}
+          strokeWidth={userVote === "up" ? 7 : 2}
         />
       </button>
 
-      <div
+      {/* Net Score */}
+      <span
         className={cn(
-          "font-semibold text-center tabular-nums min-w-[2ch] transition-colors",
-          isVertical ? "text-xs py-0.5" : "text-xs px-1",
+          "font-semibold text-sm tabular-nums min-w-[2ch] text-center transition-all duration-200",
+          scoreChanged && "scale-125",
           userVote === "up"
-            ? "text-emerald-400"
+            ? "text-[#3fb950]"
             : userVote === "down"
-              ? "text-rose-400"
+              ? "text-[#f85149]"
               : "text-[#e6edf3]",
         )}
       >
         {score}
-      </div>
+      </span>
 
+      {/* Downvote */}
       <button
         onClick={(e) => handleVote("down", e)}
         disabled={isVoting}
         className={cn(
-          "p-1.5 rounded-md transition-all duration-150 disabled:opacity-50",
-          "hover:text-rose-300 active:bg-[#30363d] active:scale-90",
-          userVote === "down" ? "text-rose-400" : "text-[#8b949e]",
+          "p-1 rounded transition-all duration-150 disabled:opacity-50",
+          "active:scale-90",
+          animateVote === "down",
+          userVote === "down"
+            ? "text-[#f85149]"
+            : "text-[#7d8590] hover:text-[#f85149] hover:bg-[#f85149]/10 hover:scale-110",
         )}
         aria-label="Downvote"
       >
-        <ArrowBigDown
+        <ChevronDown
           className={cn(
-            "w-5 h-5 transition-transform",
-            userVote === "down" && "fill-rose-400 scale-110",
+            "w-5 h-5 transition-all duration-200",
+            userVote === "down" && "fill-[#f85149]",
+            animateVote === "down" && "scale-125",
           )}
+          strokeWidth={userVote === "down" ? 7 : 2}
         />
       </button>
     </div>

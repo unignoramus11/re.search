@@ -211,6 +211,16 @@ def check_is_moderator(session: Session, user_id: int, community_id: int) -> boo
     return membership is not None and membership.role in ["moderator", "admin"]
 
 
+def check_is_pinned(session: Session, user_id: int, community_id: int) -> bool:
+    """Check if user has pinned this community"""
+    import json
+    user = session.get(User, user_id)
+    if not user:
+        return False
+    pinned = json.loads(user.pinned_communities or "[]")
+    return community_id in pinned
+
+
 def build_discussion_response(
     discussion: Discussion,
     session: Session,
@@ -572,6 +582,8 @@ async def check_membership(
 async def get_discussions(
     community_id: int,
     sort_by: str = "new",  # "new", "top", "hot"
+    limit: int = 50,
+    offset: int = 0,
     current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session)
 ):
@@ -592,7 +604,7 @@ async def get_discussions(
     else:  # "new"
         query = query.order_by(Discussion.created_at.desc())
 
-    discussions = session.exec(query).all()
+    discussions = session.exec(query.offset(offset).limit(limit)).all()
 
     return [build_discussion_response(d, session, current_user) for d in discussions]
 
@@ -1125,18 +1137,18 @@ async def get_all_discussions(
                 detail="Authentication required for joined_only filter",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-        
+
         # Get user's communities
         memberships = session.exec(
             select(CommunityMembership.community_id).where(
                 CommunityMembership.user_id == current_user.id
             )
         ).all()
-        
+
         if not memberships:
             # If user hasn't joined any communities, return empty list
             return []
-            
+
         query = query.where(Discussion.community_id.in_(memberships))
 
     if sort_by == "top":
@@ -1180,3 +1192,96 @@ async def get_personalized_feed(
     ).all()
 
     return [build_discussion_response(d, session, current_user) for d in discussions]
+
+
+@router.post("/h/{community_name}/pin", status_code=200)
+async def pin_community(
+    community_name: str,
+    current_user: User = Depends(get_current_user_required),
+    session: Session = Depends(get_session)
+):
+    """Pin a community for quick access"""
+    import json
+
+    # Find community
+    community = session.exec(
+        select(Community).where(Community.name == community_name)
+    ).first()
+    if not community:
+        raise HTTPException(status_code=404, detail="Community not found")
+
+    # Get current pinned communities
+    pinned = json.loads(current_user.pinned_communities or "[]")
+
+    # Add if not already pinned
+    if community.id not in pinned:
+        pinned.append(community.id)
+        current_user.pinned_communities = json.dumps(pinned)
+        session.add(current_user)
+        session.commit()
+
+    return {"message": "Community pinned successfully", "pinned": True}
+
+
+@router.post("/h/{community_name}/unpin", status_code=200)
+async def unpin_community(
+    community_name: str,
+    current_user: User = Depends(get_current_user_required),
+    session: Session = Depends(get_session)
+):
+    """Unpin a community"""
+    import json
+
+    # Find community
+    community = session.exec(
+        select(Community).where(Community.name == community_name)
+    ).first()
+    if not community:
+        raise HTTPException(status_code=404, detail="Community not found")
+
+    # Get current pinned communities
+    pinned = json.loads(current_user.pinned_communities or "[]")
+
+    # Remove if pinned
+    if community.id in pinned:
+        pinned.remove(community.id)
+        current_user.pinned_communities = json.dumps(pinned)
+        session.add(current_user)
+        session.commit()
+
+    return {"message": "Community unpinned successfully", "pinned": False}
+
+
+@router.get("/pinned", response_model=List[CommunityResponse])
+async def get_pinned_communities(
+    current_user: User = Depends(get_current_user_required),
+    session: Session = Depends(get_session)
+):
+    """Get user's pinned communities"""
+    import json
+
+    pinned_ids = json.loads(current_user.pinned_communities or "[]")
+
+    if not pinned_ids:
+        return []
+
+    communities = session.exec(
+        select(Community).where(Community.id.in_(pinned_ids))
+    ).all()
+
+    return [
+        CommunityResponse(
+            id=c.id,
+            name=c.name,
+            display_name=c.display_name,
+            description=c.description,
+            research_field=c.research_field or "General",
+            icon_url=c.icon_url,
+            banner_url=c.banner_url,
+            member_count=c.member_count,
+            created_at=c.created_at.isoformat(),
+            tags=json.loads(c.tags or "[]"),
+            is_member=check_is_member(session, current_user.id, c.id)
+        )
+        for c in communities
+    ]

@@ -1,10 +1,11 @@
 "use client";
 
 import { toast } from "sonner";
-import { MessageSquare, Share2 } from "lucide-react";
+import { MessageSquare, Share2, Pin } from "lucide-react";
 import { VoteControl } from "./VoteControl";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { getTimeAgo } from "@/lib/time";
 
 interface CommunityPostCardProps {
   id: number;
@@ -19,58 +20,36 @@ interface CommunityPostCardProps {
   createdAt: string;
   discussionType: string;
   communityColor?: string | null;
+  isPinned?: boolean;
 }
 
-function getTimeAgo(dateString: string): string {
-  const now = new Date();
-  const date = new Date(dateString);
-  const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-
-  if (seconds < 60) return "just now";
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  return date.toLocaleDateString();
-}
-
-// Sanitize content: strip HTML, trim, and clean up formatting
 function sanitizeContent(content: string): string {
-  // Strip HTML tags
   let cleaned = content.replace(/<[^>]*>/g, " ");
-  // Replace multiple spaces/newlines with single space
   cleaned = cleaned.replace(/\s+/g, " ");
-  // Trim leading/trailing whitespace and punctuation
   cleaned = cleaned.trim().replace(/^[^\w]+/, "");
-  // Limit length and add ellipsis if needed
   if (cleaned.length > 180) {
     cleaned = cleaned.substring(0, 180).trim();
-    // Don't cut in the middle of a word
     const lastSpace = cleaned.lastIndexOf(" ");
     if (lastSpace > 140) {
       cleaned = cleaned.substring(0, lastSpace);
     }
-    cleaned += "…";
+    cleaned += "...";
   }
   return cleaned;
 }
 
-// Generate a consistent color from a string
 function getCommunityColor(name: string): string {
   const colors = [
-    "#f97316", // orange
-    "#3b82f6", // blue
-    "#10b981", // emerald
-    "#8b5cf6", // purple
-    "#ec4899", // pink
-    "#06b6d4", // cyan
-    "#f59e0b", // amber
-    "#14b8a6", // teal
+    "#f97316",
+    "#3b82f6",
+    "#10b981",
+    "#8b5cf6",
+    "#ec4899",
+    "#06b6d4",
+    "#f59e0b",
+    "#14b8a6",
   ];
 
-  // Simple hash function
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
     hash = (hash << 5) - hash + name.charCodeAt(i);
@@ -82,12 +61,10 @@ function getCommunityColor(name: string): string {
 
 async function handleShare(e: React.MouseEvent, id: number) {
   e.stopPropagation();
-  // Get base path from current URL (e.g., /re.search from /re.search/community)
   const pathMatch = window.location.pathname.match(/^(\/[^/]+)/);
   const basePath = pathMatch ? pathMatch[1] : "";
   const shareUrl = `${window.location.origin}${basePath}/community/post/${id}`;
 
-  // Helper function to copy using legacy method
   const copyToClipboardLegacy = (text: string): boolean => {
     const textArea = document.createElement("textarea");
     textArea.value = text;
@@ -107,7 +84,6 @@ async function handleShare(e: React.MouseEvent, id: number) {
     }
   };
 
-  // Try Web Share API first (requires HTTPS)
   if (navigator.share) {
     try {
       await navigator.share({ url: shareUrl });
@@ -117,7 +93,6 @@ async function handleShare(e: React.MouseEvent, id: number) {
     }
   }
 
-  // Try modern clipboard API
   try {
     await navigator.clipboard.writeText(shareUrl);
     toast.success("Link copied to clipboard");
@@ -126,9 +101,38 @@ async function handleShare(e: React.MouseEvent, id: number) {
     // Fall through to legacy method
   }
 
-  // Legacy clipboard method
   if (copyToClipboardLegacy(shareUrl)) {
     toast.success("Link copied to clipboard");
+  }
+}
+
+// Get discussion type styling
+function getTypeStyle(type: string) {
+  switch (type) {
+    case "question":
+      return {
+        bg: "bg-[#d29922]/15",
+        text: "text-[#d29922]",
+        border: "border-[#d29922]/30",
+      };
+    case "collab":
+      return {
+        bg: "bg-[#a371f7]/15",
+        text: "text-[#a371f7]",
+        border: "border-[#a371f7]/30",
+      };
+    case "news":
+      return {
+        bg: "bg-[#3fb950]/15",
+        text: "text-[#3fb950]",
+        border: "border-[#3fb950]/30",
+      };
+    default:
+      return {
+        bg: "bg-[#58a6ff]/15",
+        text: "text-[#58a6ff]",
+        border: "border-[#58a6ff]/30",
+      };
   }
 }
 
@@ -145,34 +149,52 @@ export function CommunityPostCard({
   createdAt,
   discussionType,
   communityColor: explicitColor,
+  isPinned = false,
 }: CommunityPostCardProps) {
   const router = useRouter();
   const communityColor = explicitColor || getCommunityColor(communityName);
   const sanitizedContent = sanitizeContent(content);
+  const typeStyle = getTypeStyle(discussionType);
 
   return (
     <div
       onClick={() => router.push(`/community/post/${id}`)}
-      className="group relative rounded-xl overflow-hidden transition-all duration-150 cursor-pointer active:scale-[0.98] border-2"
-      style={{
-        background: `linear-gradient(135deg, ${explicitColor || "#3b82f6"}28 0%, transparent 100%), #000000`,
-        borderColor: `${explicitColor || "#3b82f6"}50`,
-      }}
+      className="group bg-[#0d1117] border border-[#21262d] rounded-md hover:border-[#30363d] transition-all duration-150 cursor-pointer hover:scale-[1.01] hover:shadow-lg hover:shadow-black/20"
     >
       <div className="p-4">
-        {/* Header - Community & Meta */}
-        <div className="flex items-center gap-2 mb-3 text-xs">
-          {/* Community Indicator Dot */}
+        {/* Title row */}
+        <div className="flex items-start gap-2 mb-2">
+          <div className="flex items-center gap-2 flex-1">
+            {isPinned && (
+              <Pin className="w-3.5 h-3.5 text-[#58a6ff] shrink-0" fill="currentColor" />
+            )}
+            <h3 className="font-semibold text-[#e6edf3] text-sm leading-snug group-hover:text-[#58a6ff] transition-colors">
+              {title}
+            </h3>
+          </div>
+
+          {/* Type label */}
           <span
-            className="w-2 h-2 rounded-full shrink-0"
-            style={{ backgroundColor: communityColor }}
-          />
+            className={cn(
+              "shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wide border",
+              typeStyle.bg,
+              typeStyle.text,
+              typeStyle.border,
+            )}
+          >
+            {discussionType}
+          </span>
+        </div>
+
+        {/* Meta row */}
+        <div className="flex items-center gap-2 text-xs text-[#7d8590] mb-2">
           <button
             onClick={(e) => {
               e.stopPropagation();
               router.push(`/community/h/${communityName}`);
             }}
-            className="font-semibold text-[#e6edf3] hover:text-white active:opacity-70"
+            className="font-medium text-white px-1.5 py-0.5 rounded-md transition-opacity hover:opacity-80"
+            style={{ backgroundColor: communityColor }}
           >
             h/{communityName}
           </button>
@@ -182,40 +204,21 @@ export function CommunityPostCard({
               e.stopPropagation();
               router.push(`/profile/${author}`);
             }}
-            className="text-[#8b949e] hover:text-[#c9d1d9] active:text-[#e6edf3] transition-colors"
+            className="text-[#7d8590] hover:text-[#58a6ff] transition-colors"
           >
-            u/{author}
+            {author}
           </button>
-
-          {/* Discussion Type Badge */}
-          <span
-            className={cn(
-              "ml-auto px-2 py-0.5 rounded-md text-[10px] font-medium uppercase tracking-wide",
-              discussionType === "question"
-                ? "bg-orange-500/10 text-orange-400 border border-orange-500/20"
-                : discussionType === "collab"
-                  ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
-                  : discussionType === "news"
-                    ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                    : "bg-[#21262d] text-[#8b949e] border border-[#30363d]",
-            )}
-          >
-            {discussionType}
-          </span>
+          <span className="text-[#484f58]">·</span>
+          <span>{getTimeAgo(createdAt)}</span>
         </div>
 
-        {/* Title */}
-        <h3 className="font-semibold text-base text-[#e6edf3] leading-snug mb-2">
-          {title}
-        </h3>
-
-        {/* Content Preview */}
-        <p className="text-sm text-[#8b949e] leading-relaxed mb-4 wrap-break-word">
+        {/* Content preview */}
+        <p className="text-xs text-[#7d8590] leading-relaxed line-clamp-2 overflow-hidden text-ellipsis mb-3">
           {sanitizedContent}
         </p>
 
-        {/* Action Bar */}
-        <div className="flex items-center gap-1 pt-2 border-t border-[#21262d]">
+        {/* Action bar */}
+        <div className="flex items-center gap-3 pt-3 border-t border-[#21262d]">
           <VoteControl
             initialUpvotes={upvotes}
             initialDownvotes={downvotes}
@@ -227,22 +230,18 @@ export function CommunityPostCard({
 
           <button
             onClick={(e) => e.stopPropagation()}
-            className="flex items-center gap-1.5 text-[#8b949e] hover:text-[#c9d1d9] active:text-[#e6edf3] active:bg-[#21262d] px-3 py-1.5 rounded-lg transition-all duration-150 text-xs font-medium"
+            className="flex items-center gap-1.5 text-[#7d8590] hover:text-[#e6edf3] transition-all duration-150 text-xs hover:scale-110 active:scale-95"
           >
-            <MessageSquare className="w-4 h-4" />
-            <span>{commentsCount}</span>
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span className="tabular-nums">{commentsCount}</span>
           </button>
 
           <button
             onClick={(e) => handleShare(e, id)}
-            className="flex items-center gap-1.5 text-[#8b949e] hover:text-[#c9d1d9] active:text-[#e6edf3] active:bg-[#21262d] px-3 py-1.5 rounded-lg transition-all duration-150 text-xs font-medium"
+            className="flex items-center gap-1.5 text-[#7d8590] hover:text-[#e6edf3] transition-all duration-150 text-xs ml-auto hover:scale-110 active:scale-95"
           >
-            <Share2 className="w-4 h-4" />
+            <Share2 className="w-3.5 h-3.5" />
           </button>
-
-          <span className="ml-auto text-[#6e7681] text-xs">
-            {getTimeAgo(createdAt)}
-          </span>
         </div>
       </div>
     </div>

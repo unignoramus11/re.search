@@ -65,7 +65,7 @@ const LESSONS: Lesson[] = [
     id: 1,
     title: "Onboarding & Access",
     icon: Server,
-    color: "from-blue-500 to-cyan-500",
+    color: "from-[#58a6ff] to-[#79c0ff]",
     goal: "Get your credentials and log in.",
     sections: [
       {
@@ -91,7 +91,7 @@ const LESSONS: Lesson[] = [
     id: 2,
     title: "Checking Cluster Status",
     icon: Activity,
-    color: "from-emerald-500 to-green-500",
+    color: "from-[#3fb950] to-[#56d364]",
     goal: "Know which nodes are free before submitting jobs.",
     sections: [
       {
@@ -104,18 +104,18 @@ const LESSONS: Lesson[] = [
           {
             label: "idle",
             desc: "Completely free (Best target)",
-            color: "text-emerald-400",
+            color: "text-[#3fb950]",
           },
           {
             label: "mix",
             desc: "Partially used, has some free resources",
-            color: "text-yellow-400",
+            color: "text-[#d29922]",
           },
-          { label: "alloc", desc: "Fully busy", color: "text-orange-400" },
+          { label: "alloc", desc: "Fully busy", color: "text-[#db6d28]" },
           {
             label: "down/drain",
             desc: "Avoid these (broken or maintenance)",
-            color: "text-rose-400",
+            color: "text-[#f85149]",
           },
         ],
       },
@@ -125,7 +125,7 @@ const LESSONS: Lesson[] = [
     id: 3,
     title: "File Management & Transfer",
     icon: FolderOpen,
-    color: "from-amber-500 to-orange-500",
+    color: "from-[#d29922] to-[#e3b341]",
     goal: "Move data in/out and manage storage quotas.",
     sections: [
       {
@@ -169,7 +169,7 @@ const LESSONS: Lesson[] = [
     id: 4,
     title: "Environment Setup",
     icon: Package,
-    color: "from-purple-500 to-pink-500",
+    color: "from-[#a371f7] to-[#bc8cff]",
     goal: "Install Python libraries properly.",
     sections: [
       {
@@ -205,7 +205,7 @@ const LESSONS: Lesson[] = [
     id: 5,
     title: "Job Submission",
     icon: Play,
-    color: "from-rose-500 to-red-500",
+    color: "from-[#f85149] to-[#ff7b72]",
     goal: "Run your training scripts robustly.",
     sections: [
       {
@@ -221,18 +221,18 @@ const LESSONS: Lesson[] = [
           {
             label: "-c 9",
             desc: "Request 9 CPU cores",
-            color: "text-blue-400",
+            color: "text-[#58a6ff]",
           },
-          { label: "-g 1", desc: "Request 1 GPU", color: "text-emerald-400" },
+          { label: "-g 1", desc: "Request 1 GPU", color: "text-[#3fb950]" },
           {
             label: "-p short",
             desc: "Short partition",
-            color: "text-purple-400",
+            color: "text-[#a371f7]",
           },
           {
             label: "--time=2:00:00",
             desc: "Max 2 hours",
-            color: "text-amber-400",
+            color: "text-[#d29922]",
           },
         ],
       },
@@ -247,7 +247,7 @@ const LESSONS: Lesson[] = [
     id: 6,
     title: "Monitoring & Debugging",
     icon: Monitor,
-    color: "from-cyan-500 to-blue-500",
+    color: "from-[#79c0ff] to-[#a5d6ff]",
     goal: "See what your code is doing right now.",
     sections: [
       {
@@ -279,7 +279,7 @@ const LESSONS: Lesson[] = [
     id: 7,
     title: "Remote Jupyter",
     icon: Terminal,
-    color: "from-indigo-500 to-purple-500",
+    color: "from-[#a371f7] to-[#d2a8ff]",
     goal: "Run Jupyter on server, view on laptop.",
     sections: [
       {
@@ -351,7 +351,6 @@ rm -rf \$SCRATCH_DIR`;
 
 // ============= COMPONENTS =============
 
-// Helper to parse markdown-like content (bold and code)
 function parseContent(text: string): React.ReactNode[] {
   const parts: React.ReactNode[] = [];
   const regex = /(\*\*.+?\*\*|`[^`]+`)/g;
@@ -375,7 +374,7 @@ function parseContent(text: string): React.ReactNode[] {
       parts.push(
         <code
           key={keyIndex++}
-          className="px-1.5 py-0.5 bg-[#21262d] rounded text-[#e6edf3] font-mono text-xs"
+          className="px-1.5 py-0.5 bg-[#161b22] border border-[#30363d] rounded text-[#79c0ff] font-mono text-xs"
         >
           {matchedText.slice(1, -1)}
         </code>,
@@ -395,9 +394,28 @@ function CopyButton({ text, className }: { text: string; className?: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      // Try modern clipboard API first
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        // Fallback for older browsers or insecure contexts
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-9999px";
+        textArea.style.top = "-9999px";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textArea);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      console.error("Failed to copy text:", error);
+    }
   };
 
   return (
@@ -406,8 +424,8 @@ function CopyButton({ text, className }: { text: string; className?: string }) {
       className={cn(
         "p-1.5 rounded-md transition-all duration-150",
         copied
-          ? "text-emerald-400 bg-emerald-400/10"
-          : "text-[#6e7681] hover:text-[#8b949e] active:bg-[#21262d]",
+          ? "text-[#3fb950] bg-[#3fb950]/10"
+          : "text-[#7d8590] hover:text-[#e6edf3] hover:bg-[#21262d]",
         className,
       )}
     >
@@ -418,7 +436,7 @@ function CopyButton({ text, className }: { text: string; className?: string }) {
 
 function CommandBlock({ cmd }: { cmd: string; desc?: string }) {
   return (
-    <div className="group flex items-center gap-2 bg-[#0d1117] border border-[#21262d] rounded-lg px-3 py-2 font-mono text-sm">
+    <div className="group flex items-center gap-2 bg-[#0d1117] border border-[#21262d] rounded-md px-3 py-2 font-mono text-sm">
       <code className="flex-1 text-[#e6edf3] overflow-x-auto">{cmd}</code>
       <CopyButton text={cmd} />
     </div>
@@ -437,14 +455,14 @@ function LessonCard({
   const Icon = lesson.icon;
 
   return (
-    <div className="bg-[#161b22] border border-[#30363d] rounded-xl overflow-hidden">
+    <div className="bg-[#0d1117] border border-[#21262d] rounded-md overflow-hidden">
       <button
         onClick={onToggle}
-        className="w-full px-4 py-4 flex items-center gap-4 text-left active:bg-[#1c2129] hover:bg-[#1c2129]/50 transition-colors"
+        className="w-full px-4 py-4 flex items-center gap-4 text-left hover:bg-[#161b22] transition-colors"
       >
         <div
           className={cn(
-            "w-10 h-10 rounded-lg bg-linear-to-br flex items-center justify-center",
+            "w-10 h-10 rounded-md bg-gradient-to-br flex items-center justify-center",
             lesson.color,
           )}
         >
@@ -452,7 +470,7 @@ function LessonCard({
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-[#6e7681] text-xs font-medium">
+            <span className="text-[#7d8590] text-xs font-medium">
               Lesson {lesson.id}
             </span>
           </div>
@@ -461,16 +479,16 @@ function LessonCard({
           </h3>
         </div>
         {isExpanded ? (
-          <ChevronDown className="w-5 h-5 text-[#8b949e]" />
+          <ChevronDown className="w-5 h-5 text-[#7d8590]" />
         ) : (
-          <ChevronRight className="w-5 h-5 text-[#8b949e]" />
+          <ChevronRight className="w-5 h-5 text-[#7d8590]" />
         )}
       </button>
 
       {isExpanded && (
         <div className="px-4 pb-4 space-y-4 border-t border-[#21262d] pt-4">
-          <p className="text-sm text-[#8b949e]">
-            <span className="text-emerald-400 font-medium">Goal:</span>{" "}
+          <p className="text-sm text-[#7d8590]">
+            <span className="text-[#3fb950] font-medium">Goal:</span>{" "}
             {lesson.goal}
           </p>
 
@@ -481,7 +499,7 @@ function LessonCard({
               </h4>
 
               {section.content && (
-                <p className="text-sm text-[#8b949e] leading-relaxed whitespace-pre-line">
+                <p className="text-sm text-[#7d8590] leading-relaxed whitespace-pre-line">
                   {parseContent(section.content)}
                 </p>
               )}
@@ -492,7 +510,7 @@ function LessonCard({
                     <div key={i}>
                       <CommandBlock cmd={c.cmd} />
                       {c.desc && (
-                        <p className="text-xs text-[#6e7681] mt-1 ml-1">
+                        <p className="text-xs text-[#7d8590] mt-1 ml-1">
                           {c.desc}
                         </p>
                       )}
@@ -506,13 +524,13 @@ function LessonCard({
                   {section.steps.map((s: Step) => (
                     <div key={s.step} className="flex gap-3">
                       <div className="w-6 h-6 rounded-full bg-[#21262d] flex items-center justify-center shrink-0 mt-1">
-                        <span className="text-xs font-bold text-[#8b949e]">
+                        <span className="text-xs font-bold text-[#7d8590]">
                           {s.step}
                         </span>
                       </div>
                       <div className="flex-1 space-y-1">
                         <CommandBlock cmd={s.cmd} />
-                        <p className="text-xs text-[#6e7681]">{s.desc}</p>
+                        <p className="text-xs text-[#7d8590]">{s.desc}</p>
                       </div>
                     </div>
                   ))}
@@ -520,23 +538,23 @@ function LessonCard({
               )}
 
               {section.notes && (
-                <div className="bg-[#0d1117] border border-[#21262d] rounded-lg p-3 space-y-1.5">
+                <div className="bg-[#161b22] border border-[#21262d] rounded-md p-3 space-y-1.5">
                   {section.notes.map((n: Note, i: number) => (
                     <div key={i} className="flex items-center gap-2 text-sm">
                       <code className={cn("font-mono font-medium", n.color)}>
                         {n.label}
                       </code>
-                      <span className="text-[#6e7681]">→</span>
-                      <span className="text-[#8b949e]">{n.desc}</span>
+                      <span className="text-[#484f58]">-</span>
+                      <span className="text-[#7d8590]">{n.desc}</span>
                     </div>
                   ))}
                 </div>
               )}
 
               {section.tip && (
-                <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
-                  <p className="text-xs text-amber-400">
-                    💡 {parseContent(section.tip)}
+                <div className="bg-[#d29922]/10 border border-[#d29922]/30 rounded-md px-3 py-2">
+                  <p className="text-xs text-[#d29922]">
+                    Tip: {parseContent(section.tip)}
                   </p>
                 </div>
               )}
@@ -599,47 +617,66 @@ export function AdaHPCGuide() {
   }, [searchQuery]);
 
   const handleCopyTemplate = async () => {
-    await navigator.clipboard.writeText(BATCH_TEMPLATE);
-    setTemplateCopied(true);
-    setTimeout(() => setTemplateCopied(false), 2000);
+    try {
+      // Try modern clipboard API first
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(BATCH_TEMPLATE);
+      } else {
+        // Fallback for older browsers or insecure contexts
+        const textArea = document.createElement("textarea");
+        textArea.value = BATCH_TEMPLATE;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-9999px";
+        textArea.style.top = "-9999px";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textArea);
+      }
+      setTemplateCopied(true);
+      setTimeout(() => setTemplateCopied(false), 2000);
+    } catch (error) {
+      console.error("Failed to copy template:", error);
+    }
   };
 
   return (
-    <div className="min-h-full bg-[#0d1117]">
+    <div className="min-h-full bg-[#010409]">
       {/* Hero Section */}
-      <div className="bg-linear-to-b from-[#161b22] to-[#0d1117] border-b border-[#21262d] px-4 py-6">
-        <div className="max-w-2xl mx-auto">
+      <div className="bg-[#0d1117] border-b border-[#21262d] px-4 py-6">
+        <div className="max-w-3xl mx-auto">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-12 h-12 rounded-xl bg-linear-to-br from-emerald-500 to-cyan-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-[#3fb950] to-[#58a6ff] flex items-center justify-center">
               <Terminal className="w-6 h-6 text-white" />
             </div>
             <div>
               <h1 className="text-xl font-bold text-[#e6edf3]">
                 Ada HPC Guide
               </h1>
-              <p className="text-sm text-[#8b949e]">
-                Zero to Hero • IIIT Hyderabad
+              <p className="text-sm text-[#7d8590]">
+                Zero to Hero - IIIT Hyderabad
               </p>
             </div>
           </div>
 
           {/* Search */}
           <div className="relative mt-4">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6e7681]" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7d8590]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search commands, topics..."
-              className="w-full pl-10 pr-4 py-2.5 bg-[#0d1117] border border-[#30363d] rounded-lg text-sm text-[#e6edf3] placeholder:text-[#6e7681] focus:outline-none focus:border-[#484f58] transition-colors"
+              className="w-full pl-10 pr-4 py-2.5 bg-[#010409] border border-[#30363d] rounded-md text-sm text-[#e6edf3] placeholder:text-[#484f58] focus:outline-none focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff] transition-colors"
             />
           </div>
         </div>
       </div>
 
       {/* Tab Navigation */}
-      <div className="sticky top-0 z-10 bg-[#0d1117]/95 backdrop-blur-xl border-b border-[#21262d]">
-        <div className="max-w-2xl mx-auto px-4">
+      <div className="sticky top-0 z-10 bg-[#010409]/95 backdrop-blur-sm border-b border-[#21262d]">
+        <div className="max-w-3xl mx-auto px-4">
           <div className="flex gap-1 py-2">
             {[
               { id: "lessons", label: "Lessons", icon: BookOpen },
@@ -652,10 +689,10 @@ export function AdaHPCGuide() {
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as typeof activeTab)}
                   className={cn(
-                    "flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150",
+                    "flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium transition-all duration-150",
                     activeTab === tab.id
                       ? "bg-[#21262d] text-[#e6edf3]"
-                      : "text-[#8b949e] hover:text-[#c9d1d9] active:bg-[#21262d]",
+                      : "text-[#7d8590] hover:text-[#e6edf3] hover:bg-[#21262d]/50",
                   )}
                 >
                   <TabIcon className="w-4 h-4" />
@@ -668,12 +705,12 @@ export function AdaHPCGuide() {
       </div>
 
       {/* Content */}
-      <div className="max-w-2xl mx-auto px-4 py-4 pb-24">
+      <div className="max-w-3xl mx-auto px-4 py-4 pb-6">
         {/* Lessons Tab */}
         {activeTab === "lessons" && (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {filteredLessons.length === 0 ? (
-              <div className="text-center py-12 text-[#6e7681]">
+              <div className="text-center py-12 text-[#7d8590]">
                 <Search className="w-8 h-8 mx-auto mb-2 opacity-50" />
                 <p>No lessons match &quot;{searchQuery}&quot;</p>
               </div>
@@ -693,21 +730,21 @@ export function AdaHPCGuide() {
         {/* Cheatsheet Tab */}
         {activeTab === "cheatsheet" && (
           <div className="space-y-4">
-            <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4">
+            <div className="bg-[#3fb950]/10 border border-[#3fb950]/30 rounded-md p-4">
               <div className="flex items-center gap-2 mb-2">
-                <Zap className="w-4 h-4 text-emerald-400" />
-                <span className="text-sm font-medium text-emerald-400">
+                <Zap className="w-4 h-4 text-[#3fb950]" />
+                <span className="text-sm font-medium text-[#3fb950]">
                   Pro Tip
                 </span>
               </div>
-              <p className="text-sm text-[#8b949e]">
+              <p className="text-sm text-[#7d8590]">
                 Best practice: Use{" "}
                 <strong className="text-[#e6edf3]">9 CPUs per 1 GPU</strong> for
                 optimal performance.
               </p>
             </div>
 
-            <div className="bg-[#161b22] border border-[#30363d] rounded-xl overflow-hidden">
+            <div className="bg-[#0d1117] border border-[#21262d] rounded-md overflow-hidden">
               <div className="px-4 py-3 border-b border-[#21262d]">
                 <h3 className="font-semibold text-[#e6edf3]">
                   Quick Reference
@@ -715,7 +752,7 @@ export function AdaHPCGuide() {
               </div>
               <div className="divide-y divide-[#21262d]">
                 {filteredQuickRef.length === 0 ? (
-                  <div className="px-4 py-8 text-center text-[#6e7681]">
+                  <div className="px-4 py-8 text-center text-[#7d8590]">
                     No commands match &quot;{searchQuery}&quot;
                   </div>
                 ) : (
@@ -729,11 +766,11 @@ export function AdaHPCGuide() {
                           {item.task}
                         </p>
                         {item.hint && (
-                          <p className="text-xs text-[#6e7681]">{item.hint}</p>
+                          <p className="text-xs text-[#7d8590]">{item.hint}</p>
                         )}
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <code className="px-2 py-1 bg-[#0d1117] border border-[#21262d] rounded text-xs font-mono text-[#8b949e] max-w-50 truncate">
+                        <code className="px-2 py-1 bg-[#161b22] border border-[#21262d] rounded text-xs font-mono text-[#7d8590] max-w-50 truncate">
                           {item.cmd}
                         </code>
                         <CopyButton text={item.cmd} />
@@ -749,22 +786,22 @@ export function AdaHPCGuide() {
         {/* Templates Tab */}
         {activeTab === "templates" && (
           <div className="space-y-4">
-            <div className="bg-[#161b22] border border-[#30363d] rounded-xl overflow-hidden">
+            <div className="bg-[#0d1117] border border-[#21262d] rounded-md overflow-hidden">
               <div className="px-4 py-3 border-b border-[#21262d] flex items-center justify-between">
                 <div>
                   <h3 className="font-semibold text-[#e6edf3]">
                     Batch Job Script
                   </h3>
-                  <p className="text-xs text-[#6e7681]">
-                    run_job.sh • Ready to use template
+                  <p className="text-xs text-[#7d8590]">
+                    run_job.sh - Ready to use template
                   </p>
                 </div>
                 <button
                   onClick={handleCopyTemplate}
                   className={cn(
-                    "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all",
+                    "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all",
                     templateCopied
-                      ? "bg-emerald-500/20 text-emerald-400"
+                      ? "bg-[#3fb950]/10 text-[#3fb950]"
                       : "bg-[#21262d] text-[#e6edf3] hover:bg-[#30363d] active:scale-95",
                   )}
                 >
@@ -782,22 +819,23 @@ export function AdaHPCGuide() {
                 </button>
               </div>
               <div className="p-4 overflow-x-auto">
-                <pre className="text-xs font-mono text-[#8b949e] leading-relaxed whitespace-pre">
+                <pre className="text-xs font-mono text-[#7d8590] leading-relaxed whitespace-pre">
                   {BATCH_TEMPLATE.split("\n").map((line, i) => (
-                    <div key={i} className="flex">
-                      <span className="w-8 text-[#484f58] select-none text-right pr-3">
+                    <div key={i} className="flex items-start">
+                      <span className="w-8 text-[#484f58] select-none text-right pr-3 shrink-0">
                         {i + 1}
                       </span>
                       <span
                         className={cn(
+                          "flex-1",
                           line.startsWith("#SBATCH")
-                            ? "text-cyan-400"
+                            ? "text-[#79c0ff]"
                             : line.startsWith("#")
-                              ? "text-[#6e7681]"
+                              ? "text-[#7d8590]"
                               : line.startsWith("echo")
-                                ? "text-amber-400"
+                                ? "text-[#d29922]"
                                 : line.includes("=")
-                                  ? "text-emerald-400"
+                                  ? "text-[#3fb950]"
                                   : "text-[#e6edf3]",
                         )}
                       >
@@ -809,7 +847,7 @@ export function AdaHPCGuide() {
               </div>
             </div>
 
-            <div className="bg-[#161b22] border border-[#30363d] rounded-xl p-4 space-y-3">
+            <div className="bg-[#0d1117] border border-[#21262d] rounded-md p-4 space-y-3">
               <h4 className="font-medium text-[#e6edf3]">How to Use</h4>
               <div className="space-y-2">
                 {[
@@ -827,12 +865,12 @@ export function AdaHPCGuide() {
                 ].map((item) => (
                   <div key={item.step} className="flex items-start gap-3">
                     <div className="w-6 h-6 rounded-full bg-[#21262d] flex items-center justify-center shrink-0">
-                      <span className="text-xs font-bold text-[#8b949e]">
+                      <span className="text-xs font-bold text-[#7d8590]">
                         {item.step}
                       </span>
                     </div>
                     <div className="flex-1">
-                      <p className="text-sm text-[#8b949e]">{item.text}</p>
+                      <p className="text-sm text-[#7d8590]">{item.text}</p>
                       {item.cmd && (
                         <div className="mt-1">
                           <CommandBlock cmd={item.cmd} />
@@ -844,8 +882,8 @@ export function AdaHPCGuide() {
               </div>
             </div>
 
-            <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4">
-              <h4 className="font-medium text-blue-400 mb-2">
+            <div className="bg-[#58a6ff]/10 border border-[#58a6ff]/30 rounded-md p-4">
+              <h4 className="font-medium text-[#58a6ff] mb-2">
                 Key Variables to Customize
               </h4>
               <div className="space-y-2 text-sm">
@@ -861,10 +899,10 @@ export function AdaHPCGuide() {
                   { var: "main.py", desc: "Your training script" },
                 ].map((item, i) => (
                   <div key={i} className="flex items-center gap-2">
-                    <code className="px-1.5 py-0.5 bg-[#21262d] rounded font-mono text-xs text-blue-300">
+                    <code className="px-1.5 py-0.5 bg-[#161b22] border border-[#21262d] rounded font-mono text-xs text-[#79c0ff]">
                       {item.var}
                     </code>
-                    <span className="text-[#8b949e]">{item.desc}</span>
+                    <span className="text-[#7d8590]">{item.desc}</span>
                   </div>
                 ))}
               </div>

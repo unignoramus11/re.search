@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, Filter, X } from "lucide-react";
+import { Loader2, SlidersHorizontal, X } from "lucide-react";
 import { api, Discussion } from "@/lib/api";
 import { CommunityPostCard } from "@/components/community/CommunityPostCard";
 import { CommunityList } from "@/components/community/CommunityList";
@@ -44,9 +44,9 @@ export default function CommunityPage() {
   );
 
   return (
-    <div className="min-h-full bg-black pb-24">
-      {/* Sub-Header */}
-      <div className="sticky top-0 z-10 bg-black/80 backdrop-blur-xl border-b border-[#21262d] px-4 py-2">
+    <div className="min-h-full bg-[#010409] pb-20">
+      {/* GitHub-style sub-header */}
+      <div className="sticky top-0 z-10 bg-[#010409]/95 backdrop-blur-sm border-b border-[#21262d] px-4 py-3">
         <CommunityList showJoined={showJoined} setShowJoined={setShowJoined} />
       </div>
 
@@ -56,67 +56,72 @@ export default function CommunityPage() {
         className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2"
       >
         {showFilters && (
-          <div className="bg-[#161b22]/95 backdrop-blur-xl border border-[#30363d] p-2 rounded-xl shadow-2xl flex flex-col gap-1 min-w-40 animate-in slide-in-from-bottom-2 fade-in duration-200">
-            <button
-              onClick={() => {
-                setSelectedTag(null);
-                setShowFilters(false);
-              }}
-              className={cn(
-                "px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 text-left w-full",
-                !selectedTag
-                  ? "bg-[#21262d] text-[#e6edf3]"
-                  : "text-[#8b949e] hover:text-[#c9d1d9] active:bg-[#21262d] active:text-[#e6edf3]",
-              )}
-            >
-              All Posts
-            </button>
-            {DISCUSSION_TYPES.map((type) => (
+          <div className="bg-[#161b22] border border-[#30363d] rounded-lg shadow-xl flex flex-col w-40 overflow-hidden animate-in slide-in-from-bottom-2 fade-in duration-200">
+            <div className="px-3 py-2 border-b border-[#21262d]">
+              <span className="text-xs font-semibold text-[#7d8590]">Filter by type</span>
+            </div>
+            <div className="p-1">
               <button
-                key={type.value}
                 onClick={() => {
-                  setSelectedTag(
-                    type.value === selectedTag ? null : type.value,
-                  );
+                  setSelectedTag(null);
                   setShowFilters(false);
                 }}
                 className={cn(
-                  "px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 text-left w-full",
-                  selectedTag === type.value
-                    ? "bg-[#21262d] text-[#e6edf3]"
-                    : "text-[#8b949e] hover:text-[#c9d1d9] active:bg-[#21262d] active:text-[#e6edf3]",
+                  "w-full px-3 py-2 rounded-md text-sm text-left transition-colors",
+                  !selectedTag
+                    ? "bg-[#21262d] text-[#f0f6fc]"
+                    : "text-[#7d8590] hover:bg-[#21262d]/50 hover:text-[#e6edf3]",
                 )}
               >
-                {type.label}
+                All discussions
               </button>
-            ))}
+              {DISCUSSION_TYPES.map((type) => (
+                <button
+                  key={type.value}
+                  onClick={() => {
+                    setSelectedTag(
+                      type.value === selectedTag ? null : type.value,
+                    );
+                    setShowFilters(false);
+                  }}
+                  className={cn(
+                    "w-full px-3 py-2 rounded-md text-sm text-left transition-colors",
+                    selectedTag === type.value
+                      ? "bg-[#21262d] text-[#f0f6fc]"
+                      : "text-[#7d8590] hover:bg-[#21262d]/50 hover:text-[#e6edf3]",
+                  )}
+                >
+                  {type.label}
+                </button>
+              ))}
+            </div>
           </div>
         )}
         <button
           onClick={() => setShowFilters(!showFilters)}
           className={cn(
-            "p-3.5 rounded-xl shadow-lg transition-all duration-150 active:scale-95 border",
+            "p-3 rounded-lg shadow-lg transition-all duration-150 active:scale-95 border",
             selectedTag || showFilters
-              ? "bg-[#e6edf3] text-[#0d1117] border-[#e6edf3]"
-              : "bg-[#21262d] text-[#e6edf3] border-[#30363d] hover:bg-[#262c36] active:bg-[#30363d]",
+              ? "bg-[#238636] text-white border-[#238636] hover:bg-[#2ea043]"
+              : "bg-[#21262d] text-[#e6edf3] border-[#30363d] hover:bg-[#30363d] hover:border-[#484f58]",
           )}
         >
           {showFilters ? (
             <X className="w-5 h-5" />
           ) : (
-            <Filter className="w-5 h-5" />
+            <SlidersHorizontal className="w-5 h-5" />
           )}
         </button>
       </div>
 
-      {/* Feed */}
-      <div className="p-3 sm:p-4 max-w-2xl mx-auto">
+      {/* Feed - GitHub-style list */}
+      <div className="px-4 py-4 max-w-3xl mx-auto">
         {isLoading ? (
-          <div className="flex justify-center py-10">
-            <Loader2 className="w-8 h-8 animate-spin text-[#484f58]" />
+          <div className="flex justify-center py-16">
+            <Loader2 className="w-6 h-6 animate-spin text-[#7d8590]" />
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {filteredDiscussions?.map((post: Discussion) => (
               <CommunityPostCard
                 id={post.id}
@@ -132,19 +137,22 @@ export default function CommunityPage() {
                 commentsCount={post.reply_count || 0}
                 createdAt={post.created_at}
                 communityColor={post.community_color}
+                isPinned={post.is_pinned}
               />
             ))}
 
             {!filteredDiscussions?.length && (
-              <div className="text-center py-20 text-[#8b949e]">
-                <p className="text-base">
+              <div className="text-center py-20">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#21262d] flex items-center justify-center">
+                  <SlidersHorizontal className="w-8 h-8 text-[#484f58]" />
+                </div>
+                <p className="text-[#7d8590] text-sm">
                   No discussions found
                   {selectedTag
                     ? ` for ${DISCUSSION_TYPES.find((t) => t.value === selectedTag)?.label}`
                     : ""}
-                  .
                 </p>
-                <p className="text-sm mt-2 text-[#6e7681]">
+                <p className="text-xs mt-1 text-[#484f58]">
                   Be the first to start a conversation!
                 </p>
               </div>

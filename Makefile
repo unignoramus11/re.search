@@ -8,7 +8,8 @@
 .PHONY: help build up down restart logs shell clean dev prod backup restore \
         backup-versioned backup-cron-install backup-cron-remove status \
         db-shell frontend-shell backend-shell lint test \
-        ollama-start ollama-stop ollama-status ollama-pull
+        ollama-start ollama-stop ollama-status ollama-pull \
+        post-ada-guide add-pinned-column reassign-colors
 
 # -----------------------------------------------------------------------------
 # Configuration
@@ -138,6 +139,11 @@ help:
 	@echo -e "  $(GREEN)make seed$(NC)                   Seed the database with initial data"
 	@echo -e "  $(GREEN)make add-papers$(NC)             Add papers without clearing the database"
 	@echo -e "  $(GREEN)make reset-db$(NC)               Reset database (WARNING: destructive)"
+	@echo ""
+	@echo -e "$(YELLOW)SETUP SCRIPTS$(NC)"
+	@echo -e "  $(GREEN)make post-ada-guide$(NC)         Post Ada HPC guide to BeginnerTooltips community"
+	@echo -e "  $(GREEN)make add-pinned-column$(NC)      Add pinned_communities column to user table"
+	@echo -e "  $(GREEN)make reassign-colors$(NC)        Reassign colors to all communities from palette"
 	@echo ""
 	@echo -e "$(YELLOW)OLLAMA (AI/LLM)$(NC)"
 	@echo -e "  $(GREEN)make ollama-start$(NC)           Start Ollama (auto-detects best mode)"
@@ -565,6 +571,21 @@ reset-db:
 	@docker compose exec backend rm -f /data/database.db
 	@docker compose restart backend
 	@echo -e "$(GREEN)$(CHECK) Database reset complete$(NC)"
+
+post-ada-guide:
+	@echo -e "$(BLUE)$(ARROW) Posting Ada HPC guide to community...$(NC)"
+	@docker compose exec backend python -m backend.post_ada_guide
+	@echo -e "$(GREEN)$(CHECK) Ada guide posted$(NC)"
+
+add-pinned-column:
+	@echo -e "$(BLUE)$(ARROW) Adding pinned_communities column to user table...$(NC)"
+	@docker compose exec backend python -m backend.add_pinned_communities_column
+	@echo -e "$(GREEN)$(CHECK) Database migration complete$(NC)"
+
+reassign-colors:
+	@echo -e "$(BLUE)$(ARROW) Reassigning colors to all communities...$(NC)"
+	@docker compose exec backend python -m backend.reassign_community_colors
+	@echo -e "$(GREEN)$(CHECK) Community colors reassigned$(NC)"
 
 # -----------------------------------------------------------------------------
 # Ollama Management (AI/LLM)

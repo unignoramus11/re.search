@@ -1,3 +1,4 @@
+from ..utils.async_utils import run_sync
 import os
 from google import genai
 from google.genai import types
@@ -59,8 +60,6 @@ class PaperSearchResponse(BaseModel):
     podcast_id: Optional[int] = None
 
 
-from ..utils.async_utils import run_sync
-
 @router.get("/search-papers", response_model=List[PaperSearchResponse])
 async def search_papers_for_podcast(
     query: str, max_results: int = 10, session: Session = Depends(get_session)
@@ -115,7 +114,8 @@ async def search_papers_for_podcast(
         return results
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error searching papers: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Error searching papers: {str(e)}")
 
 
 class PodcastGenerateRequest(BaseModel):
@@ -152,7 +152,8 @@ async def generate_podcast_from_arxiv(
     """
     # Verify basics immediately
     if not gemini_key_manager.has_keys():
-        raise HTTPException(status_code=500, detail="GEMINI_API_KEY not configured")
+        raise HTTPException(
+            status_code=500, detail="GEMINI_API_KEY not configured")
 
     # Pass the session factory or connection string to the background task?
     # SQLModel sessions are not thread-safe/async-safe across contexts easily.
@@ -181,7 +182,8 @@ def process_podcast_generation_task(arxiv_id: str, user_id: int, db_engine):
             # Fetch paper
             papers = fetch_arxiv_papers(f"id:{arxiv_id}", max_results=1)
             if not papers:
-                notify_error(session, user_id, f"ArXiv ID {arxiv_id} not found")
+                notify_error(session, user_id,
+                             f"ArXiv ID {arxiv_id} not found")
                 return
             paper_data = papers[0]
 
@@ -239,7 +241,8 @@ def process_podcast_generation_task(arxiv_id: str, user_id: int, db_engine):
             Make it conversational and engaging!
             """
 
-            resp = client.models.generate_content(model=model_name, contents=prompt)
+            resp = client.models.generate_content(
+                model=model_name, contents=prompt)
             script = resp.text
 
             # Description
@@ -308,7 +311,8 @@ def process_podcast_generation_task(arxiv_id: str, user_id: int, db_engine):
                                     frame_rate=24000,
                                     channels=1,
                                 )
-                                audio.export(path, format="mp3", bitrate="128k")
+                                audio.export(path, format="mp3",
+                                             bitrate="128k")
                                 audio_url = f"/api/podcast/audio/{arxiv_id}"
                                 tts_success = True
                                 break
@@ -336,7 +340,8 @@ def process_podcast_generation_task(arxiv_id: str, user_id: int, db_engine):
                     try:
                         from pydub import AudioSegment
                         audio = AudioSegment.from_mp3(path)
-                        audio_duration = int(len(audio) / 1000)  # milliseconds to seconds
+                        # milliseconds to seconds
+                        audio_duration = int(len(audio) / 1000)
                     except:
                         pass
 
@@ -436,6 +441,32 @@ async def list_podcast_episodes(
         )
 
 
+@router.get("/{podcast_id}", response_model=PodcastEpisode)
+async def get_podcast_by_id(
+    podcast_id: int,
+    session: Session = Depends(get_session),
+):
+    """Get a single podcast episode by ID"""
+    podcast = session.get(Podcast, podcast_id)
+    if not podcast:
+        raise HTTPException(status_code=404, detail="Podcast not found")
+
+    paper = session.get(Paper, podcast.paper_id) if podcast.paper_id else None
+
+    return PodcastEpisode(
+        id=podcast.id,
+        title=podcast.title,
+        description=podcast.description,
+        script=podcast.script,
+        audio_url=podcast.audio_url,
+        transcript_json=podcast.transcript_json,
+        duration=podcast.duration,
+        paper_url=paper.url if paper else None,
+        pdf_url=paper.pdf_url if paper else None,
+        created_at=podcast.created_at.isoformat(),
+    )
+
+
 @router.delete("/episodes/{podcast_id}")
 async def delete_podcast_episode(
     podcast_id: int,
@@ -467,7 +498,8 @@ async def delete_podcast_episode(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error deleting podcast: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Error deleting podcast: {str(e)}")
 
 
 @router.get("/audio/{arxiv_id}")
@@ -488,7 +520,8 @@ async def get_podcast_audio(arxiv_id: str):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error serving audio: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Error serving audio: {str(e)}")
 
 
 @router.post("/seed-demo")
@@ -533,7 +566,8 @@ async def seed_demo_podcast(session: Session = Depends(get_session)):
         return {"message": "Demo podcast created successfully", "id": demo_podcast.id}
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error seeding demo: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Error seeding demo: {str(e)}")
 
 
 class PodcastUpdateRequest(BaseModel):

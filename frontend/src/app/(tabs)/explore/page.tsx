@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import {
   Search,
@@ -18,6 +18,7 @@ import {
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
+import { useInView } from "framer-motion";
 
 // Search Components
 import { SearchPostCard } from "@/components/explore/SearchPostCard";
@@ -63,6 +64,172 @@ function useDebounce<T>(value: T, delay: number): T {
   return debouncedValue;
 }
 
+// Infinite Scroll Component for specific categories
+function CategorySearchResults({
+  query,
+  category,
+}: {
+  query: string;
+  category: FilterType;
+}) {
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading,
+    status,
+  } = useInfiniteQuery({
+    queryKey: ["search-category", query, category],
+    queryFn: async ({ pageParam = 0 }) => {
+      // Use the specific category filter
+      return api.search.all(query, 20, pageParam, category);
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      // Determine if we should load more based on results count
+      // We check the specific category array in the response
+      const items = (lastPage as any)[category];
+      return items && items.length === 20 ? allPages.length * 20 : undefined;
+    },
+    enabled: !!query && category !== "all",
+  });
+
+  const loadMoreRef = useRef(null);
+  const isInView = useInView(loadMoreRef);
+
+  useEffect(() => {
+    if (isInView && hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
+    }
+  }, [isInView, hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-neutral-400">
+        <Loader2 className="w-8 h-8 animate-spin mb-4" />
+        <p className="text-sm">Searching {category}...</p>
+      </div>
+    );
+  }
+
+  // Flatten data based on category
+  const allItems = data?.pages.flatMap((page: any) => page[category] || []) || [];
+
+  if (allItems.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-neutral-400">
+        <Search className="w-12 h-12 mb-4 text-neutral-600" />
+        <p className="text-base font-medium mb-1">No {category} found</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pb-4">
+      <div className={cn(
+        category === "posts" ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 px-4" :
+        category === "reels" ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 px-4" :
+        "flex flex-col gap-2 px-4"
+      )}>
+        {allItems.map((item: any) => {
+          switch (category) {
+            case "posts":
+              return (
+                <SearchPostCard
+                  key={item.id}
+                  id={item.id}
+                  content={item.content}
+                  likeCount={item.like_count}
+                  imageUrl={item.image_url}
+                  paper={item.paper}
+                  author={item.author}
+                />
+              );
+            case "reels":
+              return (
+                <SearchReelCard
+                  key={item.id}
+                  id={item.id}
+                  caption={item.caption}
+                videoUrl={item.video_url}
+                thumbnailUrl={item.thumbnail_url}
+                likeCount={item.like_count}
+                dislikeCount={item.dislike_count}
+                paper={item.paper}
+                />
+              );
+            case "podcasts":
+              return (
+                <SearchPodcastCard
+                  key={item.id}
+                  id={item.id}
+                  title={item.title}
+                  description={item.description}
+                  duration={item.duration}
+                  audioUrl={item.audio_url}
+                  paper={item.paper}
+                />
+              );
+            case "users":
+              return (
+                <SearchUserCard
+                  key={item.id}
+                  id={item.id}
+                  username={item.username}
+                  fullName={item.full_name}
+                  bio={item.bio}
+                  profilePic={item.profile_pic}
+                  affiliation={item.affiliation}
+                  researchInterests={item.research_interests}
+                  followersCount={item.followers_count}
+                />
+              );
+            case "communities":
+              return (
+                <SearchCommunityCard
+                  key={item.id}
+                  id={item.id}
+                  name={item.name}
+                  displayName={item.display_name}
+                  description={item.description}
+                  iconUrl={item.icon_url}
+                  memberCount={item.member_count}
+                  researchField={item.research_field}
+                />
+              );
+            case "discussions":
+              return (
+                <SearchDiscussionCard
+                  key={item.id}
+                  id={item.id}
+                  title={item.title}
+                  content={item.content}
+                  upvotes={item.upvotes}
+                  downvotes={item.downvotes}
+                  views={item.views}
+                  discussionType={item.discussion_type}
+                  createdAt={item.created_at}
+                  communityId={item.community_id}
+                  authorId={item.author_id}
+                />
+              );
+            default:
+              return null;
+          }
+        })}
+      </div>
+
+      {/* Load More Indicator */}
+      {hasNextPage && (
+        <div ref={loadMoreRef} className="flex justify-center py-6">
+          <Loader2 className="w-6 h-6 animate-spin text-neutral-500" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function ExplorePage() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
@@ -72,15 +239,15 @@ export default function ExplorePage() {
   const debouncedQuery = useDebounce(searchQuery, 300);
   const isSearching = debouncedQuery.length >= 2;
 
-  // Unified search query
+  // Unified search query (Only for "All" view)
   const {
     data: searchResults,
     isLoading: loadingSearch,
     isFetching: fetchingSearch,
   } = useQuery({
     queryKey: ["unified-search", debouncedQuery],
-    queryFn: () => api.search.all(debouncedQuery, 15),
-    enabled: isSearching,
+    queryFn: () => api.search.all(debouncedQuery, 10), // Reduced limit for "All" view
+    enabled: isSearching && activeFilter === "all",
     staleTime: 1000 * 60, // Cache for 1 minute
   });
 
@@ -101,23 +268,10 @@ export default function ExplorePage() {
   // Filter results based on active filter
   const filteredResults = useMemo(() => {
     if (!searchResults) return null;
+    return searchResults;
+  }, [searchResults]);
 
-    if (activeFilter === "all") return searchResults;
-
-    return {
-      ...searchResults,
-      posts: activeFilter === "posts" ? searchResults.posts : [],
-      reels: activeFilter === "reels" ? searchResults.reels : [],
-      podcasts: activeFilter === "podcasts" ? searchResults.podcasts : [],
-      users: activeFilter === "users" ? searchResults.users : [],
-      communities:
-        activeFilter === "communities" ? searchResults.communities : [],
-      discussions:
-        activeFilter === "discussions" ? searchResults.discussions : [],
-    };
-  }, [searchResults, activeFilter]);
-
-  // Check if we have any results
+  // Check if we have any results in "All" view
   const hasResults =
     filteredResults &&
     (filteredResults.posts.length > 0 ||
@@ -127,8 +281,8 @@ export default function ExplorePage() {
       filteredResults.communities.length > 0 ||
       filteredResults.discussions.length > 0);
 
-  // Render search results
-  const renderSearchResults = () => {
+  // Render "All Results" view
+  const renderAllResults = () => {
     if (loadingSearch && !searchResults) {
       return (
         <div className="flex flex-col items-center justify-center py-20 text-neutral-400">
@@ -154,16 +308,16 @@ export default function ExplorePage() {
 
     return (
       <div className="pb-2">
-        {/* Posts Grid */}
+        {/* Posts Grid - Horizontal Double Row */}
         {filteredResults.posts.length > 0 && (
           <SearchResultSection
             title="Posts"
             icon={FileText}
             count={filteredResults.posts.length}
-            layout="grid"
-            gridCols={3}
+            layout="horizontal-double"
+            onSeeAll={() => setActiveFilter("posts")}
           >
-            {filteredResults.posts.slice(0, 6).map((post: any) => (
+            {filteredResults.posts.map((post: any) => (
               <SearchPostCard
                 key={post.id}
                 id={post.id}
@@ -177,29 +331,27 @@ export default function ExplorePage() {
           </SearchResultSection>
         )}
 
-        {/* Reels Grid */}
+        {/* Reels Grid - Horizontal Single Row */}
         {filteredResults.reels.length > 0 && (
           <SearchResultSection
             title="Reels"
             icon={Video}
             count={filteredResults.reels.length}
-            layout="grid"
-            gridCols={2}
+            layout="horizontal-single"
+            onSeeAll={() => setActiveFilter("reels")}
           >
-            <div className="col-span-2 grid grid-cols-2 gap-3 px-4">
-              {filteredResults.reels.slice(0, 4).map((reel: any) => (
-                <SearchReelCard
-                  key={reel.id}
-                  id={reel.id}
-                  caption={reel.caption}
-                  videoUrl={reel.video_url}
-                  thumbnailUrl={reel.thumbnail_url}
-                  likeCount={reel.like_count}
-                  dislikeCount={reel.dislike_count}
-                  paper={reel.paper}
-                />
-              ))}
-            </div>
+            {filteredResults.reels.map((reel: any) => (
+              <SearchReelCard
+                key={reel.id}
+                id={reel.id}
+                caption={reel.caption}
+                videoUrl={reel.video_url}
+                thumbnailUrl={reel.thumbnail_url}
+                likeCount={reel.like_count}
+                dislikeCount={reel.dislike_count}
+                paper={reel.paper}
+              />
+            ))}
           </SearchResultSection>
         )}
 
@@ -210,8 +362,9 @@ export default function ExplorePage() {
             icon={Headphones}
             count={filteredResults.podcasts.length}
             layout="list"
+            onSeeAll={() => setActiveFilter("podcasts")}
           >
-            {filteredResults.podcasts.slice(0, 4).map((podcast: any) => (
+            {filteredResults.podcasts.slice(0, 5).map((podcast: any) => (
               <SearchPodcastCard
                 key={podcast.id}
                 id={podcast.id}
@@ -232,8 +385,9 @@ export default function ExplorePage() {
             icon={Users}
             count={filteredResults.users.length}
             layout="list"
+            onSeeAll={() => setActiveFilter("users")}
           >
-            {filteredResults.users.slice(0, 4).map((user: any) => (
+            {filteredResults.users.slice(0, 5).map((user: any) => (
               <SearchUserCard
                 key={user.id}
                 id={user.id}
@@ -256,8 +410,9 @@ export default function ExplorePage() {
             icon={MessageSquare}
             count={filteredResults.communities.length}
             layout="list"
+            onSeeAll={() => setActiveFilter("communities")}
           >
-            {filteredResults.communities.slice(0, 4).map((community: any) => (
+            {filteredResults.communities.slice(0, 5).map((community: any) => (
               <SearchCommunityCard
                 key={community.id}
                 id={community.id}
@@ -279,8 +434,9 @@ export default function ExplorePage() {
             icon={MessageSquare}
             count={filteredResults.discussions.length}
             layout="list"
+            onSeeAll={() => setActiveFilter("discussions")}
           >
-            {filteredResults.discussions.slice(0, 4).map((discussion: any) => (
+            {filteredResults.discussions.slice(0, 5).map((discussion: any) => (
               <SearchDiscussionCard
                 key={discussion.id}
                 id={discussion.id}
@@ -376,7 +532,7 @@ export default function ExplorePage() {
             />
 
             {/* Loading indicator */}
-            {fetchingSearch && (
+            {fetchingSearch && activeFilter === "all" && (
               <div className="absolute right-12">
                 <Loader2 className="w-4 h-4 animate-spin text-neutral-400" />
               </div>
@@ -413,30 +569,30 @@ export default function ExplorePage() {
                   const Icon = filter.icon;
                   const isActive = activeFilter === filter.id;
 
-                  // Count for this filter
+                  // Count for this filter (only for "All" view preview counts)
                   let count = 0;
-                  if (searchResults) {
-                    if (filter.id === "all") {
-                      count =
-                        searchResults.posts.length +
-                        searchResults.reels.length +
-                        searchResults.podcasts.length +
-                        searchResults.users.length +
-                        searchResults.communities.length +
-                        searchResults.discussions.length;
-                    } else if (filter.id === "posts")
-                      count = searchResults.posts.length;
-                    else if (filter.id === "reels")
-                      count = searchResults.reels.length;
-                    else if (filter.id === "podcasts")
-                      count = searchResults.podcasts.length;
-                    else if (filter.id === "users")
-                      count = searchResults.users.length;
-                    else if (filter.id === "communities")
-                      count = searchResults.communities.length;
-                    else if (filter.id === "discussions")
-                      count = searchResults.discussions.length;
-                  }
+                  if (activeFilter === "all" && searchResults) {
+                     if (filter.id === "all") {
+                       count =
+                         searchResults.posts.length +
+                         searchResults.reels.length +
+                         searchResults.podcasts.length +
+                         searchResults.users.length +
+                         searchResults.communities.length +
+                         searchResults.discussions.length;
+                     } else if (filter.id === "posts")
+                       count = searchResults.posts.length;
+                     else if (filter.id === "reels")
+                       count = searchResults.reels.length;
+                     else if (filter.id === "podcasts")
+                       count = searchResults.podcasts.length;
+                     else if (filter.id === "users")
+                       count = searchResults.users.length;
+                     else if (filter.id === "communities")
+                       count = searchResults.communities.length;
+                     else if (filter.id === "discussions")
+                       count = searchResults.discussions.length;
+                   }
 
                   return (
                     <button
@@ -451,16 +607,7 @@ export default function ExplorePage() {
                     >
                       <Icon className="w-4 h-4" />
                       {filter.label}
-                      {count > 0 && (
-                        <span
-                          className={cn(
-                            "text-xs px-1.5 py-0.5 rounded-full",
-                            isActive ? "bg-black/20" : "bg-neutral-600",
-                          )}
-                        >
-                          {count}
-                        </span>
-                      )}
+                      {activeFilter === "all" && count > 0 && null}
                     </button>
                   );
                 })}
@@ -475,13 +622,20 @@ export default function ExplorePage() {
         <AnimatePresence mode="wait">
           {isSearching ? (
             <motion.div
-              key="search-results"
+              key={activeFilter === "all" ? "search-results" : `category-${activeFilter}`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15 }}
             >
-              {renderSearchResults()}
+              {activeFilter === "all" ? (
+                renderAllResults()
+              ) : (
+                <CategorySearchResults 
+                  query={debouncedQuery} 
+                  category={activeFilter} 
+                />
+              )}
             </motion.div>
           ) : (
             <motion.div

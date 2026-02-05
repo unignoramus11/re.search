@@ -1,7 +1,7 @@
 "use client";
 
-import { use } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { use, useRef, useEffect } from "react";
+import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import {
   FlaskConical,
   Loader2,
@@ -36,11 +36,48 @@ export default function LabPage({ params }: LabPageProps) {
     retry: false,
   });
 
-  const { data: papers, isLoading: papersLoading } = useQuery({
+  const {
+    data: papersData,
+    isLoading: papersLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
     queryKey: ["lab-papers", code],
-    queryFn: () => api.labs.getPapersByCode(code),
+    queryFn: ({ pageParam = 0 }) => {
+      const limit = 10;
+      return api.labs.getPapersByCode(code, limit, pageParam as number);
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      const limit = 10;
+      if (lastPage.length < limit) return undefined;
+      return allPages.length * limit;
+    },
     enabled: !!lab,
   });
+
+  const papers = papersData?.pages.flat() || [];
+
+  // Intersection Observer for infinite scrolling
+  const observerTarget = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
+          fetchNextPage();
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (observerTarget.current) {
+      observer.observe(observerTarget.current);
+    }
+
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   if (labLoading) {
     return (
@@ -146,31 +183,40 @@ export default function LabPage({ params }: LabPageProps) {
           </div>
           {papers && papers.length > 0 && (
             <span className="text-sm text-ig-secondary">
-              {papers.length} {papers.length === 1 ? "paper" : "papers"}
+              {papers.length}+ papers
             </span>
           )}
         </div>
 
-        {papersLoading ? (
+        {papersLoading && papers.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-ig-secondary">
             <Loader2 className="w-8 h-8 animate-spin mb-4" />
             <p className="text-sm">Loading papers...</p>
           </div>
         ) : papers && papers.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {papers.map((paper: any) => (
-              <PaperGridItem
-                key={paper.id}
-                title={paper.title}
-                category={paper.primary_category?.code || "Research"}
-                authors={paper.authors}
-                publishedDate={paper.published_date}
-                url={paper.url}
-                postId={paper.post_id}
-                imageUrl={paper.post_image_url}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {papers.map((paper: any) => (
+                <PaperGridItem
+                  key={paper.id}
+                  title={paper.title}
+                  category={paper.primary_category?.code || "Research"}
+                  authors={paper.authors}
+                  publishedDate={paper.published_date}
+                  url={paper.url}
+                  postId={paper.post_id}
+                  imageUrl={paper.post_image_url}
+                />
+              ))}
+            </div>
+            
+            {/* Sentinel element for infinite scroll */}
+            <div ref={observerTarget} className="h-4 w-full flex justify-center py-4 mt-4">
+              {isFetchingNextPage && (
+                <Loader2 className="w-6 h-6 animate-spin text-ig-secondary" />
+              )}
+            </div>
+          </>
         ) : (
           <div className="flex flex-col items-center justify-center py-20 text-ig-secondary bg-ig-elevated rounded-xl border border-ig-stroke">
             <FileText className="w-12 h-12 mb-4 text-ig-secondary/50" />

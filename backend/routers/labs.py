@@ -71,13 +71,21 @@ def get_lab_image_by_code(lab_code: str, session: Session = Depends(get_session)
 
 
 @router.get("/code/{lab_code}/papers")
-def read_lab_papers_by_code(lab_code: str, session: Session = Depends(get_session)):
+def read_lab_papers_by_code(
+    lab_code: str,
+    limit: int = 10,
+    offset: int = 0,
+    session: Session = Depends(get_session)
+):
     lab = session.exec(select(Lab).where(Lab.code == lab_code)).first()
     if not lab:
         raise HTTPException(status_code=404, detail="Lab not found")
     papers = session.exec(
         select(Paper)
         .where(Paper.lab_id == lab.id)
+        .offset(offset)
+        .limit(limit)
+        .order_by(Paper.published_date.desc(), Paper.id.desc())
         .options(selectinload(Paper.posts))
     ).all()
     # Add post_id and post_image_url to each paper response

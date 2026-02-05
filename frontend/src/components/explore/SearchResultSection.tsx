@@ -3,6 +3,7 @@
 import { ChevronRight, LucideIcon } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import React from "react";
 
 interface SearchResultSectionProps {
   title: string;
@@ -10,7 +11,7 @@ interface SearchResultSectionProps {
   count: number;
   accentColor?: string;
   children: React.ReactNode;
-  layout?: "grid" | "list";
+  layout?: "grid" | "list" | "horizontal-single" | "horizontal-double";
   gridCols?: 2 | 3;
   onSeeAll?: () => void;
   isExpanded?: boolean;
@@ -41,9 +42,6 @@ export function SearchResultSection({
         <div className="flex items-center gap-2">
           <Icon className={cn("w-5 h-5", accentColor)} />
           <h2 className="text-base font-bold text-white">{title}</h2>
-          <span className="text-xs text-neutral-400 bg-neutral-800 px-2 py-0.5 rounded-full">
-            {count}
-          </span>
         </div>
         
         {onSeeAll && count > 3 && (
@@ -60,7 +58,11 @@ export function SearchResultSection({
       {/* Content */}
       <div className={cn(
         layout === "grid" 
-          ? `grid gap-0.5 ${gridCols === 2 ? "grid-cols-2" : "grid-cols-3"}` 
+          ? `grid gap-3 ${gridCols === 2 ? "grid-cols-2" : "grid-cols-3"}` 
+          : layout === "horizontal-single"
+          ? "grid grid-rows-1 grid-flow-col auto-cols-[40%] sm:auto-cols-[25%] md:auto-cols-[18%] gap-3 overflow-x-auto pb-4 px-4 scrollbar-hide snap-x"
+          : layout === "horizontal-double"
+          ? "grid grid-rows-2 grid-flow-col auto-cols-[45%] sm:auto-cols-[25%] md:auto-cols-[18%] gap-3 overflow-x-auto pb-4 px-4 scrollbar-hide snap-x"
           : "flex flex-col gap-2 px-4"
       )}>
         {children}

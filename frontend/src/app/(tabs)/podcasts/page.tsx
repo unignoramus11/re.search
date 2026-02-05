@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { Headphones, ExternalLink, Loader2, List, Hand, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
 import { api } from "@/lib/api";
@@ -30,15 +30,40 @@ export default function PodcastsPage() {
   const audioRef = useRef<HTMLAudioElement>(null);
 
   // Fetch all podcasts
-  const { data: podcasts, isLoading, error } = useQuery({
+  // Fetch all podcasts
+  const {
+    data: podcastsData,
+    isLoading,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
     queryKey: ["podcasts"],
-    queryFn: () => api.podcasts.getAll(),
+    queryFn: ({ pageParam = 0 }) => {
+      const limit = 20;
+      return api.podcasts.getAll("", limit, pageParam as number);
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      const limit = 20;
+      if (lastPage.length < limit) return undefined;
+      return allPages.length * limit;
+    },
   });
+
+  const podcasts = useMemo(() => podcastsData?.pages.flat() || [], [podcastsData]);
 
   // Initialize queue when podcasts load
   useEffect(() => {
     if (podcasts && podcasts.length > 0) {
-      setQueue(podcasts);
+      setQueue((prev) => {
+        // Only update if the length has changed to avoid infinite loops
+        if (prev.length !== podcasts.length) {
+          return podcasts;
+        }
+        return prev;
+      });
     }
   }, [podcasts]);
 
@@ -60,6 +85,11 @@ export default function PodcastsPage() {
   const handleNext = () => {
     if (currentIndex < queue.length - 1) {
       setCurrentIndex(prev => prev + 1);
+      
+      // Pre-fetch next page when nearing the end
+      if (currentIndex >= queue.length - 5 && hasNextPage && !isFetchingNextPage) {
+        fetchNextPage();
+      }
     } else {
       // Cycle back to start
       setCurrentIndex(0);

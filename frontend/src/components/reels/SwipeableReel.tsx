@@ -405,6 +405,7 @@ export function SwipeableReel({
                   className="w-full h-full object-cover"
                   width={32}
                   height={32}
+                  unoptimized
                 />
               </div>
               <span className="text-white font-bold text-sm">

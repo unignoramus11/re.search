@@ -77,6 +77,7 @@ export function Stories() {
                     className="w-full h-full object-cover"
                     width={72}
                     height={72}
+                    unoptimized
                   />
                 </div>
               </div>

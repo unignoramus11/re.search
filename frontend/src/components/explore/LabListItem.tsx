@@ -29,6 +29,7 @@ export function LabListItem({
               className="w-full h-full object-cover"
               width={48}
               height={48}
+              unoptimized
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-linear-to-tr from-blue-500 to-purple-600 text-sm font-bold text-white">

@@ -9,11 +9,13 @@ import {
   Music2,
   Volume2,
   VolumeX,
+  Newspaper,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { api } from "@/lib/api";
 import Image from "next/image";
+import Link from "next/link";
 
 interface ReelItemProps {
   id: number;
@@ -26,6 +28,7 @@ interface ReelItemProps {
   likes: number;
   comments: number;
   isActive: boolean;
+  relatedPostId?: number | null;
 }
 
 export function ReelItem({
@@ -36,6 +39,7 @@ export function ReelItem({
   likes,
   comments,
   isActive,
+  relatedPostId,
 }: ReelItemProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -176,6 +180,13 @@ export function ReelItem({
 
         {/* Bottom Right: Action Sidebar */}
         <div className="flex flex-col items-center gap-4 pointer-events-auto pb-4">
+          {relatedPostId && (
+            <Link href={`/post/${relatedPostId}`}>
+              <button className="flex flex-col items-center gap-1">
+                <Newspaper className="w-7 h-7 text-white" />
+              </button>
+            </Link>
+          )}
           <button
             onClick={handleLike}
             disabled={isLiking}

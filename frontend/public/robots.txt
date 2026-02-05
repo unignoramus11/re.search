@@ -1,5 +1,5 @@
 # re.search - Research Platform
-# https://re.search.app
+# https://irel.iiit.ac.in/re.search
 
 User-agent: *
 Allow: /

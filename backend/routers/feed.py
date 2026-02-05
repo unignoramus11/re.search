@@ -18,7 +18,7 @@ import json
 import os
 
 from ..database import get_session
-from ..models import Post, Reel, Paper, User, Lab
+from ..models import Post, Reel, Paper, User, Lab, Podcast
 from ..content_generation_service import update_user_category_interests
 from ..category_preference_service import update_category_preferences
 from .auth import get_current_user
@@ -26,7 +26,8 @@ from .auth import get_current_user
 # Auth configuration for optional auth
 SECRET_KEY = "SECRET_KEY_GOES_HERE_CHANGE_IN_PROD"
 ALGORITHM = "HS256"
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/auth/token", auto_error=False)
+oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl="api/auth/token", auto_error=False)
 
 router = APIRouter(prefix="/api/feed", tags=["feed"])
 
@@ -44,7 +45,8 @@ async def get_current_user_optional(
         username: str = payload.get("sub")
         if username is None:
             return None
-        user = session.exec(select(User).where(User.username == username)).first()
+        user = session.exec(select(User).where(
+            User.username == username)).first()
         return user
     except JWTError:
         return None
@@ -209,7 +211,8 @@ def get_stories(session: Session = Depends(get_session)):
             story_image = get_story_image_from_post(session, latest_paper.id)
 
             # Get result and insight from slides
-            slide_content = get_story_content_from_slides(session, latest_paper.id)
+            slide_content = get_story_content_from_slides(
+                session, latest_paper.id)
 
             # Use fallback if no slide image available
             if not story_image:
@@ -235,7 +238,7 @@ def get_stories(session: Session = Depends(get_session)):
 # --- Endpoints ---
 
 
-def serialize_post(post: Post) -> dict:
+def serialize_post(post: Post, session: Session) -> dict:
     """Helper function to serialize a post with all its relations."""
     post_dict = {
         "id": post.id,
@@ -247,7 +250,25 @@ def serialize_post(post: Post) -> dict:
         "like_count": post.like_count,
         "type": post.type,
         "created_at": post.created_at.isoformat() if post.created_at else None,
+        "relatedReelId": None,
+        "relatedPodcastId": None,
     }
+
+    # Find related content if there's a paper
+    if post.paper_id:
+        # Find related reel
+        related_reel = session.exec(
+            select(Reel).where(Reel.paper_id == post.paper_id).limit(1)
+        ).first()
+        if related_reel:
+            post_dict["relatedReelId"] = related_reel.id
+
+        # Find related podcast
+        related_podcast = session.exec(
+            select(Podcast).where(Podcast.paper_id == post.paper_id).limit(1)
+        ).first()
+        if related_podcast:
+            post_dict["relatedPodcastId"] = related_podcast.id
 
     if post.author:
         post_dict["author"] = {
@@ -293,7 +314,8 @@ def get_post_by_id(post_id: int, session: Session = Depends(get_session)):
     query = (
         select(Post)
         .options(
-            selectinload(Post.author), selectinload(Post.paper).selectinload(Paper.lab)
+            selectinload(Post.author), selectinload(
+                Post.paper).selectinload(Paper.lab)
         )
         .where(Post.id == post_id)
     )
@@ -304,8 +326,9 @@ def get_post_by_id(post_id: int, session: Session = Depends(get_session)):
         print(f"Post {post_id} not found")
         raise HTTPException(status_code=404, detail="Post not found")
 
-    print(f"Found post: id={post.id}, uuid={post.uuid}, paper_id={post.paper_id}")
-    result = serialize_post(post)
+    print(
+        f"Found post: id={post.id}, uuid={post.uuid}, paper_id={post.paper_id}")
+    result = serialize_post(post, session)
     print(f"Serialized post: {list(result.keys())}")
     return result
 
@@ -347,7 +370,8 @@ def get_posts(
     query = (
         select(Post)
         .options(
-            selectinload(Post.author), selectinload(Post.paper).selectinload(Paper.lab)
+            selectinload(Post.author), selectinload(
+                Post.paper).selectinload(Paper.lab)
         )
         .order_by(Post.created_at.desc())
     )
@@ -365,7 +389,7 @@ def get_posts(
         posts = all_posts
 
     # Apply pagination after filtering
-    posts = posts[offset : offset + limit]
+    posts = posts[offset: offset + limit]
 
     print(
         f"Found {len(posts)} posts (limit={limit}, offset={offset}, exclude_viewed={exclude_viewed})"
@@ -378,50 +402,7 @@ def get_posts(
 
     result = []
     for post in posts:
-        post_dict = {
-            "id": post.id,
-            "uuid": post.uuid,
-            "content": post.content,
-            "image_url": post.image_url,
-            "slides": post.slides,
-            "attractive_abstract": post.attractive_abstract,
-            "like_count": post.like_count,
-            "type": post.type,
-            "created_at": post.created_at.isoformat() if post.created_at else None,
-        }
-
-        if post.author:
-            post_dict["author"] = {
-                "id": post.author.id,
-                "username": post.author.username,
-                "full_name": post.author.full_name,
-                "profile_pic": post.author.profile_pic,
-            }
-
-        if post.paper:
-            post_dict["paper"] = {
-                "id": post.paper.id,
-                "uuid": post.paper.uuid,
-                "arxiv_id": post.paper.arxiv_id,
-                "title": post.paper.title,
-                "authors": post.paper.authors,
-                "abstract": post.paper.abstract,
-                "url": post.paper.url,
-                "pdf_url": post.paper.pdf_url,
-                "category_code": post.paper.category_code,
-                "lab": (
-                    {
-                        "id": post.paper.lab.id,
-                        "code": post.paper.lab.code,
-                        "name": post.paper.lab.name,
-                        "image_url": get_lab_image_url(post.paper.lab),
-                    }
-                    if post.paper.lab
-                    else None
-                ),
-            }
-
-        result.append(post_dict)
+        result.append(serialize_post(post, session))
 
     return result
 
@@ -467,6 +448,7 @@ def get_reels(session: Session = Depends(get_session)):
             "arxiv_id": reel.arxiv_id,
             "paper_id": reel.paper_id,
             "paper_title": reel.paper.title if reel.paper else None,
+            "paper_url": reel.paper.url if reel.paper else None,
             "lab_name": lab_name,
             "lab_image": lab_image,
             "user_id": reel.user_id,
@@ -474,7 +456,16 @@ def get_reels(session: Session = Depends(get_session)):
             "error_message": reel.error_message,
             "like_count": reel.like_count,
             "dislike_count": reel.dislike_count,
+            "relatedPostId": None,
         }
+
+        # Find related post if there's a paper
+        if reel.paper_id:
+            related_post = session.exec(
+                select(Post).where(Post.paper_id == reel.paper_id).limit(1)
+            ).first()
+            if related_post:
+                reel_dict["relatedPostId"] = related_post.id
 
         # Convert file paths to streaming URLs for completed reels
         if (
@@ -490,7 +481,8 @@ def get_reels(session: Session = Depends(get_session)):
         if reel_dict["video_url"]:
             result.append(reel_dict)
         else:
-            print(f"  Skipping reel {reel.id} - no video_url (status={reel.status})")
+            print(
+                f"  Skipping reel {reel.id} - no video_url (status={reel.status})")
 
     print(f"Returning {len(result)} reels with video_url")
     return result
@@ -504,7 +496,8 @@ def get_all_reels(session: Session = Depends(get_session)):
     print("=== GET ALL REELS (INCLUDING PENDING) ===")
 
     query = (
-        select(Reel).options(selectinload(Reel.paper)).order_by(Reel.created_at.desc())
+        select(Reel).options(selectinload(Reel.paper)
+                             ).order_by(Reel.created_at.desc())
     )
     reels = session.exec(query).all()
     print(f"Found {len(reels)} total reels")
@@ -684,7 +677,8 @@ def unlike_post(
 
             if preference:
                 preference.score = max(1.0, preference.score - 1.0)
-                preference.interaction_count = max(0, preference.interaction_count - 1)
+                preference.interaction_count = max(
+                    0, preference.interaction_count - 1)
                 preference.updated_at = datetime.utcnow()
 
     # Keep legacy support
@@ -734,7 +728,8 @@ def check_post_liked(
         if not username:
             return {"liked": False}
 
-        user = session.exec(select(User).where(User.username == username)).first()
+        user = session.exec(select(User).where(
+            User.username == username)).first()
         if not user:
             return {"liked": False}
 
@@ -770,7 +765,8 @@ def get_user_interests(user_id: int, session: Session = Depends(get_session)):
     interests = get_user_category_interests(user)
 
     # Sort by score descending
-    sorted_interests = dict(sorted(interests.items(), key=lambda x: x[1], reverse=True))
+    sorted_interests = dict(
+        sorted(interests.items(), key=lambda x: x[1], reverse=True))
 
     return {"user_id": user_id, "interests": sorted_interests}
 
@@ -823,7 +819,8 @@ async def get_personalized_feed(
     Excludes papers the user has already viewed.
     If not authenticated, returns recent posts without personalization.
     """
-    interests = get_user_category_interests(current_user) if current_user else {}
+    interests = get_user_category_interests(
+        current_user) if current_user else {}
 
     # Get viewed papers to exclude
     viewed_paper_uuids = []
@@ -837,7 +834,8 @@ async def get_personalized_feed(
     query = (
         select(Post)
         .options(
-            selectinload(Post.author), selectinload(Post.paper).selectinload(Paper.lab)
+            selectinload(Post.author), selectinload(
+                Post.paper).selectinload(Paper.lab)
         )
         .order_by(Post.created_at.desc())
     )
@@ -865,39 +863,7 @@ async def get_personalized_feed(
 
     # Return top N
     result = []
-    # Slice with offset and limit
-    result = []
-    for _, post in scored_posts[offset : offset + limit]:
-        post_dict = {
-            "id": post.id,
-            "uuid": post.uuid,
-            "content": post.content,
-            "image_url": post.image_url,
-            "slides": post.slides,
-            "attractive_abstract": post.attractive_abstract,
-            "like_count": post.like_count,
-            "type": post.type,
-            "created_at": post.created_at.isoformat() if post.created_at else None,
-        }
-
-        if post.author:
-            post_dict["author"] = {
-                "id": post.author.id,
-                "username": post.author.username,
-                "full_name": post.author.full_name,
-                "profile_pic": post.author.profile_pic,
-            }
-
-        if post.paper:
-            post_dict["paper"] = {
-                "id": post.paper.id,
-                "uuid": post.paper.uuid,
-                "arxiv_id": post.paper.arxiv_id,
-                "title": post.paper.title,
-                "authors": post.paper.authors,
-                "category_code": post.paper.category_code,
-            }
-
-        result.append(post_dict)
+    for _, post in scored_posts[offset: offset + limit]:
+        result.append(serialize_post(post, session))
 
     return result

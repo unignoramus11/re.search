@@ -5,7 +5,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Heart, Send, ExternalLink } from "lucide-react";
+import { Heart, Send, ExternalLink, Film, Headphones } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api, CarouselSlide } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion";
@@ -38,6 +38,8 @@ interface FeedPostProps {
   attractiveAbstract?: string | null;
   isDetailView?: boolean;
   onViewMarked?: () => void;
+  relatedReelId?: number | null;
+  relatedPodcastId?: number | null;
 }
 
 export function FeedPost({
@@ -50,6 +52,8 @@ export function FeedPost({
   paperUrl,
   isDetailView = false,
   onViewMarked,
+  relatedReelId,
+  relatedPodcastId,
 }: FeedPostProps) {
   const router = useRouter();
   const [likesCount, setLikesCount] = useState(initialLikes);
@@ -445,15 +449,44 @@ export function FeedPost({
         </div>
 
         {/* Open Paper Button */}
-        {paperUrl && (
-          <motion.button
-            onClick={handleOpenPaper}
-            whileTap={{ scale: 0.8 }}
-            className="flex items-center gap-1"
-          >
-            <ExternalLink className="w-6 h-6 text-white" strokeWidth={1.5} />
-          </motion.button>
-        )}
+        <div className="flex items-center gap-4">
+          {/* Related Content Buttons */}
+          <div className="flex items-center gap-4">
+            {relatedReelId && (
+              <Link href={`/reels?id=${relatedReelId}`}>
+                <motion.button
+                  whileTap={{ scale: 0.8 }}
+                  className="flex items-center justify-center"
+                >
+                  <Film className="w-6 h-6 text-white" strokeWidth={1.5} />
+                </motion.button>
+              </Link>
+            )}
+            {relatedPodcastId && (
+              <Link href={`/podcasts?id=${relatedPodcastId}`}>
+                <motion.button
+                  whileTap={{ scale: 0.8 }}
+                  className="flex items-center justify-center"
+                >
+                  <Headphones
+                    className="w-6 h-6 text-white"
+                    strokeWidth={1.5}
+                  />
+                </motion.button>
+              </Link>
+            )}
+          </div>
+
+          {paperUrl && (
+            <motion.button
+              onClick={handleOpenPaper}
+              whileTap={{ scale: 0.8 }}
+              className="flex items-center gap-1"
+            >
+              <ExternalLink className="w-6 h-6 text-white" strokeWidth={1.5} />
+            </motion.button>
+          )}
+        </div>
       </div>
 
       {/* Likes Count */}

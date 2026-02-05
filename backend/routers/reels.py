@@ -23,7 +23,7 @@ import time
 import asyncio
 
 from ..database import engine, get_session
-from ..models import Reel, Paper, User
+from ..models import Reel, Paper, User, Post
 from ..reel_generator_service import generate_reel_from_arxiv, generate_thumbnail
 from ..arxiv_utils import fetch_arxiv_papers
 from ..content_generation_service import update_user_category_interests
@@ -88,6 +88,7 @@ class ReelResponse(BaseModel):
     lab_name: Optional[str] = None
     lab_image: Optional[str] = None
     user_id: Optional[int] = None
+    relatedPostId: Optional[int] = None
 
 
 class ReelListResponse(BaseModel):
@@ -693,6 +694,15 @@ async def list_reels(status: Optional[str] = None, limit: int = 20, offset: int 
                         f"{api_root}/labs/{reel.paper.lab.id}/image"
                     )
 
+            # Find related post
+            related_post_id = None
+            if reel.paper_id:
+                related_post = session.exec(
+                    select(Post).where(Post.paper_id == reel.paper_id).limit(1)
+                ).first()
+                if related_post:
+                    related_post_id = related_post.id
+
             reels_data.append(
                 ReelResponse(
                     id=reel.id,
@@ -714,6 +724,7 @@ async def list_reels(status: Optional[str] = None, limit: int = 20, offset: int 
                     lab_name=lab_name,
                     lab_image=lab_image,
                     user_id=reel.user_id,
+                    relatedPostId=related_post_id,
                 )
             )
 

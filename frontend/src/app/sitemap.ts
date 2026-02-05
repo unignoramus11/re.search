@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   // APP_URL is the domain, BASE_PATH is the path prefix
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://re.search.app";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://irel.iiit.ac.in/re.search";
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
   const fullBaseUrl = `${baseUrl}${basePath}`;
 

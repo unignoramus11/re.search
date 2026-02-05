@@ -125,6 +125,8 @@ export default function PostPage() {
             tags={getTags(post)}
             paperUrl={post.paper?.url}
             isDetailView={true}
+            relatedReelId={post.relatedReelId}
+            relatedPodcastId={post.relatedPodcastId}
           />
         )}
       </motion.div>

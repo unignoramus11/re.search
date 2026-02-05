@@ -238,6 +238,8 @@ export default function FeedPage() {
                     tags={tags}
                     paperUrl={post.paper?.url}
                     onViewMarked={() => markPostAsViewed(post.id)}
+                    relatedReelId={post.relatedReelId}
+                    relatedPodcastId={post.relatedPodcastId}
                   />
                 </div>
               );

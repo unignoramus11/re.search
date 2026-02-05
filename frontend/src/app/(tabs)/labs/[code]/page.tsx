@@ -127,6 +127,7 @@ export default function LabPage({ params }: LabPageProps) {
                   className="w-full h-full object-cover"
                   width={64}
                   height={64}
+                  unoptimized
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center bg-linear-to-tr from-blue-500 to-purple-600 text-lg font-bold text-white">

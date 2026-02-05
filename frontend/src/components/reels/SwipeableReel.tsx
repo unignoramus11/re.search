@@ -11,7 +11,7 @@ import {
   useTransform,
   useAnimation,
 } from "framer-motion";
-import { Volume2, VolumeX, Share2 } from "lucide-react";
+import { Volume2, VolumeX, Share2, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api, Reel } from "@/lib/api";
 
@@ -435,6 +435,19 @@ export function SwipeableReel({
               >
                 <span>📄</span> Read Paper
               </button>
+
+              {data.relatedPostId && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    router.push(`/post/${data.relatedPostId}`);
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white/20 backdrop-blur-md rounded-lg hover:bg-white/30 transition-colors border border-white/30 text-xs font-semibold text-white"
+                >
+                  <FileText className="w-3.5 h-3.5" /> View Post
+                </button>
+              )}
+
               <button
                 onClick={(e) => {
                   e.stopPropagation();

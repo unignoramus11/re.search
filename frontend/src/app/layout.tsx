@@ -26,11 +26,13 @@ export const viewport: Viewport = {
 
 // Get base path for metadata URLs
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://re.search.app";
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://irel.iiit.ac.in/re.search";
+// Use appUrl directly if it already contains the basePath, otherwise append it
+const fullAppUrl = (basePath && appUrl.endsWith(basePath)) ? appUrl : `${appUrl}${basePath}`;
 
 export const metadata: Metadata = {
   // Base URL for resolving relative URLs (includes basePath)
-  metadataBase: new URL(`${appUrl}${basePath}`),
+  metadataBase: new URL(fullAppUrl),
 
   // Basic metadata
   title: {
@@ -163,6 +165,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: APP_NAME,
+    url: fullAppUrl,
     title: {
       default: APP_DEFAULT_TITLE,
       template: APP_TITLE_TEMPLATE,
@@ -171,7 +174,7 @@ export const metadata: Metadata = {
     locale: "en_US",
     images: [
       {
-        url: "/logo.png",
+        url: `${fullAppUrl}/logo.png`,
         width: "1024",
         height: "1024",
         alt: "re.search Logo",
@@ -188,7 +191,7 @@ export const metadata: Metadata = {
       template: APP_TITLE_TEMPLATE,
     },
     description: APP_DESCRIPTION,
-    images: ["/logo.png"],
+    images: [`${fullAppUrl}/logo.png`],
   },
 
   // Robots & Indexing

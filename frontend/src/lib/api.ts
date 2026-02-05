@@ -33,12 +33,12 @@ export interface User {
   bio?: string | null;
   profile_pic?: string | null;
   created_at: string;
-  
+
   // Academic profile
   affiliation?: string | null;
   research_interests?: string | string[] | null;
   academic_title?: string | null;
-  
+
   // Social links
   orcid_id?: string | null;
   google_scholar?: string | null;
@@ -46,13 +46,13 @@ export interface User {
   twitter?: string | null;
   github?: string | null;
   personal_website?: string | null;
-  
+
   // Computed/Social counts
   followers_count?: number;
   following_count?: number;
-  
+
   // Activity tracking
-  posts_liked?: string | string[]; 
+  posts_liked?: string | string[];
   reels_interaction?: string | Record<string, string>;
   category_interests?: string | Record<string, number>;
   papers_viewed?: string | string[];
@@ -81,7 +81,7 @@ export interface Paper {
   url?: string | null;
   pdf_url?: string | null;
   published_date?: string | null;
-  
+
   // Category info
   category_code?: string | null;
   primary_category?: Category;
@@ -90,8 +90,8 @@ export interface Paper {
   // Lab association
   lab_id: number | null;
   lab?: Lab;
-  lab_code?: string | null; 
-  lab_name?: string | null; 
+  lab_code?: string | null;
+  lab_name?: string | null;
 
   // Content
   content_tokens?: string | null;
@@ -110,26 +110,30 @@ export interface Post {
   uuid: string;
   content: string;
   image_url: string | null;
-  type: string; 
+  type: string;
   created_at: string;
-  
+
   // Slide support
   slides: CarouselSlide[] | string | null;
-  
+
   // Enhanced content
   attractive_abstract: string | null;
-  
+
   // Engagement
   like_count: number;
-  
+
   // Relations
   user_id?: number | null;
-  author?: User; 
-  
+  author?: User;
+
   paper_id?: number | null;
-  paper?: Paper; 
-  
+  paper?: Paper;
+
   comments?: Comment[];
+
+  // Added for related content
+  relatedReelId?: number | null;
+  relatedPodcastId?: number | null;
 }
 
 export interface Comment {
@@ -151,7 +155,7 @@ export interface CarouselSlide {
 export interface Podcast {
   id: number;
   uuid?: string;
-  
+
   title: string;
   description: string;
   script?: string;
@@ -159,13 +163,13 @@ export interface Podcast {
   transcript_json?: string | null;
   duration: number | null;
   created_at: string;
-  
+
   // Relations
   paper_id?: number | null;
   paper?: Paper;
-  
+
   // Legacy/Frontend fields
-  arxiv_id?: string; 
+  arxiv_id?: string;
   paper_url?: string | null;
   lab_name?: string;
 }
@@ -173,30 +177,31 @@ export interface Podcast {
 export interface Reel {
   id: number;
   uuid: string;
-  
+
   video_url: string | null;
   thumbnail_url: string | null;
   caption?: string | null;
   script?: string | null;
   created_at: string;
-  
+
   // Generation tracking
-  status: string; 
-  generation_mode?: string; 
+  status: string;
+  generation_mode?: string;
   error_message?: string | null;
   duration?: number | null;
-  
+
   // Engagement
   like_count: number;
   dislike_count: number;
-  
+
   // Relations
   paper_id?: number | null;
   paper?: Paper;
   user_id?: number | null;
-  
+
   // Frontend/Legacy
   arxiv_id?: string | null;
+  relatedPostId?: number | null;
 }
 
 // Community Models
@@ -211,13 +216,13 @@ export interface Community {
   banner_url?: string | null;
   member_count: number;
   created_at?: string;
-  
+
   research_field?: string;
-  tags?: string | string[]; 
-  rules?: string | string[]; 
-  
+  tags?: string | string[];
+  rules?: string | string[];
+
   creator_id?: number | null;
-  
+
   // Frontend props
   user_role?: string;
   joined_at?: string;
@@ -242,31 +247,31 @@ export interface Discussion {
   content: string;
   created_at: string;
   updated_at?: string;
-  
+
   // Engagement
   upvotes: number;
   downvotes: number;
   views?: number;
   is_pinned?: boolean;
   is_locked?: boolean;
-  
+
   // Meta
-  discussion_type?: string; 
-  
+  discussion_type?: string;
+
   // Relations
   author_id: number;
-  author_username?: string; 
-  
+  author_username?: string;
+
   community_id: number;
-  community_name?: string; 
-  community_color?: string; 
-  
+  community_name?: string;
+  community_color?: string;
+
   topic_id?: number | null;
   paper_id?: number | null;
-  
+
   // Activity/Frontend
-  comment_count?: number; 
-  reply_count?: number; 
+  comment_count?: number;
+  reply_count?: number;
   user_vote?: "up" | "down" | null;
 }
 
@@ -275,27 +280,27 @@ export type DiscussionReply = {
   content: string;
   created_at: string;
   updated_at?: string;
-  
+
   upvotes: number;
   downvotes: number;
-  
+
   author_id: number;
   author_username?: string;
-  
+
   discussion_id: number;
-  
+
   parent_reply_id: number | null;
   replies?: DiscussionReply[];
-}
+};
 
 // Alias for compatibility
-export type Reply = DiscussionReply; 
+export type Reply = DiscussionReply;
 
 export interface Vote {
   id: number;
   user_id: number;
   target_id: number;
-  target_type: string; 
+  target_type: string;
   value: number;
   created_at: string;
 }
@@ -310,10 +315,10 @@ export interface CollaborationRequest {
   duration?: string | null;
   status: string;
   created_at: string;
-  
+
   creator_id: number;
   community_id?: number | null;
-  
+
   contact_method?: string | null;
   contact_value?: string | null;
 }

@@ -57,6 +57,8 @@ export default function LabPage({ params }: LabPageProps) {
     enabled: !!lab,
   });
 
+  const papers = papersData?.pages.flat() || [];
+
   // Intersection Observer for infinite scrolling
   const observerTarget = useRef<HTMLDivElement>(null);
 

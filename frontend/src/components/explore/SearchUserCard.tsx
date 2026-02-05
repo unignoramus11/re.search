@@ -58,8 +58,8 @@ export function SearchUserCard({
       {/* Avatar */}
       <div
         className={cn(
-          "relative w-12 h-12 rounded-full flex-shrink-0 overflow-hidden flex items-center justify-center",
-          !profilePic && `bg-gradient-to-br ${avatarColor}`,
+          "relative w-12 h-12 rounded-full shrink-0 overflow-hidden flex items-center justify-center",
+          !profilePic && `bg-linear-to-br ${avatarColor}`,
         )}
       >
         {profilePic ? (

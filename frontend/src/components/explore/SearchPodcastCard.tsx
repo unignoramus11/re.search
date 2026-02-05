@@ -36,7 +36,7 @@ export function SearchPodcastCard({
       className="group flex items-center gap-4 p-3 bg-neutral-900/50 hover:bg-neutral-800/70 border border-neutral-800 hover:border-neutral-700 rounded-xl cursor-pointer transition-all duration-200"
     >
       {/* Album Art */}
-      <div className="relative w-16 h-16 rounded-xl bg-white flex-shrink-0 flex items-center justify-center overflow-hidden">
+      <div className="relative w-16 h-16 rounded-xl bg-white shrink-0 flex items-center justify-center overflow-hidden">
         <Headphones className="w-7 h-7 text-black" />
         {/* Play overlay */}
         <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -72,7 +72,7 @@ export function SearchPodcastCard({
         onClick={(e) => {
           e.stopPropagation();
         }}
-        className="flex-shrink-0 w-10 h-10 rounded-full bg-green-500 hover:bg-green-400 flex items-center justify-center transition-colors"
+        className="shrink-0 w-10 h-10 rounded-full bg-green-500 hover:bg-green-400 flex items-center justify-center transition-colors"
       >
         <Play className="w-5 h-5 text-black fill-black ml-0.5" />
       </button>

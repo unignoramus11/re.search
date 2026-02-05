@@ -70,11 +70,11 @@ export function PodcastGenModal({
             <Drawer.Title>Generate AI Podcast</Drawer.Title>
           </VisuallyHidden>
           <div className="p-4 bg-ig-surface rounded-t-[10px] flex-1 overflow-y-auto">
-            <div className="mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-ig-stroke mb-4" />
+            <div className="mx-auto w-12 h-1.5 shrink-0 rounded-full bg-ig-stroke mb-4" />
 
             <div className="max-w-md mx-auto space-y-4 pb-4">
               <div className="text-center">
-                <div className="w-12 h-12 bg-gradient-to-tr from-pink-500 to-orange-500 rounded-full flex items-center justify-center mx-auto mb-3">
+                <div className="w-12 h-12 bg-linear-to-tr from-pink-500 to-orange-500 rounded-full flex items-center justify-center mx-auto mb-3">
                   <Sparkles className="w-6 h-6 text-white" />
                 </div>
                 <h2 className="font-bold text-lg text-white mb-2">

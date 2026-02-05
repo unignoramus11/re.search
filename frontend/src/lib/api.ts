@@ -24,6 +24,12 @@ export interface Paper {
   lab_id: number | null;
   lab_code: string | null;
   lab_name: string | null;
+  url?: string;
+  published_date?: string;
+  primary_category?: { code: string; name: string };
+  categories?: { code: string; name: string }[];
+  post_id?: number;
+  post_image_url?: string;
 }
 
 export interface CarouselSlide {
@@ -64,17 +70,40 @@ export interface User {
 
 export interface Post {
   id: number;
-  title: string;
-  description: string;
-  images: string[];
+  uuid: string;
+  content: string;
+  image_url: string | null;
   slides: CarouselSlide[] | string | null;
-  likes: number;
-  comments: number;
-  arxiv_url: string;
-  lab_id: number;
-  lab_name: string;
-  lab_code: string;
-  lab_logo?: string;
+  attractive_abstract: string | null;
+  like_count: number;
+  type: string;
+  created_at: string;
+  paper?: {
+    id: number;
+    uuid: string;
+    arxiv_id: string;
+    title: string;
+    authors: string;
+    abstract: string;
+    url: string | null;
+    pdf_url: string | null;
+    category_code: string | null;
+    categories?: string;
+    lab?: {
+      id: number;
+      code: string;
+      name: string;
+      image_url?: string;
+      field_of_study?: string;
+    };
+  };
+  author?: {
+    id: number;
+    username: string;
+    full_name: string | null;
+    profile_pic: string | null;
+  };
+  comments?: any[];
 }
 
 export interface Reel {
@@ -646,16 +675,19 @@ class ApiClient {
 
   // Stories endpoints
   stories = {
-    getRecent: () => this.request<{
-      id: number;
-      lab_name: string;
-      lab_image: string;
-      story_image: string;
-      title: string;
-      paper_url: string;
-      result?: string;
-      insight?: string;
-    }[]>("/api/feed/stories"),
+    getRecent: () =>
+      this.request<
+        {
+          id: number;
+          lab_name: string;
+          lab_image: string;
+          story_image: string;
+          title: string;
+          paper_url: string;
+          result?: string;
+          insight?: string;
+        }[]
+      >("/api/feed/stories"),
   };
 
   // Discussion endpoints
@@ -670,12 +702,19 @@ class ApiClient {
       this.request<Discussion[]>(
         `/api/community${communityId ? `/communities/${communityId}` : ""}/discussions?sort_by=${sortBy}${joinedOnly ? "&joined_only=true" : ""}&limit=${limit}&offset=${offset}`,
       ),
-    getById: (id: number) => this.request<Discussion>(`/api/community/discussions/${id}`),
-    create: (communityId: number, data: { title: string; content: string; type: string }) =>
-      this.request<{ id: number }> (`/api/community/communities/${communityId}/discussions`, {
-        method: "POST",
-        body: JSON.stringify(data),
-      }),
+    getById: (id: number) =>
+      this.request<Discussion>(`/api/community/discussions/${id}`),
+    create: (
+      communityId: number,
+      data: { title: string; content: string; type: string },
+    ) =>
+      this.request<{ id: number }>(
+        `/api/community/communities/${communityId}/discussions`,
+        {
+          method: "POST",
+          body: JSON.stringify(data),
+        },
+      ),
     vote: (id: number, type: "up" | "down") =>
       this.request(`/api/community/discussions/${id}/vote?vote_type=${type}`, {
         method: "POST",
@@ -688,7 +727,9 @@ class ApiClient {
 
   replies = {
     getForDiscussion: (discussionId: number) =>
-      this.request<Reply[]>(`/api/community/discussions/${discussionId}/replies`),
+      this.request<Reply[]>(
+        `/api/community/discussions/${discussionId}/replies`,
+      ),
     create: (discussionId: number, content: string, parentReplyId?: number) =>
       this.request(`/api/community/discussions/${discussionId}/replies`, {
         method: "POST",
@@ -746,7 +787,12 @@ class ApiClient {
 
   // Unified Search
   search = {
-    all: (query: string, limit: number = 10, offset: number = 0, category?: string) =>
+    all: (
+      query: string,
+      limit: number = 10,
+      offset: number = 0,
+      category?: string,
+    ) =>
       this.request<{
         query: string;
         posts: Post[];
@@ -755,17 +801,15 @@ class ApiClient {
         users: User[];
         communities: Community[];
         discussions: Discussion[];
-      }>(`/api/search?q=${encodeURIComponent(query)}&limit=${limit}&offset=${offset}${category ? `&category=${category}` : ""}`),
+      }>(
+        `/api/search?q=${encodeURIComponent(query)}&limit=${limit}&offset=${offset}${category ? `&category=${category}` : ""}`,
+      ),
   };
 
   // Admin endpoints (super_admin only)
   admin = {
     getStats: () => this.request<Stats>("/api/admin/stats"),
-    getPapers: (
-      skip: number = 0,
-      limit: number = 50,
-      search?: string,
-    ) =>
+    getPapers: (skip: number = 0, limit: number = 50, search?: string) =>
       this.request<Paper[]>(
         `/api/admin/papers?skip=${skip}&limit=${limit}${search ? `&search=${encodeURIComponent(search)}` : ""}`,
       ),
@@ -809,8 +853,7 @@ class ApiClient {
 
   // Analytics endpoints (admin only)
   analytics = {
-    getSystemStats: () =>
-      this.request<SystemStats>(`/api/analytics/system`),
+    getSystemStats: () => this.request<SystemStats>(`/api/analytics/system`),
 
     getUserStats: (userId: number) =>
       this.request<{
@@ -826,7 +869,9 @@ class ApiClient {
       }>(`/api/analytics/user/${userId}`),
 
     getCategoryLeaderboard: (limit: number = 10) =>
-      this.request<CategoryLeaderboardEntry[]>(`/api/analytics/leaderboard?limit=${limit}`),
+      this.request<CategoryLeaderboardEntry[]>(
+        `/api/analytics/leaderboard?limit=${limit}`,
+      ),
 
     getTopUsers: (limit: number = 10) =>
       this.request<TopUser[]>(`/api/analytics/users/top?limit=${limit}`),

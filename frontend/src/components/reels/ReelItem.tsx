@@ -135,23 +135,23 @@ export function ReelItem({
       </AnimatePresence>
 
       {/* Overlays */}
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-20 pb-4 px-4 flex items-end justify-between pointer-events-none">
+      <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 via-black/40 to-transparent pt-20 pb-4 px-4 flex items-end justify-between pointer-events-none">
         {/* Bottom Left: User Info & Caption */}
         <div className="flex-1 mr-10 pointer-events-auto">
           <div className="flex items-center gap-2.5 mb-2">
             <div className="w-8 h-8 rounded-full overflow-hidden border border-white/10 bg-black flex items-center justify-center">
-                {user.avatarUrl ? (
-                  <Image
-                    src={user.avatarUrl}
-                    alt={user.username}
-                    width={32}
-                    height={32}
-                    className="w-full h-full object-cover"
-                    unoptimized
-                  />
-                ) : (
-                  <div className="w-full h-full bg-ig-elevated" />
-                )}
+              {user.avatarUrl ? (
+                <Image
+                  src={user.avatarUrl}
+                  alt={user.username}
+                  width={32}
+                  height={32}
+                  className="w-full h-full object-cover"
+                  unoptimized
+                />
+              ) : (
+                <div className="w-full h-full bg-ig-elevated" />
+              )}
             </div>
             <span className="text-white font-semibold text-sm shadow-sm">
               {user.username}
@@ -166,7 +166,7 @@ export function ReelItem({
           </p>
           <div className="flex items-center gap-2 text-white/90 text-xs">
             <Music2 className="w-3 h-3" />
-            <div className="overflow-hidden w-[150px]">
+            <div className="overflow-hidden w-37.5">
               <div className="whitespace-nowrap animate-marquee">
                 Original Audio - {user.username} • Trending Research
               </div>

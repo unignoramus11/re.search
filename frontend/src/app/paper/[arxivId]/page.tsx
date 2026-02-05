@@ -37,7 +37,7 @@ export default function PaperPage({ params }: PaperPageProps) {
           >
             <ArrowLeft className="w-6 h-6 text-white" />
           </button>
-          <h1 className="ml-4 text-[17px] font-semibold text-white truncate max-w-[200px]">
+          <h1 className="ml-4 text-[17px] font-semibold text-white truncate max-w-50">
             arXiv:{decodedArxivId}
           </h1>
         </div>

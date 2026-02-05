@@ -46,7 +46,7 @@ export function Stories() {
           {/* Loading skeleton */}
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="flex flex-col items-center gap-1.5">
-              <div className="w-[72px] h-[72px] rounded-full p-[3px] bg-gray-800 animate-pulse" />
+              <div className="w-18 h-18 rounded-full p-0.75 bg-gray-800 animate-pulse" />
               <div className="w-16 h-2 bg-gray-800 rounded animate-pulse" />
             </div>
           ))}
@@ -69,7 +69,7 @@ export function Stories() {
               className="flex flex-col items-center gap-1.5 cursor-pointer active:opacity-80 transition-opacity"
               onClick={() => setSelectedStoryIndex(i)}
             >
-              <div className="w-[72px] h-[72px] rounded-full p-[3px] bg-[linear-gradient(45deg,#540863,#92487A,#E49BA6,#FFD3D5)]">
+              <div className="w-18 h-18 rounded-full p-0.75 bg-[linear-gradient(45deg,#540863,#92487A,#E49BA6,#FFD3D5)]">
                 <div className="w-full h-full rounded-full border-[3px] border-black bg-black flex items-center justify-center overflow-hidden relative">
                   <Image
                     src={story.lab_image || story.story_image}
@@ -80,7 +80,7 @@ export function Stories() {
                   />
                 </div>
               </div>
-              <span className="text-[11px] text-white truncate w-[74px] text-center">
+              <span className="text-[11px] text-white truncate w-18.5 text-center">
                 {story.lab_name}
               </span>
             </div>

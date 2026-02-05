@@ -75,12 +75,12 @@ export function PaperGridItem({
             className="w-full h-full object-cover opacity-60 group-hover:opacity-70 transition-opacity"
             fill
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-t from-black via-black/50 to-transparent" />
         </div>
       ) : (
         <div
           className={cn(
-            "absolute inset-0 bg-gradient-to-br opacity-20 group-hover:opacity-30 transition-opacity",
+            "absolute inset-0 bg-linear-to-br opacity-20 group-hover:opacity-30 transition-opacity",
             getGradient(title),
           )}
         />

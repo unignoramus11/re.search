@@ -26,7 +26,7 @@ export function MobileLayoutWrapper({ children }: MobileLayoutWrapperProps) {
         <div
           className={clsx(
             "w-full h-full relative bg-black flex flex-col",
-            "md:w-[375px] md:h-[812px] md:max-h-[90vh] md:border md:border-ig-stroke md:rounded-[32px] md:shadow-2xl md:overflow-hidden",
+            "md:w-93.75 md:h-203 md:max-h-[90vh] md:border md:border-ig-stroke md:rounded-4xl md:shadow-2xl md:overflow-hidden",
           )}
         >
           <div className="flex-1 flex items-center justify-center">
@@ -50,7 +50,7 @@ export function MobileLayoutWrapper({ children }: MobileLayoutWrapperProps) {
         transition={{ duration: 0.5, ease: "easeOut" }}
         className={clsx(
           "w-full h-full relative bg-black flex flex-col",
-          "md:w-[375px] md:h-[812px] md:max-h-[90vh] md:border md:border-ig-stroke md:rounded-[32px] md:shadow-2xl md:overflow-hidden",
+          "md:w-93.75 md:h-203 md:max-h-[90vh] md:border md:border-ig-stroke md:rounded-4xl md:shadow-2xl md:overflow-hidden",
         )}
       >
         {children}

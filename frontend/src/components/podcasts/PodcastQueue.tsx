@@ -4,14 +4,7 @@ import { Drawer } from "vaul";
 import { List, GripVertical, X } from "lucide-react";
 import { Reorder, useDragControls } from "framer-motion";
 import { cn } from "@/lib/utils";
-
-interface Podcast {
-  id: number;
-  title: string;
-  description: string;
-  duration?: number;
-  // ... other fields
-}
+import { Podcast } from "@/lib/api";
 
 interface PodcastQueueProps {
   open: boolean;
@@ -44,7 +37,15 @@ function VisuallyHidden({ children }: { children: React.ReactNode }) {
   );
 }
 
-const QueueItem = ({ podcast, isActive, onSelect }: { podcast: Podcast; isActive: boolean; onSelect: () => void }) => {
+const QueueItem = ({
+  podcast,
+  isActive,
+  onSelect,
+}: {
+  podcast: Podcast;
+  isActive: boolean;
+  onSelect: () => void;
+}) => {
   const controls = useDragControls();
 
   return (
@@ -53,7 +54,7 @@ const QueueItem = ({ podcast, isActive, onSelect }: { podcast: Podcast; isActive
       id={podcast.id.toString()}
       className={cn(
         "flex items-center gap-3 p-3 rounded-lg bg-ig-elevated border border-ig-stroke mb-2 select-none",
-        isActive && "border-ig-blue bg-ig-blue/10"
+        isActive && "border-ig-blue bg-ig-blue/10",
       )}
       dragListener={false}
       dragControls={controls}
@@ -65,12 +66,15 @@ const QueueItem = ({ podcast, isActive, onSelect }: { podcast: Podcast; isActive
         <GripVertical className="w-5 h-5" />
       </div>
       <div className="flex-1 min-w-0 cursor-pointer" onClick={onSelect}>
-        <h4 className={cn("text-sm font-semibold truncate", isActive ? "text-ig-blue" : "text-white")}>
+        <h4
+          className={cn(
+            "text-sm font-semibold truncate",
+            isActive ? "text-ig-blue" : "text-white",
+          )}
+        >
           {podcast.title}
         </h4>
-        <p className="text-xs text-white/50 truncate">
-          {podcast.description}
-        </p>
+        <p className="text-xs text-white/50 truncate">{podcast.description}</p>
       </div>
     </Reorder.Item>
   );
@@ -87,15 +91,20 @@ export function PodcastQueue({
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange} direction="top">
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100]" />
-        <Drawer.Content className="bg-ig-surface flex flex-col rounded-b-[10px] fixed top-0 left-0 right-0 z-[100] h-[50vh] border-b border-ig-stroke outline-none">
+        <Drawer.Overlay className="fixed inset-0 bg-black/40 backdrop-blur-sm z-100" />
+        <Drawer.Content className="bg-ig-surface flex flex-col rounded-b-[10px] fixed top-0 left-0 right-0 z-100 h-[50vh] border-b border-ig-stroke outline-none">
           <VisuallyHidden>
             <Drawer.Title>Podcast Queue</Drawer.Title>
           </VisuallyHidden>
-          
+
           <div className="p-4 bg-ig-surface flex-1 flex flex-col overflow-hidden">
             <div className="flex-1 overflow-y-auto min-h-0" data-vaul-no-drag>
-              <Reorder.Group axis="y" values={queue} onReorder={onReorder} className="space-y-2">
+              <Reorder.Group
+                axis="y"
+                values={queue}
+                onReorder={onReorder}
+                className="space-y-2"
+              >
                 {queue.map((podcast) => (
                   <QueueItem
                     key={podcast.id}
@@ -114,7 +123,7 @@ export function PodcastQueue({
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
                 <List className="w-5 h-5" /> Up Next
               </h2>
-              <button 
+              <button
                 onClick={() => onOpenChange(false)}
                 className="p-2 bg-ig-elevated rounded-full text-white/70 hover:text-white transition-colors"
               >
@@ -122,9 +131,9 @@ export function PodcastQueue({
               </button>
             </div>
           </div>
-          
+
           <div className="p-4 pt-0 bg-ig-surface rounded-b-[10px] flex justify-center">
-            <div className="w-12 h-1.5 flex-shrink-0 rounded-full bg-ig-stroke" />
+            <div className="w-12 h-1.5 shrink-0 rounded-full bg-ig-stroke" />
           </div>
         </Drawer.Content>
       </Drawer.Portal>

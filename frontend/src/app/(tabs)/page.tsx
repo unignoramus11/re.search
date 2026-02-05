@@ -1,7 +1,7 @@
 "use client";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { api, Post } from "@/lib/api";
 import { FeedPost } from "@/components/feed/FeedPost";
 import { Stories } from "@/components/feed/Stories";
 import { Header } from "@/components/Header";
@@ -166,103 +166,82 @@ export default function FeedPage() {
 
         {posts.length > 0 && (
           <div className="py-2">
-            {posts.map(
-              (
-                post: {
-                  id: number;
-                  slides?: string;
-                  image_url?: string;
-                  paper?: {
-                    categories?: string;
-                    lab?: { field_of_study?: string };
-                  };
-                  author?: {
-                    username?: string;
-                    full_name?: string;
-                    profile_pic?: string;
-                  };
-                  description?: string;
-                  like_count?: number;
-                },
-                index: number,
-              ) => {
-                const isSentinel = index === Math.max(0, posts.length - 2);
+            {posts.map((post: Post, index: number) => {
+              const isSentinel = index === Math.max(0, posts.length - 2);
 
-                // Adapter to convert API response to FeedPost props
-                let images: string[] = [];
-                try {
-                  if (post.slides && typeof post.slides === "string") {
-                    const slidesData = JSON.parse(post.slides);
-                    images = slidesData.map(
-                      (slide: { image_url?: string }) => slide.image_url || "",
-                    );
-                  } else if (post.image_url) {
-                    images = [post.image_url];
-                  } else {
-                    images = [
+              // Adapter to convert API response to FeedPost props
+              let images: string[] = [];
+              try {
+                if (post.slides && typeof post.slides === "string") {
+                  const slidesData = JSON.parse(post.slides);
+                  images = slidesData.map(
+                    (slide: { image_url?: string }) => slide.image_url || "",
+                  );
+                } else if (post.image_url) {
+                  images = [post.image_url];
+                } else {
+                  images = [
+                    "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&h=600&fit=crop",
+                  ];
+                }
+              } catch {
+                images = post.image_url
+                  ? [post.image_url]
+                  : [
                       "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&h=600&fit=crop",
                     ];
-                  }
-                } catch {
-                  images = post.image_url
-                    ? [post.image_url]
-                    : [
-                        "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&h=600&fit=crop",
-                      ];
-                }
+              }
 
-                let tags = ["Research"];
-                try {
-                  if (
-                    post.paper?.categories &&
-                    typeof post.paper.categories === "string"
-                  ) {
-                    const cats = JSON.parse(post.paper.categories);
-                    tags = cats.slice(0, 3);
-                  } else if (post.paper?.lab?.field_of_study) {
-                    tags = [post.paper.lab.field_of_study];
-                  }
-                } catch {
-                  if (post.paper?.lab?.field_of_study) {
-                    tags = [post.paper.lab.field_of_study];
-                  }
+              let tags = ["Research"];
+              try {
+                if (
+                  post.paper?.categories &&
+                  typeof post.paper.categories === "string"
+                ) {
+                  const cats = JSON.parse(post.paper.categories);
+                  tags = cats.slice(0, 3);
+                } else if (post.paper?.lab?.field_of_study) {
+                  tags = [post.paper.lab.field_of_study];
                 }
+              } catch {
+                if (post.paper?.lab?.field_of_study) {
+                  tags = [post.paper.lab.field_of_study];
+                }
+              }
 
-                return (
-                  <div
-                    key={post.id}
-                    data-post-id={post.id}
-                    ref={(node) => {
-                      if (node && viewObserverRef.current) {
-                        viewObserverRef.current.observe(node);
-                      }
-                      if (isSentinel)
-                        lastPostElementRef(node as HTMLDivElement);
+              return (
+                <div
+                  key={post.id}
+                  data-post-id={post.id}
+                  ref={(node) => {
+                    if (node && viewObserverRef.current) {
+                      viewObserverRef.current.observe(node);
+                    }
+                    if (isSentinel) lastPostElementRef(node as HTMLDivElement);
+                  }}
+                >
+                  <FeedPost
+                    postId={post.id}
+                    author={{
+                      name: post.author?.username || "Researcher",
+                      avatar: post.author?.profile_pic,
+                      lab: post.paper?.lab?.name || "IIIT Lab",
+                      labCode: post.paper?.lab?.code,
+                      labLogo: post.paper?.lab?.image_url,
                     }}
-                  >
-                    <FeedPost
-                      postId={post.id}
-                      author={{
-                        name: post.author?.username || "Researcher",
-                        avatar: post.author?.profile_pic,
-                        lab: post.paper?.lab?.name || "IIIT Lab",
-                        labCode: post.paper?.lab?.code,
-                        labLogo: post.paper?.lab?.image_url,
-                      }}
-                      title={post.paper?.title || "Update"}
-                      description={post.content}
-                      images={images}
-                      slides={post.slides}
-                      likes={post.like_count || 0}
-                      comments={post.comments?.length || 0}
-                      tags={tags}
-                      paperUrl={post.paper?.url}
-                      onViewMarked={() => markPostAsViewed(post.id)}
-                    />
-                  </div>
-                );
-              },
-            )}
+                    title={post.paper?.title || "Update"}
+                    description={post.content}
+                    images={images}
+                    slides={post.slides}
+                    likes={post.like_count || 0}
+                    comments={post.comments?.length || 0}
+                    tags={tags}
+                    paperUrl={post.paper?.url}
+                    onViewMarked={() => markPostAsViewed(post.id)}
+                  />
+                </div>
+              );
+            })}
           </div>
         )}
 

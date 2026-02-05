@@ -49,11 +49,8 @@ export default function NewPostPage() {
 
   // Create discussion mutation
   const createMutation = useMutation({
-    mutationFn: (data: {
-      title: string;
-      content: string;
-      discussion_type: string;
-    }) => api.discussions.create(community!.id, data),
+    mutationFn: (data: { title: string; content: string; type: string }) =>
+      api.discussions.create(community!.id, data),
     onSuccess: (data: { id: number }) => {
       router.push(`/community/post/${data.id}`);
     },
@@ -82,7 +79,7 @@ export default function NewPostPage() {
     createMutation.mutate({
       title: title.trim(),
       content: content.trim(),
-      discussion_type: discussionType,
+      type: discussionType,
     });
   };
 

@@ -88,32 +88,38 @@ export function PodcastPlayer({
 
   // Set up Media Session API for background playback
   useEffect(() => {
-    if ('mediaSession' in navigator) {
+    if ("mediaSession" in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: title || 'Podcast',
-        artist: 're.search',
-        album: 'Podcasts',
+        title: title || "Podcast",
+        artist: "re.search",
+        album: "Podcasts",
       });
 
-      navigator.mediaSession.setActionHandler('play', () => {
+      navigator.mediaSession.setActionHandler("play", () => {
         if (!isPlaying) onPlayPause();
       });
-      navigator.mediaSession.setActionHandler('pause', () => {
+      navigator.mediaSession.setActionHandler("pause", () => {
         if (isPlaying) onPlayPause();
       });
-      navigator.mediaSession.setActionHandler('previoustrack', onPrev);
-      navigator.mediaSession.setActionHandler('nexttrack', onNext);
-      navigator.mediaSession.setActionHandler('seekbackward', () => {
+      navigator.mediaSession.setActionHandler("previoustrack", onPrev);
+      navigator.mediaSession.setActionHandler("nexttrack", onNext);
+      navigator.mediaSession.setActionHandler("seekbackward", () => {
         if (audioRef.current) {
-          audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 10);
+          audioRef.current.currentTime = Math.max(
+            0,
+            audioRef.current.currentTime - 10,
+          );
         }
       });
-      navigator.mediaSession.setActionHandler('seekforward', () => {
+      navigator.mediaSession.setActionHandler("seekforward", () => {
         if (audioRef.current) {
-          audioRef.current.currentTime = Math.min(duration, audioRef.current.currentTime + 10);
+          audioRef.current.currentTime = Math.min(
+            duration,
+            audioRef.current.currentTime + 10,
+          );
         }
       });
-      navigator.mediaSession.setActionHandler('seekto', (details) => {
+      navigator.mediaSession.setActionHandler("seekto", (details) => {
         if (audioRef.current && details.seekTime !== undefined) {
           audioRef.current.currentTime = details.seekTime;
           setCurrentTime(details.seekTime);
@@ -124,8 +130,8 @@ export function PodcastPlayer({
 
   // Update media session playback state
   useEffect(() => {
-    if ('mediaSession' in navigator) {
-      navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
     }
   }, [isPlaying]);
 
@@ -133,9 +139,7 @@ export function PodcastPlayer({
   useEffect(() => {
     if (audioRef.current && isAudioReady) {
       if (isPlaying) {
-        audioRef.current
-          .play()
-          .catch(() => console.error("Playback failed"));
+        audioRef.current.play().catch(() => console.error("Playback failed"));
       } else {
         audioRef.current.pause();
       }
@@ -154,9 +158,12 @@ export function PodcastPlayer({
       const time = audioRef.current.currentTime;
       setCurrentTime(time);
       onTimeUpdate(time);
-      
+
       // Update Media Session position state
-      if ('mediaSession' in navigator && 'setPositionState' in navigator.mediaSession) {
+      if (
+        "mediaSession" in navigator &&
+        "setPositionState" in navigator.mediaSession
+      ) {
         try {
           navigator.mediaSession.setPositionState({
             duration: duration || 0,
@@ -175,12 +182,15 @@ export function PodcastPlayer({
       const audioDuration = audioRef.current.duration;
       setDuration(audioDuration);
       setIsAudioReady(true);
-      
+
       // Persist playback rate
       audioRef.current.playbackRate = playbackRate;
-      
+
       // Initialize Media Session position state with proper duration
-      if ('mediaSession' in navigator && 'setPositionState' in navigator.mediaSession) {
+      if (
+        "mediaSession" in navigator &&
+        "setPositionState" in navigator.mediaSession
+      ) {
         try {
           navigator.mediaSession.setPositionState({
             duration: audioDuration,
@@ -305,7 +315,10 @@ export function PodcastPlayer({
           </button>
         </div>
 
-        <Drawer.Root open={isTranscriptOpen} onOpenChange={onTranscriptOpenChange}>
+        <Drawer.Root
+          open={isTranscriptOpen}
+          onOpenChange={onTranscriptOpenChange}
+        >
           <Drawer.Trigger asChild>
             <button
               className={cn(
@@ -323,7 +336,7 @@ export function PodcastPlayer({
                 <Drawer.Title>Podcast Transcript</Drawer.Title>
               </VisuallyHidden>
               <div className="p-4 bg-ig-surface rounded-t-[10px] flex-1 overflow-hidden flex flex-col h-full">
-                <div className="mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-ig-stroke mb-8" />
+                <div className="mx-auto w-12 h-1.5 shrink-0 rounded-full bg-ig-stroke mb-8" />
                 <div className="max-w-md mx-auto w-full flex-1 flex flex-col overflow-hidden">
                   <h3 className="font-bold text-lg text-white mb-4 flex items-center gap-2 bg-ig-surface py-2 z-10">
                     <FileText className="w-5 h-5" /> Transcript
@@ -418,7 +431,7 @@ function LiveTranscript({
     if (programmaticScroll.current) {
       return;
     }
-    
+
     if (!userScrolling.current) {
       userScrolling.current = true;
       // Capture the starting scroll position when user starts scrolling
@@ -429,18 +442,20 @@ function LiveTranscript({
 
     // Calculate distance scrolled from start of interaction
     if (isFollowing && containerRef.current) {
-      const delta = Math.abs(containerRef.current.scrollTop - scrollStartTop.current);
+      const delta = Math.abs(
+        containerRef.current.scrollTop - scrollStartTop.current,
+      );
       // Only break sync if scrolled more than 50px (elasticity threshold)
       if (delta > 50) {
         setIsFollowing(false);
       }
     }
-    
+
     // Reset the scroll timeout
     if (scrollTimeout.current) {
       clearTimeout(scrollTimeout.current);
     }
-    
+
     // After 150ms of no scrolling, mark scroll as complete and check for re-sync
     scrollTimeout.current = setTimeout(() => {
       userScrolling.current = false;
@@ -449,14 +464,14 @@ function LiveTranscript({
       if (!isFollowing && activeWordRef.current && containerRef.current) {
         const container = containerRef.current;
         const activeEl = activeWordRef.current;
-        
+
         const containerRect = container.getBoundingClientRect();
         const activeRect = activeEl.getBoundingClientRect();
-        
+
         // Calculate vertical center relative to viewport
-        const containerCenter = containerRect.top + (containerRect.height / 2);
-        const elementCenter = activeRect.top + (activeRect.height / 2);
-        
+        const containerCenter = containerRect.top + containerRect.height / 2;
+        const elementCenter = activeRect.top + activeRect.height / 2;
+
         // If within 100px, snap back to sync
         if (Math.abs(containerCenter - elementCenter) < 100) {
           setIsFollowing(true);
@@ -496,8 +511,8 @@ function LiveTranscript({
 
   return (
     <div className="relative flex-1 flex flex-col overflow-hidden">
-      <div 
-        ref={containerRef} 
+      <div
+        ref={containerRef}
         className="space-y-6 pb-20 overflow-y-auto flex-1"
         onScroll={handleScroll}
         onPointerDown={handleInteraction}
@@ -505,11 +520,13 @@ function LiveTranscript({
       >
         <p className="text-lg leading-relaxed font-medium">
           {parsedTranscript.map((item, index) => {
-            const isActive = currentTime >= item.start && currentTime <= item.end;
+            const isActive =
+              currentTime >= item.start && currentTime <= item.end;
             const isPast = currentTime > item.end;
             const nextWord = parsedTranscript[index + 1]?.word;
             // Don't add space if current word ends with hyphen or next word starts with hyphen
-            const skipSpace = item.word.endsWith('-') || nextWord?.startsWith('-');
+            const skipSpace =
+              item.word.endsWith("-") || nextWord?.startsWith("-");
 
             return (
               <span key={index}>
@@ -526,13 +543,14 @@ function LiveTranscript({
                   )}
                 >
                   {item.word}
-                </span>{skipSpace ? "" : " "}
+                </span>
+                {skipSpace ? "" : " "}
               </span>
             );
           })}
         </p>
       </div>
-      
+
       {/* Sync button - appears when not following */}
       {!isFollowing && (
         <button

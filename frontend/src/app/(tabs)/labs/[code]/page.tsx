@@ -10,7 +10,7 @@ import {
   ArrowLeft,
   FileText,
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, Paper } from "@/lib/api";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PaperGridItem } from "@/components/explore/PaperGridItem";
@@ -119,7 +119,7 @@ export default function LabPage({ params }: LabPageProps) {
 
           <div className="flex items-start gap-4">
             {/* Lab Icon */}
-            <div className="w-16 h-16 rounded-xl border border-ig-stroke bg-ig-elevated flex-shrink-0 overflow-hidden">
+            <div className="w-16 h-16 rounded-xl border border-ig-stroke bg-ig-elevated shrink-0 overflow-hidden">
               {lab.image_url ? (
                 <Image
                   src={lab.image_url}
@@ -129,7 +129,7 @@ export default function LabPage({ params }: LabPageProps) {
                   height={64}
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-blue-500 to-purple-600 text-lg font-bold text-white">
+                <div className="w-full h-full flex items-center justify-center bg-linear-to-tr from-blue-500 to-purple-600 text-lg font-bold text-white">
                   {lab.code}
                 </div>
               )}
@@ -146,7 +146,7 @@ export default function LabPage({ params }: LabPageProps) {
                     {lab.field_of_study}
                   </p>
                 </div>
-                <span className="text-xs font-mono text-ig-secondary bg-ig-elevated px-3 py-1.5 rounded-lg border border-ig-stroke flex-shrink-0">
+                <span className="text-xs font-mono text-ig-secondary bg-ig-elevated px-3 py-1.5 rounded-lg border border-ig-stroke shrink-0">
                   {lab.code}
                 </span>
               </div>
@@ -197,29 +197,18 @@ export default function LabPage({ params }: LabPageProps) {
         ) : papers && papers.length > 0 ? (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {papers.map(
-                (paper: {
-                  id: number;
-                  title: string;
-                  primary_category?: { code: string };
-                  authors: string;
-                  published_date?: string;
-                  url: string;
-                  post_id?: number;
-                  post_image_url?: string;
-                }) => (
-                  <PaperGridItem
-                    key={paper.id}
-                    title={paper.title}
-                    category={paper.primary_category?.code || "Research"}
-                    authors={paper.authors}
-                    publishedDate={paper.published_date}
-                    url={paper.url}
-                    postId={paper.post_id}
-                    imageUrl={paper.post_image_url}
-                  />
-                ),
-              )}
+              {papers.map((paper: Paper) => (
+                <PaperGridItem
+                  key={paper.id}
+                  title={paper.title}
+                  category={paper.primary_category?.code || "Research"}
+                  authors={paper.authors}
+                  publishedDate={paper.published_date}
+                  url={paper.url || ""}
+                  postId={paper.post_id}
+                  imageUrl={paper.post_image_url}
+                />
+              ))}
             </div>
 
             {/* Sentinel element for infinite scroll */}

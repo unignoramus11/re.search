@@ -56,7 +56,9 @@ export default function AdminPage() {
   const pageSize = 50;
 
   // handleTabChange helper
-  const handleTabChange = (tab: "papers" | "users" | "podcasts" | "communities" | "analytics") => {
+  const handleTabChange = (
+    tab: "papers" | "users" | "podcasts" | "communities" | "analytics",
+  ) => {
     setActiveTab(tab);
     setSearchQuery("");
     setTempSearchQuery("");
@@ -225,13 +227,14 @@ export default function AdminPage() {
   // Fetch podcasts
   const { data: podcasts, isLoading: podcastsLoading } = useQuery<Podcast[]>({
     queryKey: ["admin-podcasts", page, searchQuery],
-    queryFn: () =>
-      api.podcasts.getAll(searchQuery, pageSize, page * pageSize),
+    queryFn: () => api.podcasts.getAll(searchQuery, pageSize, page * pageSize),
     enabled: activeTab === "podcasts",
   });
 
   // Fetch communities
-  const { data: communities, isLoading: communitiesLoading } = useQuery<Community[]>({
+  const { data: communities, isLoading: communitiesLoading } = useQuery<
+    Community[]
+  >({
     queryKey: ["admin-communities", page, searchQuery],
     queryFn: () =>
       api.communities.getAll(
@@ -395,10 +398,7 @@ export default function AdminPage() {
     retry: 1,
   });
 
-  const {
-    data: recentActivity,
-    isLoading: recentActivityLoading,
-  } = useQuery({
+  const { data: recentActivity, isLoading: recentActivityLoading } = useQuery({
     queryKey: ["analytics-recent-activity"],
     queryFn: async () => {
       console.log("Fetching recent activity");
@@ -410,10 +410,7 @@ export default function AdminPage() {
     retry: 1,
   });
 
-  const {
-    data: userStats,
-    isLoading: userStatsLoading,
-  } = useQuery({
+  const { data: userStats, isLoading: userStatsLoading } = useQuery({
     queryKey: ["analytics-user-stats", selectedAnalyticsUserId],
     queryFn: async () => {
       if (!selectedAnalyticsUserId) return null;
@@ -484,11 +481,11 @@ export default function AdminPage() {
       </div>
 
       {/* Tabs */}
-      <div className="sticky top-[89px] z-10 bg-black border-y border-gray-800">
+      <div className="sticky top-22.25 z-10 bg-black border-y border-gray-800">
         <div className="flex px-4 overflow-x-auto">
           <button
             onClick={() => handleTabChange("papers")}
-            className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors flex-shrink-0 ${
+            className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors shrink-0 ${
               activeTab === "papers"
                 ? "border-blue-500 text-blue-500"
                 : "border-transparent text-gray-400 hover:text-gray-300"
@@ -499,7 +496,7 @@ export default function AdminPage() {
           </button>
           <button
             onClick={() => handleTabChange("users")}
-            className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors flex-shrink-0 ${
+            className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors shrink-0 ${
               activeTab === "users"
                 ? "border-blue-500 text-blue-500"
                 : "border-transparent text-gray-400 hover:text-gray-300"
@@ -510,7 +507,7 @@ export default function AdminPage() {
           </button>
           <button
             onClick={() => handleTabChange("podcasts")}
-            className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors flex-shrink-0 ${
+            className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors shrink-0 ${
               activeTab === "podcasts"
                 ? "border-blue-500 text-blue-500"
                 : "border-transparent text-gray-400 hover:text-gray-300"
@@ -521,7 +518,7 @@ export default function AdminPage() {
           </button>
           <button
             onClick={() => handleTabChange("communities")}
-            className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors flex-shrink-0 ${
+            className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors shrink-0 ${
               activeTab === "communities"
                 ? "border-blue-500 text-blue-500"
                 : "border-transparent text-gray-400 hover:text-gray-300"
@@ -532,7 +529,7 @@ export default function AdminPage() {
           </button>
           <button
             onClick={() => handleTabChange("analytics")}
-            className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors flex-shrink-0 ${
+            className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors shrink-0 ${
               activeTab === "analytics"
                 ? "border-blue-500 text-blue-500"
                 : "border-transparent text-gray-400 hover:text-gray-300"
@@ -547,13 +544,13 @@ export default function AdminPage() {
       {/* Alerts */}
       {error && (
         <div className="mx-4 mt-4 p-4 bg-red-900/20 border border-red-500 rounded-lg flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+          <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
           <p className="text-sm text-red-200">{error}</p>
         </div>
       )}
       {success && (
         <div className="mx-4 mt-4 p-4 bg-green-900/20 border border-green-500 rounded-lg flex items-start gap-3">
-          <div className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5">✓</div>
+          <div className="w-5 h-5 text-green-500 shrink-0 mt-0.5">✓</div>
           <p className="text-sm text-green-200">{success}</p>
         </div>
       )}
@@ -697,7 +694,7 @@ export default function AdminPage() {
                             onClick={() =>
                               handleDeletePaper(paper.id, paper.title)
                             }
-                            className="p-2 text-red-400 hover:text-red-300 hover:bg-red-900/20 rounded-lg transition-colors flex-shrink-0"
+                            className="p-2 text-red-400 hover:text-red-300 hover:bg-red-900/20 rounded-lg transition-colors shrink-0"
                             title="Delete paper"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -941,8 +938,8 @@ export default function AdminPage() {
                         required
                       />
                       <p className="text-xs text-gray-400 mt-1">
-                        Generation happens in the background. You&apos;ll be notified
-                        when it&apos;s done.
+                        Generation happens in the background. You&apos;ll be
+                        notified when it&apos;s done.
                       </p>
                     </div>
                     <div className="flex gap-2">
@@ -1031,7 +1028,7 @@ export default function AdminPage() {
                             onClick={() =>
                               handleDeletePodcast(podcast.id, podcast.title)
                             }
-                            className="p-2 text-red-400 hover:text-red-300 hover:bg-red-900/20 rounded-lg transition-colors flex-shrink-0"
+                            className="p-2 text-red-400 hover:text-red-300 hover:bg-red-900/20 rounded-lg transition-colors shrink-0"
                             title="Delete podcast"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1152,7 +1149,7 @@ export default function AdminPage() {
                           setCommunityDescription(e.target.value)
                         }
                         placeholder="Describe what this community is about..."
-                        className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[100px]"
+                        className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-25"
                         required
                       />
                     </div>
@@ -1382,29 +1379,38 @@ export default function AdminPage() {
                         <div className="space-y-2">
                           {systemStats.top_categories
                             .slice(0, 5)
-                            .map((cat: { category_code: string; total_interactions: number; unique_users: number }, idx: number) => (
-                              <div
-                                key={cat.category_code}
-                                className="flex items-center justify-between"
-                              >
-                                <div className="flex items-center gap-2">
-                                  <span className="text-xs font-mono text-gray-500">
-                                    #{idx + 1}
-                                  </span>
-                                  <span className="text-sm font-medium">
-                                    {cat.category_code}
-                                  </span>
+                            .map(
+                              (
+                                cat: {
+                                  category_code: string;
+                                  total_interactions: number;
+                                  unique_users: number;
+                                },
+                                idx: number,
+                              ) => (
+                                <div
+                                  key={cat.category_code}
+                                  className="flex items-center justify-between"
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs font-mono text-gray-500">
+                                      #{idx + 1}
+                                    </span>
+                                    <span className="text-sm font-medium">
+                                      {cat.category_code}
+                                    </span>
+                                  </div>
+                                  <div className="text-right">
+                                    <p className="text-sm font-semibold">
+                                      {cat.total_interactions}
+                                    </p>
+                                    <p className="text-xs text-gray-500">
+                                      {cat.unique_users} users
+                                    </p>
+                                  </div>
                                 </div>
-                                <div className="text-right">
-                                  <p className="text-sm font-semibold">
-                                    {cat.total_interactions}
-                                  </p>
-                                  <p className="text-xs text-gray-500">
-                                    {cat.unique_users} users
-                                  </p>
-                                </div>
-                              </div>
-                            ))}
+                              ),
+                            )}
                         </div>
                       </div>
                     ) : (
@@ -1443,34 +1449,36 @@ export default function AdminPage() {
                   </div>
                 ) : categoryLeaderboard && categoryLeaderboard.length > 0 ? (
                   <div className="space-y-2">
-                    {categoryLeaderboard.map((cat: CategoryLeaderboardEntry, idx: number) => (
-                      <div
-                        key={cat.category_code}
-                        className="bg-gray-900 rounded-lg p-3"
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`text-sm font-bold ${idx === 0 ? "text-yellow-400" : idx === 1 ? "text-gray-300" : idx === 2 ? "text-orange-400" : "text-gray-500"}`}
-                            >
-                              #{idx + 1}
-                            </span>
-                            <span className="text-sm font-medium">
-                              {cat.category_code}
+                    {categoryLeaderboard.map(
+                      (cat: CategoryLeaderboardEntry, idx: number) => (
+                        <div
+                          key={cat.category_code}
+                          className="bg-gray-900 rounded-lg p-3"
+                        >
+                          <div className="flex items-center justify-between mb-1">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`text-sm font-bold ${idx === 0 ? "text-yellow-400" : idx === 1 ? "text-gray-300" : idx === 2 ? "text-orange-400" : "text-gray-500"}`}
+                              >
+                                #{idx + 1}
+                              </span>
+                              <span className="text-sm font-medium">
+                                {cat.category_code}
+                              </span>
+                            </div>
+                            <span className="text-sm font-semibold text-blue-400">
+                              {cat.total_interactions}
                             </span>
                           </div>
-                          <span className="text-sm font-semibold text-blue-400">
-                            {cat.total_interactions}
-                          </span>
+                          <div className="flex items-center gap-4 text-xs text-gray-500">
+                            <span>{cat.unique_users} users</span>
+                            <span>
+                              Avg: {cat.avg_score_per_user?.toFixed(1) ?? "0.0"}
+                            </span>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-4 text-xs text-gray-500">
-                          <span>{cat.unique_users} users</span>
-                          <span>
-                            Avg: {cat.avg_score_per_user?.toFixed(1) ?? "0.0"}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
+                      ),
+                    )}
                   </div>
                 ) : (
                   <div className="text-center py-8 text-gray-400">

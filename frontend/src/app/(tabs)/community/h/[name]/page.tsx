@@ -153,7 +153,8 @@ export default function CommunityDetailPage() {
   // Get members for admin panel
   const { data: members, refetch: refetchMembers } = useQuery<Member[]>({
     queryKey: ["community-members", community?.id],
-    queryFn: () => api.communities.getMembers(community!.id) as Promise<Member[]>,
+    queryFn: () =>
+      api.communities.getMembers(community!.id) as Promise<Member[]>,
     enabled: !!community?.id && showMembers,
   });
 
@@ -164,9 +165,10 @@ export default function CommunityDetailPage() {
     enabled: isLoggedIn,
   });
 
-  const userRole = (myCommunities as MyCommunity[])?.find(
-    (c: MyCommunity) => c.id === community?.id,
-  )?.user_role || null;
+  const userRole =
+    (myCommunities as MyCommunity[])?.find(
+      (c: MyCommunity) => c.id === community?.id,
+    )?.user_role || null;
 
   const isMember = membershipData?.is_member || false;
 
@@ -455,11 +457,13 @@ export default function CommunityDetailPage() {
                   className="flex items-center justify-between bg-[#21262d] rounded-lg px-3 py-2.5 border border-[#30363d]"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-blue-500 flex items-center justify-center text-white text-xs font-bold">
+                    <div className="w-8 h-8 rounded-lg bg-linear-to-br from-emerald-500 to-blue-500 flex items-center justify-center text-white text-xs font-bold">
                       {member.username[0].toUpperCase()}
                     </div>
                     <div>
-                      <p className="text-sm text-[#e6edf3]">{member.username}</p>
+                      <p className="text-sm text-[#e6edf3]">
+                        {member.username}
+                      </p>
                       <p className="text-xs text-[#6e7681]">
                         {member.full_name || "Member"}
                       </p>
@@ -503,7 +507,7 @@ export default function CommunityDetailPage() {
         )}
 
       {/* Sort Controls + Create Post */}
-      <div className="sticky top-[52px] z-10 bg-black/95 backdrop-blur-xl border-b border-[#21262d] px-4 py-2.5 flex items-center gap-2">
+      <div className="sticky top-13 z-10 bg-black/95 backdrop-blur-xl border-b border-[#21262d] px-4 py-2.5 flex items-center gap-2">
         <div className="flex gap-1.5">
           {["new", "top"].map((sort) => (
             <button
@@ -525,11 +529,11 @@ export default function CommunityDetailPage() {
           onClick={handleCreatePost}
           className="ml-auto text-white px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 flex items-center gap-1.5 active:scale-95"
           style={{
-            backgroundColor: community.color || '#10b981',
-            opacity: 0.9
+            backgroundColor: community.color || "#10b981",
+            opacity: 0.9,
           }}
-          onMouseEnter={(e) => e.currentTarget.style.opacity = '1'}
-          onMouseLeave={(e) => e.currentTarget.style.opacity = '0.9'}
+          onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
+          onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.9")}
         >
           <Plus className="w-4 h-4" />
           Post
@@ -542,7 +546,7 @@ export default function CommunityDetailPage() {
         className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2"
       >
         {showFilters && (
-          <div className="bg-[#161b22]/95 backdrop-blur-xl border border-[#30363d] p-2 rounded-xl shadow-2xl flex flex-col gap-1 min-w-[160px] animate-in slide-in-from-bottom-2 fade-in duration-200">
+          <div className="bg-[#161b22]/95 backdrop-blur-xl border border-[#30363d] p-2 rounded-xl shadow-2xl flex flex-col gap-1 min-w-40 animate-in slide-in-from-bottom-2 fade-in duration-200">
             <button
               onClick={() => {
                 setSelectedTag(null);
@@ -550,7 +554,9 @@ export default function CommunityDetailPage() {
               }}
               className={cn(
                 "px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 text-left w-full",
-                !selectedTag ? "bg-[#21262d] text-[#e6edf3]" : "text-[#8b949e] hover:text-[#c9d1d9] active:bg-[#21262d] active:text-[#e6edf3]",
+                !selectedTag
+                  ? "bg-[#21262d] text-[#e6edf3]"
+                  : "text-[#8b949e] hover:text-[#c9d1d9] active:bg-[#21262d] active:text-[#e6edf3]",
               )}
             >
               All Posts
@@ -636,11 +642,11 @@ export default function CommunityDetailPage() {
                   onClick={handleCreatePost}
                   className="mt-4 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all active:scale-95"
                   style={{
-                    backgroundColor: community.color || '#10b981',
-                    opacity: 0.9
+                    backgroundColor: community.color || "#10b981",
+                    opacity: 0.9,
                   }}
-                  onMouseEnter={(e) => e.currentTarget.style.opacity = '1'}
-                  onMouseLeave={(e) => e.currentTarget.style.opacity = '0.9'}
+                  onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
+                  onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.9")}
                 >
                   Create the first post
                 </button>

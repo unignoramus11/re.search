@@ -63,7 +63,7 @@ export default function AuthPage() {
 
   return (
     <div className="flex min-h-full flex-col items-center justify-center p-6 bg-black">
-      <div className="w-full max-w-[350px] space-y-8">
+      <div className="w-full max-w-87.5 space-y-8">
         {/* Logo / Header */}
         <div className="flex flex-col items-center gap-4 mb-8">
           <Image
@@ -96,7 +96,7 @@ export default function AuthPage() {
               onChange={(e) =>
                 setFormData({ ...formData, username: e.target.value })
               }
-              className="w-full px-4 py-3 bg-ig-elevated border border-ig-stroke rounded-[4px] text-sm text-white placeholder-ig-secondary focus:outline-none focus:border-ig-secondary transition-colors"
+              className="w-full px-4 py-3 bg-ig-elevated border border-ig-stroke rounded-sm text-sm text-white placeholder-ig-secondary focus:outline-none focus:border-ig-secondary transition-colors"
             />
 
             {!isLogin && (
@@ -109,7 +109,7 @@ export default function AuthPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, full_name: e.target.value })
                   }
-                  className="w-full px-4 py-3 bg-ig-elevated border border-ig-stroke rounded-[4px] text-sm text-white placeholder-ig-secondary focus:outline-none focus:border-ig-secondary transition-colors"
+                  className="w-full px-4 py-3 bg-ig-elevated border border-ig-stroke rounded-sm text-sm text-white placeholder-ig-secondary focus:outline-none focus:border-ig-secondary transition-colors"
                 />
                 <input
                   type="email"
@@ -119,7 +119,7 @@ export default function AuthPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, email: e.target.value })
                   }
-                  className="w-full px-4 py-3 bg-ig-elevated border border-ig-stroke rounded-[4px] text-sm text-white placeholder-ig-secondary focus:outline-none focus:border-ig-secondary transition-colors"
+                  className="w-full px-4 py-3 bg-ig-elevated border border-ig-stroke rounded-sm text-sm text-white placeholder-ig-secondary focus:outline-none focus:border-ig-secondary transition-colors"
                 />
               </>
             )}
@@ -131,14 +131,14 @@ export default function AuthPage() {
               onChange={(value) =>
                 setFormData({ ...formData, password: value })
               }
-              className="w-full px-4 py-3 bg-ig-elevated border border-ig-stroke rounded-[4px] text-sm text-white placeholder-ig-secondary focus:outline-none focus:border-ig-secondary transition-colors"
+              className="w-full px-4 py-3 bg-ig-elevated border border-ig-stroke rounded-sm text-sm text-white placeholder-ig-secondary focus:outline-none focus:border-ig-secondary transition-colors"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-ig-blue hover:bg-ig-blue/90 text-white font-semibold py-2.5 rounded-[8px] text-sm transition-colors flex items-center justify-center disabled:opacity-70"
+            className="w-full bg-ig-blue hover:bg-ig-blue/90 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors flex items-center justify-center disabled:opacity-70"
           >
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin" />

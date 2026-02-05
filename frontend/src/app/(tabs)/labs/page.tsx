@@ -78,7 +78,7 @@ export default function LabsPage() {
                 <div className="bg-ig-elevated border border-ig-stroke rounded-xl p-4 hover:border-blue-500/50 transition-all duration-200">
                   <div className="flex items-start gap-3">
                     {/* Lab Icon */}
-                    <div className="w-12 h-12 rounded-lg border border-ig-stroke bg-ig-black flex-shrink-0 overflow-hidden">
+                    <div className="w-12 h-12 rounded-lg border border-ig-stroke bg-ig-black shrink-0 overflow-hidden">
                       {lab.image_url ? (
                         <Image
                           src={lab.image_url}
@@ -88,7 +88,7 @@ export default function LabsPage() {
                           height={48}
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-blue-500 to-purple-600 text-sm font-bold text-white">
+                        <div className="w-full h-full flex items-center justify-center bg-linear-to-tr from-blue-500 to-purple-600 text-sm font-bold text-white">
                           {lab.code}
                         </div>
                       )}
@@ -105,7 +105,7 @@ export default function LabsPage() {
                             {lab.field_of_study}
                           </p>
                         </div>
-                        <span className="text-xs font-mono text-ig-secondary bg-ig-black px-2 py-1 rounded border border-ig-stroke flex-shrink-0">
+                        <span className="text-xs font-mono text-ig-secondary bg-ig-black px-2 py-1 rounded border border-ig-stroke shrink-0">
                           {lab.code}
                         </span>
                       </div>

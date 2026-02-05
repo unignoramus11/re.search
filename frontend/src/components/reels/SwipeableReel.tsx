@@ -344,14 +344,14 @@ export function SwipeableReel({
         style={{ opacity: opacityLike }}
         className="absolute inset-0 z-20 pointer-events-none"
       >
-        <div className="absolute inset-0 bg-gradient-to-l from-green-500/60 via-green-500/30 to-transparent" />
+        <div className="absolute inset-0 bg-linear-to-l from-green-500/60 via-green-500/30 to-transparent" />
       </motion.div>
 
       <motion.div
         style={{ opacity: opacityNope }}
         className="absolute inset-0 z-20 pointer-events-none"
       >
-        <div className="absolute inset-0 bg-gradient-to-r from-red-500/60 via-red-500/30 to-transparent" />
+        <div className="absolute inset-0 bg-linear-to-r from-red-500/60 via-red-500/30 to-transparent" />
       </motion.div>
 
       {/* Video Content */}
@@ -383,7 +383,7 @@ export function SwipeableReel({
       )}
 
       {/* UI Overlay */}
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-6 pt-20 pointer-events-auto">
+      <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 via-black/40 to-transparent p-6 pt-20 pointer-events-auto">
         <div className="flex items-end justify-between">
           <div className="flex-1 mr-4">
             <div

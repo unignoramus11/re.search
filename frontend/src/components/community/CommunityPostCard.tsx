@@ -39,20 +39,20 @@ function getTimeAgo(dateString: string): string {
 // Sanitize content: strip HTML, trim, and clean up formatting
 function sanitizeContent(content: string): string {
   // Strip HTML tags
-  let cleaned = content.replace(/<[^>]*>/g, ' ');
+  let cleaned = content.replace(/<[^>]*>/g, " ");
   // Replace multiple spaces/newlines with single space
-  cleaned = cleaned.replace(/\s+/g, ' ');
+  cleaned = cleaned.replace(/\s+/g, " ");
   // Trim leading/trailing whitespace and punctuation
-  cleaned = cleaned.trim().replace(/^[^\w]+/, '');
+  cleaned = cleaned.trim().replace(/^[^\w]+/, "");
   // Limit length and add ellipsis if needed
   if (cleaned.length > 180) {
     cleaned = cleaned.substring(0, 180).trim();
     // Don't cut in the middle of a word
-    const lastSpace = cleaned.lastIndexOf(' ');
+    const lastSpace = cleaned.lastIndexOf(" ");
     if (lastSpace > 140) {
       cleaned = cleaned.substring(0, lastSpace);
     }
-    cleaned += '…';
+    cleaned += "…";
   }
   return cleaned;
 }
@@ -155,8 +155,8 @@ export function CommunityPostCard({
       onClick={() => router.push(`/community/post/${id}`)}
       className="group relative rounded-xl overflow-hidden transition-all duration-150 cursor-pointer active:scale-[0.98] border-2"
       style={{
-        background: `linear-gradient(135deg, ${explicitColor || '#3b82f6'}28 0%, transparent 100%), #000000`,
-        borderColor: `${explicitColor || '#3b82f6'}50`
+        background: `linear-gradient(135deg, ${explicitColor || "#3b82f6"}28 0%, transparent 100%), #000000`,
+        borderColor: `${explicitColor || "#3b82f6"}50`,
       }}
     >
       <div className="p-4">
@@ -164,7 +164,7 @@ export function CommunityPostCard({
         <div className="flex items-center gap-2 mb-3 text-xs">
           {/* Community Indicator Dot */}
           <span
-            className="w-2 h-2 rounded-full flex-shrink-0"
+            className="w-2 h-2 rounded-full shrink-0"
             style={{ backgroundColor: communityColor }}
           />
           <button
@@ -210,7 +210,7 @@ export function CommunityPostCard({
         </h3>
 
         {/* Content Preview */}
-        <p className="text-sm text-[#8b949e] leading-relaxed mb-4 break-words">
+        <p className="text-sm text-[#8b949e] leading-relaxed mb-4 wrap-break-word">
           {sanitizedContent}
         </p>
 
@@ -224,7 +224,7 @@ export function CommunityPostCard({
             orientation="horizontal"
             communityColor={communityColor}
           />
-          
+
           <button
             onClick={(e) => e.stopPropagation()}
             className="flex items-center gap-1.5 text-[#8b949e] hover:text-[#c9d1d9] active:text-[#e6edf3] active:bg-[#21262d] px-3 py-1.5 rounded-lg transition-all duration-150 text-xs font-medium"
@@ -240,7 +240,9 @@ export function CommunityPostCard({
             <Share2 className="w-4 h-4" />
           </button>
 
-          <span className="ml-auto text-[#6e7681] text-xs">{getTimeAgo(createdAt)}</span>
+          <span className="ml-auto text-[#6e7681] text-xs">
+            {getTimeAgo(createdAt)}
+          </span>
         </div>
       </div>
     </div>

@@ -29,7 +29,7 @@ function getTimeAgo(dateString?: string): string {
   const now = new Date();
   const date = new Date(dateString);
   const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-  
+
   if (seconds < 60) return "just now";
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes}m ago`;
@@ -59,13 +59,15 @@ export function SearchDiscussionCard({
       className="group flex gap-3 p-3 bg-neutral-900/50 hover:bg-neutral-800/70 border border-neutral-800 hover:border-neutral-700 rounded-xl cursor-pointer transition-all duration-200"
     >
       {/* Vote score */}
-      <div className="flex flex-col items-center gap-1 text-neutral-400 flex-shrink-0">
+      <div className="flex flex-col items-center gap-1 text-neutral-400 shrink-0">
         <ArrowUp className="w-4 h-4" />
-        <span className={cn(
-          "text-sm font-semibold",
-          score > 0 && "text-orange-400",
-          score < 0 && "text-blue-400"
-        )}>
+        <span
+          className={cn(
+            "text-sm font-semibold",
+            score > 0 && "text-orange-400",
+            score < 0 && "text-blue-400",
+          )}
+        >
           {score}
         </span>
         <ArrowDown className="w-4 h-4" />
@@ -74,10 +76,12 @@ export function SearchDiscussionCard({
       {/* Content */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className={cn(
-            "text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border",
-            typeColors[discussionType] || typeColors.general
-          )}>
+          <span
+            className={cn(
+              "text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border",
+              typeColors[discussionType] || typeColors.general,
+            )}
+          >
             {discussionType}
           </span>
           {createdAt && (
@@ -91,9 +95,7 @@ export function SearchDiscussionCard({
           {title}
         </h3>
 
-        <p className="text-xs text-neutral-400 line-clamp-2 mt-1">
-          {content}
-        </p>
+        <p className="text-xs text-neutral-400 line-clamp-2 mt-1">{content}</p>
 
         {/* Meta */}
         <div className="flex items-center gap-4 mt-2 text-[10px] text-neutral-500">

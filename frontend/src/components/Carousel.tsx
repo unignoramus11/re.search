@@ -4,11 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 
-interface CarouselSlide {
-  type: string;
-  text: string;
-  image_url: string;
-}
+import { CarouselSlide } from "@/lib/api";
 
 interface CarouselProps {
   slides: CarouselSlide[];
@@ -16,13 +12,17 @@ interface CarouselProps {
   priority?: boolean; // If true, eager load all images. If false, lazy load based on current index.
 }
 
-export function Carousel({ slides, showIndicators = true, priority = false }: CarouselProps) {
+export function Carousel({
+  slides,
+  showIndicators = true,
+  priority = false,
+}: CarouselProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [containerWidth, setContainerWidth] = useState(0);
-  
+
   // Track which images have been loaded
   const [loadedIndices, setLoadedIndices] = useState<Set<number>>(() => {
     // Always load the first slide initially
@@ -37,28 +37,28 @@ export function Carousel({ slides, showIndicators = true, priority = false }: Ca
   useEffect(() => {
     Promise.resolve().then(() => {
       setLoadedIndices((prev) => {
-      const next = new Set(prev);
-      
-      // Always load the first slide (cover)
-      next.add(0);
+        const next = new Set(prev);
 
-      // If priority (in view), load a window around current index
-      // Pre-load 2 slides ahead for smooth swiping
-      // Keep 1 slide behind for backward navigation
-      if (priority) {
-        const start = Math.max(0, currentIndex - 1);
-        const end = Math.min(slides.length - 1, currentIndex + 2);
-        
-        for (let i = start; i <= end; i++) {
-          next.add(i);
+        // Always load the first slide (cover)
+        next.add(0);
+
+        // If priority (in view), load a window around current index
+        // Pre-load 2 slides ahead for smooth swiping
+        // Keep 1 slide behind for backward navigation
+        if (priority) {
+          const start = Math.max(0, currentIndex - 1);
+          const end = Math.min(slides.length - 1, currentIndex + 2);
+
+          for (let i = start; i <= end; i++) {
+            next.add(i);
+          }
         }
-      }
-      // If not priority, we just stick with 0 (already added) 
-      // or whatever was previously loaded.
-      
-      if (next.size === prev.size) return prev;
-      return next;
-    });
+        // If not priority, we just stick with 0 (already added)
+        // or whatever was previously loaded.
+
+        if (next.size === prev.size) return prev;
+        return next;
+      });
     });
   }, [currentIndex, priority, slides.length]);
 
@@ -234,7 +234,6 @@ export function Carousel({ slides, showIndicators = true, priority = false }: Ca
         onTouchEnd={handleTouchEnd}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
-
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseLeave}
         onMouseEnter={handleMouseEnter}
@@ -257,7 +256,7 @@ export function Carousel({ slides, showIndicators = true, priority = false }: Ca
               style={{ width: `${100 / slides.length}%` }}
             >
               {/* Background Image - Lazy Loaded */}
-              {loadedIndices.has(index) && (
+              {loadedIndices.has(index) && slide.image_url && (
                 <Image
                   src={slide.image_url}
                   alt={slide.text}

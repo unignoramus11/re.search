@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Heart, Send, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { api } from "@/lib/api";
+import { api, CarouselSlide } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion";
 import { Carousel } from "@/components/Carousel";
 
@@ -18,30 +18,24 @@ function extractArxivId(url: string): string | null {
   return match ? match[1].replace(".pdf", "") : null;
 }
 
-interface CarouselSlide {
-  type: string;
-  text: string;
-  image_url: string;
-}
-
 interface FeedPostProps {
   postId: number;
   author: {
     name: string;
-    avatar?: string;
+    avatar?: string | null;
     lab: string;
-    labCode?: string;
-    labLogo?: string;
+    labCode?: string | null;
+    labLogo?: string | null;
   };
   title: string;
   description: string;
   images?: string[];
-  slides?: CarouselSlide[] | string;
+  slides?: CarouselSlide[] | string | null;
   likes: number;
   comments: number;
   tags?: string[];
-  paperUrl?: string;
-  attractiveAbstract?: string;
+  paperUrl?: string | null;
+  attractiveAbstract?: string | null;
   isDetailView?: boolean;
   onViewMarked?: () => void;
 }

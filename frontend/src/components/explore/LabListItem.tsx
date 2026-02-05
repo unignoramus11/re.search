@@ -21,7 +21,7 @@ export function LabListItem({
   return (
     <Link href={`/labs/${code}`} className="block">
       <div className="flex items-center gap-3 py-2 hover:bg-ig-elevated/50 transition-colors rounded-lg px-2 -mx-2">
-        <div className="w-12 h-12 rounded-full border border-ig-stroke bg-ig-elevated flex-shrink-0 overflow-hidden">
+        <div className="w-12 h-12 rounded-full border border-ig-stroke bg-ig-elevated shrink-0 overflow-hidden">
           {imageUrl ? (
             <Image
               src={imageUrl}
@@ -31,7 +31,7 @@ export function LabListItem({
               height={48}
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-blue-500 to-purple-600 text-sm font-bold text-white">
+            <div className="w-full h-full flex items-center justify-center bg-linear-to-tr from-blue-500 to-purple-600 text-sm font-bold text-white">
               {code || name.substring(0, 2).toUpperCase()}
             </div>
           )}

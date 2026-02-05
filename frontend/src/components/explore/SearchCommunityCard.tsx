@@ -60,8 +60,8 @@ export function SearchCommunityCard({
       {/* Icon */}
       <div
         className={cn(
-          "relative w-12 h-12 rounded-xl flex-shrink-0 overflow-hidden flex items-center justify-center",
-          !iconUrl && `bg-gradient-to-br ${communityColor}`,
+          "relative w-12 h-12 rounded-xl shrink-0 overflow-hidden flex items-center justify-center",
+          !iconUrl && `bg-linear-to-br ${communityColor}`,
         )}
       >
         {iconUrl ? (

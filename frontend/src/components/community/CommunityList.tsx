@@ -13,7 +13,10 @@ interface CommunityListProps {
   setShowJoined: (show: boolean) => void;
 }
 
-export function CommunityList({ showJoined, setShowJoined }: CommunityListProps) {
+export function CommunityList({
+  showJoined,
+  setShowJoined,
+}: CommunityListProps) {
   const {
     data: communitiesData,
     isLoading,
@@ -54,7 +57,7 @@ export function CommunityList({ showJoined, setShowJoined }: CommunityListProps)
           fetchNextPage();
         }
       },
-      { threshold: 0.1, rootMargin: "0px 100px 0px 0px" } // Load earlier for horizontal scroll
+      { threshold: 0.1, rootMargin: "0px 100px 0px 0px" }, // Load earlier for horizontal scroll
     );
 
     if (observerTarget.current) {
@@ -65,11 +68,15 @@ export function CommunityList({ showJoined, setShowJoined }: CommunityListProps)
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   if (isLoading)
-    return <div className="h-10 w-full animate-pulse bg-[#21262d] rounded-lg" />;
+    return (
+      <div className="h-10 w-full animate-pulse bg-[#21262d] rounded-lg" />
+    );
 
   const displayCommunities = communitiesData?.pages.flat() || [];
   const joinedIds = new Set(myCommunities?.map((c: MyCommunity) => c.id) || []);
-  const pinnedIds = new Set(pinnedCommunities?.map((c: Community) => c.id) || []);
+  const pinnedIds = new Set(
+    pinnedCommunities?.map((c: Community) => c.id) || [],
+  );
 
   return (
     <div className="flex flex-col gap-2">
@@ -100,50 +107,52 @@ export function CommunityList({ showJoined, setShowJoined }: CommunityListProps)
 
         <div className="w-px h-5 bg-[#30363d] mx-1" />
 
-        {(displayCommunities as (Community & { user_role?: string })[]).map((community) => (
-          <Link
-            key={community.id}
-            href={`/community/h/${community.name}`}
-            className={cn(
-              "px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 whitespace-nowrap flex items-center gap-1.5",
-              "bg-[#21262d] border text-[#e6edf3] hover:bg-[#262c36] active:bg-[#30363d]",
-              joinedIds.has(community.id) && !showJoined
-                ? "border-[#484f58]"
-                : "border-[#30363d] active:border-[#484f58]",
-            )}
-            style={
-              community.color
-                ? {
-                    borderColor: community.color + "40",
-                    backgroundColor: community.color + "15",
-                  }
-                : undefined
-            }
-          >
-            {/* Community color indicator */}
-            {community.color && (
-              <span
-                className="w-2 h-2 rounded-full flex-shrink-0"
-                style={{ backgroundColor: community.color }}
-              />
-            )}
-            {pinnedIds.has(community.id) && (
-              <Pin className="w-3 h-3 text-[#8b949e]" fill="currentColor" />
-            )}
-            <span>{community.display_name || community.name}</span>
-            {community.user_role === "moderator" && (
-              <span className="text-[10px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded">
-                MOD
-              </span>
-            )}
-            {community.user_role === "admin" && (
-              <span className="text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded">
-                ADMIN
-              </span>
-            )}
-          </Link>
-        ))}
-        
+        {(displayCommunities as (Community & { user_role?: string })[]).map(
+          (community) => (
+            <Link
+              key={community.id}
+              href={`/community/h/${community.name}`}
+              className={cn(
+                "px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 whitespace-nowrap flex items-center gap-1.5",
+                "bg-[#21262d] border text-[#e6edf3] hover:bg-[#262c36] active:bg-[#30363d]",
+                joinedIds.has(community.id) && !showJoined
+                  ? "border-[#484f58]"
+                  : "border-[#30363d] active:border-[#484f58]",
+              )}
+              style={
+                community.color
+                  ? {
+                      borderColor: community.color + "40",
+                      backgroundColor: community.color + "15",
+                    }
+                  : undefined
+              }
+            >
+              {/* Community color indicator */}
+              {community.color && (
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: community.color }}
+                />
+              )}
+              {pinnedIds.has(community.id) && (
+                <Pin className="w-3 h-3 text-[#8b949e]" fill="currentColor" />
+              )}
+              <span>{community.display_name || community.name}</span>
+              {community.user_role === "moderator" && (
+                <span className="text-[10px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded">
+                  MOD
+                </span>
+              )}
+              {community.user_role === "admin" && (
+                <span className="text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded">
+                  ADMIN
+                </span>
+              )}
+            </Link>
+          ),
+        )}
+
         {/* Sentinel for infinite scroll */}
         <div ref={observerTarget} className="flex items-center px-4">
           {isFetchingNextPage && (

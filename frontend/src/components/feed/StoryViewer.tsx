@@ -171,7 +171,7 @@ export function StoryViewer({
   const currentStory = stories[currentIndex];
 
   return (
-    <div className="fixed inset-0 z-[100] bg-black flex items-center justify-center">
+    <div className="fixed inset-0 z-100 bg-black flex items-center justify-center">
       {/* Background blur/dim */}
       <div
         className="absolute inset-0 bg-cover bg-center opacity-30 blur-2xl transform scale-125"
@@ -189,7 +189,7 @@ export function StoryViewer({
         onTap={handleTap}
       >
         {/* Dark overlay gradient for top 10% - ensures visibility on white images */}
-        <div className="absolute top-0 left-0 right-0 h-[10%] bg-gradient-to-b from-black/60 via-black/40 to-transparent z-10 pointer-events-none" />
+        <div className="absolute top-0 left-0 right-0 h-[10%] bg-linear-to-b from-black/60 via-black/40 to-transparent z-10 pointer-events-none" />
 
         {/* Top Progress Bars */}
         <div className="absolute top-4 left-2 right-2 flex gap-1 z-20 pointer-events-none">
@@ -249,7 +249,7 @@ export function StoryViewer({
         {/* Main Content Layout */}
         <div className="flex flex-col h-full">
           {/* Square Slide Image at Top */}
-          <div className="w-full flex-shrink-0" style={{ aspectRatio: "1/1" }}>
+          <div className="w-full shrink-0" style={{ aspectRatio: "1/1" }}>
             <Image
               src={currentStory.story_image}
               alt={currentStory.title}
@@ -300,11 +300,11 @@ export function StoryViewer({
               )}
 
               {/* Fade out gradient at bottom of text */}
-              <div className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-black to-transparent pointer-events-none" />
+              <div className="absolute bottom-0 left-0 right-0 h-12 bg-linear-to-t from-black to-transparent pointer-events-none" />
             </div>
 
             {/* Read Paper Button - Fixed at bottom */}
-            <div className="flex flex-col items-center gap-1 pt-3 flex-shrink-0">
+            <div className="flex flex-col items-center gap-1 pt-3 shrink-0">
               <div className="flex items-center gap-1 animate-bounce">
                 <ChevronUp className="w-5 h-5 text-white/70" />
               </div>

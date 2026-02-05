@@ -44,6 +44,7 @@ export default function PodcastsPage() {
   const {
     data: podcastsData,
     isLoading,
+    error,
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
@@ -195,7 +196,7 @@ export default function PodcastsPage() {
       </div>
 
       {/* Header */}
-      <div className="px-4 py-4 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent z-50 absolute top-0 left-0 right-0">
+      <div className="px-4 py-4 flex items-center justify-between bg-linear-to-b from-black/80 to-transparent z-50 absolute top-0 left-0 right-0">
         <button
           onClick={() => setIsQueueOpen(true)}
           className="p-2 -ml-2 text-white/70 hover:text-white"
@@ -210,12 +211,12 @@ export default function PodcastsPage() {
         {currentPodcast?.paper_url ? (
           <button
             onClick={() => {
-              const arxivId = extractArxivId(currentPodcast.paper_url);
+              const arxivId = extractArxivId(currentPodcast.paper_url || "");
               if (arxivId) {
                 router.push(`/paper/${arxivId}`);
               } else {
                 window.open(
-                  currentPodcast.paper_url,
+                  currentPodcast.paper_url || "",
                   "_blank",
                   "noopener,noreferrer",
                 );
@@ -238,7 +239,7 @@ export default function PodcastsPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={dismissTutorial}
-            className="absolute inset-0 z-[60] bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center p-8 text-center cursor-pointer touch-none"
+            className="absolute inset-0 z-60 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center p-8 text-center cursor-pointer touch-none"
           >
             <motion.div
               initial={{ scale: 0.8 }}
@@ -317,7 +318,7 @@ export default function PodcastsPage() {
       </div>
 
       {/* Bottom Controls */}
-      <div className="z-30 absolute bottom-[2rem] left-0 right-0 px-4 flex justify-center w-full pointer-events-none">
+      <div className="z-30 absolute bottom-8 left-0 right-0 px-4 flex justify-center w-full pointer-events-none">
         <div className="w-full max-w-2xl pointer-events-auto">
           <PodcastPlayer
             id={currentPodcast.id}
@@ -329,9 +330,8 @@ export default function PodcastsPage() {
                   : `${process.env.NEXT_PUBLIC_BASE_PATH || ""}${currentPodcast.audio_url}`
                 : undefined
             }
-            script={currentPodcast.script}
             transcript={currentPodcast.transcript_json}
-            duration={currentPodcast.duration}
+            duration={currentPodcast.duration ?? undefined}
             isPlaying={isPlaying}
             onPlayPause={() => setIsPlaying(!isPlaying)}
             onTimeUpdate={() => {}}

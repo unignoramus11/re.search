@@ -58,7 +58,7 @@ export function SearchReelCard({
   return (
     <div
       onClick={() => router.push(`/reels?id=${id}`)}
-      className="group relative aspect-[9/16] bg-neutral-900 overflow-hidden cursor-pointer rounded-xl border border-neutral-800 hover:border-neutral-600 transition-all duration-200 hover:scale-[1.02]"
+      className="group relative aspect-9/16 bg-neutral-900 overflow-hidden cursor-pointer rounded-xl border border-neutral-800 hover:border-neutral-600 transition-all duration-200 hover:scale-[1.02]"
     >
       {/* Background */}
       {fullThumbnailUrl ? (
@@ -72,14 +72,14 @@ export function SearchReelCard({
       ) : (
         <div
           className={cn(
-            "absolute inset-0 bg-gradient-to-br opacity-50",
+            "absolute inset-0 bg-linear-to-br opacity-50",
             gradient,
           )}
         />
       )}
 
       {/* Dark overlay */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/10" />
+      <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/30 to-black/10" />
 
       {/* Play button */}
       <div className="absolute inset-0 flex items-center justify-center">

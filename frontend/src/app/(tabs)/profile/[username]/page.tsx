@@ -169,7 +169,7 @@ export default function ProfilePage() {
         return;
       } catch (err: unknown) {
         if ((err as Error)?.name === "AbortError") return;
-         
+
         console.error("Share failed", err);
       }
     }
@@ -180,7 +180,6 @@ export default function ProfilePage() {
       toast.success("Link copied to clipboard");
       return;
     } catch (err) {
-       
       console.error("Copy failed", err);
       // Fall through to legacy method
     }
@@ -670,12 +669,12 @@ export default function ProfilePage() {
                     rel="noopener noreferrer"
                     className="flex items-center gap-2 text-ig-blue hover:text-white transition-colors text-sm break-all group"
                   >
-                    <Linkedin className="w-4 h-4 flex-shrink-0 group-hover:text-ig-blue" />
+                    <Linkedin className="w-4 h-4 shrink-0 group-hover:text-ig-blue" />
                     <span className="truncate">{user.linkedin}</span>
                   </a>
                 ) : (
                   <div className="flex items-center gap-2 text-ig-secondary/50 italic">
-                    <Linkedin className="w-4 h-4 flex-shrink-0" />
+                    <Linkedin className="w-4 h-4 shrink-0" />
                     <span>Not set</span>
                   </div>
                 )}
@@ -695,12 +694,12 @@ export default function ProfilePage() {
                     rel="noopener noreferrer"
                     className="flex items-center gap-2 text-ig-blue hover:text-white transition-colors text-sm break-all group"
                   >
-                    <Twitter className="w-4 h-4 flex-shrink-0 group-hover:text-ig-blue" />
+                    <Twitter className="w-4 h-4 shrink-0 group-hover:text-ig-blue" />
                     <span className="truncate">{user.twitter}</span>
                   </a>
                 ) : (
                   <div className="flex items-center gap-2 text-ig-secondary/50 italic">
-                    <Twitter className="w-4 h-4 flex-shrink-0" />
+                    <Twitter className="w-4 h-4 shrink-0" />
                     <span>Not set</span>
                   </div>
                 )}
@@ -720,12 +719,12 @@ export default function ProfilePage() {
                     rel="noopener noreferrer"
                     className="flex items-center gap-2 text-ig-blue hover:text-white transition-colors text-sm break-all group"
                   >
-                    <Github className="w-4 h-4 flex-shrink-0 group-hover:text-ig-blue" />
+                    <Github className="w-4 h-4 shrink-0 group-hover:text-ig-blue" />
                     <span className="truncate">{user.github}</span>
                   </a>
                 ) : (
                   <div className="flex items-center gap-2 text-ig-secondary/50 italic">
-                    <Github className="w-4 h-4 flex-shrink-0" />
+                    <Github className="w-4 h-4 shrink-0" />
                     <span>Not set</span>
                   </div>
                 )}
@@ -741,12 +740,12 @@ export default function ProfilePage() {
                     rel="noopener noreferrer"
                     className="flex items-center gap-2 text-ig-blue hover:text-white transition-colors text-sm break-all group"
                   >
-                    <Globe className="w-4 h-4 flex-shrink-0 group-hover:text-ig-blue" />
+                    <Globe className="w-4 h-4 shrink-0 group-hover:text-ig-blue" />
                     <span className="truncate">{user.personal_website}</span>
                   </a>
                 ) : (
                   <div className="flex items-center gap-2 text-ig-secondary/50 italic">
-                    <Globe className="w-4 h-4 flex-shrink-0" />
+                    <Globe className="w-4 h-4 shrink-0" />
                     <span>Not set</span>
                   </div>
                 )}

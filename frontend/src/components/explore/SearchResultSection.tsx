@@ -3,6 +3,7 @@
 import { ChevronRight, LucideIcon } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import React from "react";
 
 interface SearchResultSectionProps {
   title: string;
@@ -10,7 +11,7 @@ interface SearchResultSectionProps {
   count: number;
   accentColor?: string;
   children: React.ReactNode;
-  layout?: "grid" | "list";
+  layout?: "grid" | "list" | "horizontal-single" | "horizontal-double";
   gridCols?: 2 | 3;
   onSeeAll?: () => void;
   isExpanded?: boolean;
@@ -60,7 +61,11 @@ export function SearchResultSection({
       {/* Content */}
       <div className={cn(
         layout === "grid" 
-          ? `grid gap-0.5 ${gridCols === 2 ? "grid-cols-2" : "grid-cols-3"}` 
+          ? `grid gap-3 ${gridCols === 2 ? "grid-cols-2" : "grid-cols-3"}` 
+          : layout === "horizontal-single"
+          ? "flex gap-3 overflow-x-auto pb-4 px-4 scrollbar-hide snap-x"
+          : layout === "horizontal-double"
+          ? "grid grid-rows-2 grid-flow-col auto-cols-[85%] sm:auto-cols-[45%] md:auto-cols-[30%] gap-3 overflow-x-auto pb-4 px-4 scrollbar-hide snap-x"
           : "flex flex-col gap-2 px-4"
       )}>
         {children}

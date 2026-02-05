@@ -165,105 +165,128 @@ def serialize_discussion(discussion: Discussion) -> dict:
 @router.get("", response_model=SearchResults)
 def unified_search(
     q: str = Query(..., min_length=1, description="Search query"),
-    limit: int = Query(10, ge=1, le=50, description="Results per category"),
+    limit: int = Query(10, ge=1, le=100, description="Results per category"),
+    offset: int = Query(0, ge=0, description="Offset for pagination (only used with category)"),
+    category: Optional[str] = Query(None, description="Filter by category (posts, reels, etc.)"),
     session: Session = Depends(get_session)
 ) -> SearchResults:
     """
     Unified search across all content types.
     Returns posts, reels, podcasts, users, communities, and discussions matching the query.
+    If category is specified, only that category is searched with pagination support.
     """
     search_term = f"%{q}%"
     
+    # Initialize empty results
+    posts = []
+    reels = []
+    podcasts = []
+    users = []
+    communities = []
+    discussions = []
+
     # Search Posts (via content or related paper)
-    posts_query = (
-        select(Post)
-        .outerjoin(Paper, Post.paper_id == Paper.id)
-        .where(
-            or_(
-                Post.content.ilike(search_term),
-                Post.attractive_abstract.ilike(search_term),
-                Paper.title.ilike(search_term),
-                Paper.abstract.ilike(search_term),
+    if not category or category == "posts":
+        posts_query = (
+            select(Post)
+            .outerjoin(Paper, Post.paper_id == Paper.id)
+            .where(
+                or_(
+                    Post.content.ilike(search_term),
+                    Post.attractive_abstract.ilike(search_term),
+                    Paper.title.ilike(search_term),
+                    Paper.abstract.ilike(search_term),
+                )
             )
+            .limit(limit)
+            .offset(offset if category == "posts" else 0)
         )
-        .limit(limit)
-    )
-    posts = session.exec(posts_query).all()
+        posts = session.exec(posts_query).all()
     
     # Search Reels (via caption, script, or related paper)
-    reels_query = (
-        select(Reel)
-        .outerjoin(Paper, Reel.paper_id == Paper.id)
-        .where(
-            or_(
-                Reel.caption.ilike(search_term),
-                Reel.script.ilike(search_term),
-                Paper.title.ilike(search_term),
+    if not category or category == "reels":
+        reels_query = (
+            select(Reel)
+            .outerjoin(Paper, Reel.paper_id == Paper.id)
+            .where(
+                or_(
+                    Reel.caption.ilike(search_term),
+                    Reel.script.ilike(search_term),
+                    Paper.title.ilike(search_term),
+                )
             )
+            .where(Reel.status == "completed")  # Only completed reels
+            .limit(limit)
+            .offset(offset if category == "reels" else 0)
         )
-        .where(Reel.status == "completed")  # Only completed reels
-        .limit(limit)
-    )
-    reels = session.exec(reels_query).all()
+        reels = session.exec(reels_query).all()
     
     # Search Podcasts (via title, description, or related paper)
-    podcasts_query = (
-        select(Podcast)
-        .outerjoin(Paper, Podcast.paper_id == Paper.id)
-        .where(
-            or_(
-                Podcast.title.ilike(search_term),
-                Podcast.description.ilike(search_term),
-                Paper.title.ilike(search_term),
+    if not category or category == "podcasts":
+        podcasts_query = (
+            select(Podcast)
+            .outerjoin(Paper, Podcast.paper_id == Paper.id)
+            .where(
+                or_(
+                    Podcast.title.ilike(search_term),
+                    Podcast.description.ilike(search_term),
+                    Paper.title.ilike(search_term),
+                )
             )
+            .limit(limit)
+            .offset(offset if category == "podcasts" else 0)
         )
-        .limit(limit)
-    )
-    podcasts = session.exec(podcasts_query).all()
+        podcasts = session.exec(podcasts_query).all()
     
     # Search Users (via username, full_name, bio, research_interests)
-    users_query = (
-        select(User)
-        .where(
-            or_(
-                User.username.ilike(search_term),
-                User.full_name.ilike(search_term),
-                User.bio.ilike(search_term),
-                User.research_interests.ilike(search_term),
-                User.affiliation.ilike(search_term),
+    if not category or category == "users":
+        users_query = (
+            select(User)
+            .where(
+                or_(
+                    User.username.ilike(search_term),
+                    User.full_name.ilike(search_term),
+                    User.bio.ilike(search_term),
+                    User.research_interests.ilike(search_term),
+                    User.affiliation.ilike(search_term),
+                )
             )
+            .limit(limit)
+            .offset(offset if category == "users" else 0)
         )
-        .limit(limit)
-    )
-    users = session.exec(users_query).all()
+        users = session.exec(users_query).all()
     
     # Search Communities (via name, display_name, description)
-    communities_query = (
-        select(Community)
-        .where(
-            or_(
-                Community.name.ilike(search_term),
-                Community.display_name.ilike(search_term),
-                Community.description.ilike(search_term),
-                Community.research_field.ilike(search_term),
+    if not category or category == "communities":
+        communities_query = (
+            select(Community)
+            .where(
+                or_(
+                    Community.name.ilike(search_term),
+                    Community.display_name.ilike(search_term),
+                    Community.description.ilike(search_term),
+                    Community.research_field.ilike(search_term),
+                )
             )
+            .limit(limit)
+            .offset(offset if category == "communities" else 0)
         )
-        .limit(limit)
-    )
-    communities = session.exec(communities_query).all()
+        communities = session.exec(communities_query).all()
     
     # Search Discussions (via title, content)
-    discussions_query = (
-        select(Discussion)
-        .where(
-            or_(
-                Discussion.title.ilike(search_term),
-                Discussion.content.ilike(search_term),
+    if not category or category == "discussions":
+        discussions_query = (
+            select(Discussion)
+            .where(
+                or_(
+                    Discussion.title.ilike(search_term),
+                    Discussion.content.ilike(search_term),
+                )
             )
+            .limit(limit)
+            .offset(offset if category == "discussions" else 0)
         )
-        .limit(limit)
-    )
-    discussions = session.exec(discussions_query).all()
+        discussions = session.exec(discussions_query).all()
     
     return SearchResults(
         query=q,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { Headphones, ExternalLink, Loader2, List, Hand, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
@@ -52,12 +52,18 @@ export default function PodcastsPage() {
     },
   });
 
-  const podcasts = podcastsData?.pages.flat() || [];
+  const podcasts = useMemo(() => podcastsData?.pages.flat() || [], [podcastsData]);
 
   // Initialize queue when podcasts load
   useEffect(() => {
     if (podcasts && podcasts.length > 0) {
-      setQueue(podcasts);
+      setQueue((prev) => {
+        // Only update if the length has changed to avoid infinite loops
+        if (prev.length !== podcasts.length) {
+          return podcasts;
+        }
+        return prev;
+      });
     }
   }, [podcasts]);
 

@@ -110,6 +110,7 @@ export default function AdminPage() {
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
+      e.preventDefault();
       handleSearch();
     }
   };
@@ -721,7 +722,10 @@ export default function AdminPage() {
                         className="w-full px-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                       <button
-                        onClick={handleSearch}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handleSearch();
+                        }}
                         className="p-1.5 bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
                         title="Search"
                       >

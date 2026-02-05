@@ -559,7 +559,7 @@ class ApiClient {
 
   // Unified Search
   search = {
-    all: (query: string, limit: number = 10) =>
+    all: (query: string, limit: number = 10, offset: number = 0, category?: string) =>
       this.request<{
         query: string;
         posts: any[];
@@ -568,7 +568,7 @@ class ApiClient {
         users: any[];
         communities: any[];
         discussions: any[];
-      }>(`/api/search?q=${encodeURIComponent(query)}&limit=${limit}`),
+      }>(`/api/search?q=${encodeURIComponent(query)}&limit=${limit}&offset=${offset}${category ? `&category=${category}` : ""}`),
   };
 
   // Admin endpoints (super_admin only)

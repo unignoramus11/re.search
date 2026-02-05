@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useRef, useCallback } from "react";
+import { use, useRef, useEffect } from "react";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import {
   FlaskConical,
@@ -57,24 +57,25 @@ export default function LabPage({ params }: LabPageProps) {
     enabled: !!lab,
   });
 
-  // Flatten pages into a single array
-  const papers = papersData?.pages.flatMap((page) => page) || [];
-
   // Intersection Observer for infinite scrolling
-  const observer = useRef<IntersectionObserver | null>(null);
-  const lastPaperElementRef = useCallback(
-    (node: HTMLDivElement) => {
-      if (papersLoading || isFetchingNextPage) return;
-      if (observer.current) observer.current.disconnect();
-      observer.current = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting && hasNextPage) {
+  const observerTarget = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
           fetchNextPage();
         }
-      });
-      if (node) observer.current.observe(node);
-    },
-    [papersLoading, isFetchingNextPage, hasNextPage, fetchNextPage],
-  );
+      },
+      { threshold: 0.1 }
+    );
+
+    if (observerTarget.current) {
+      observer.observe(observerTarget.current);
+    }
+
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   if (labLoading) {
     return (
@@ -185,7 +186,7 @@ export default function LabPage({ params }: LabPageProps) {
           )}
         </div>
 
-        {papersLoading ? (
+        {papersLoading && papers.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-ig-secondary">
             <Loader2 className="w-8 h-8 animate-spin mb-4" />
             <p className="text-sm">Loading papers...</p>
@@ -193,42 +194,26 @@ export default function LabPage({ params }: LabPageProps) {
         ) : papers && papers.length > 0 ? (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {papers.map((paper: any, index: number) => {
-                if (papers.length === index + 1) {
-                  return (
-                    <div ref={lastPaperElementRef} key={paper.id}>
-                      <PaperGridItem
-                        title={paper.title}
-                        category={paper.primary_category?.code || "Research"}
-                        authors={paper.authors}
-                        publishedDate={paper.published_date}
-                        url={paper.url}
-                        postId={paper.post_id}
-                        imageUrl={paper.post_image_url}
-                      />
-                    </div>
-                  );
-                } else {
-                  return (
-                    <PaperGridItem
-                      key={paper.id}
-                      title={paper.title}
-                      category={paper.primary_category?.code || "Research"}
-                      authors={paper.authors}
-                      publishedDate={paper.published_date}
-                      url={paper.url}
-                      postId={paper.post_id}
-                      imageUrl={paper.post_image_url}
-                    />
-                  );
-                }
-              })}
+              {papers.map((paper: any) => (
+                <PaperGridItem
+                  key={paper.id}
+                  title={paper.title}
+                  category={paper.primary_category?.code || "Research"}
+                  authors={paper.authors}
+                  publishedDate={paper.published_date}
+                  url={paper.url}
+                  postId={paper.post_id}
+                  imageUrl={paper.post_image_url}
+                />
+              ))}
             </div>
-            {isFetchingNextPage && (
-              <div className="flex justify-center py-4">
+            
+            {/* Sentinel element for infinite scroll */}
+            <div ref={observerTarget} className="h-4 w-full flex justify-center py-4 mt-4">
+              {isFetchingNextPage && (
                 <Loader2 className="w-6 h-6 animate-spin text-ig-secondary" />
-              </div>
-            )}
+              )}
+            </div>
           </>
         ) : (
           <div className="flex flex-col items-center justify-center py-20 text-ig-secondary bg-ig-elevated rounded-xl border border-ig-stroke">

@@ -261,8 +261,11 @@ def build_discussion_response(
 async def get_communities(
     research_field: Optional[str] = None,
     joined_only: bool = False,
+    search: Optional[str] = None,
+    skip: int = 0,
+    limit: int = 50,
     current_user: Optional[User] = Depends(get_current_user_optional),
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
 ):
     """Get all communities (no auth required unless joined_only is True)"""
     query = select(Community)
@@ -281,8 +284,17 @@ async def get_communities(
             CommunityMembership.user_id == current_user.id
         )
 
-    communities = session.exec(query.order_by(
-        Community.member_count.desc())).all()
+    if search:
+        search_term = f"%{search}%"
+        # Search by name or display_name
+        query = query.where(
+            (Community.name.ilike(search_term))
+            | (Community.display_name.ilike(search_term))
+        )
+
+    communities = session.exec(
+        query.order_by(Community.member_count.desc()).offset(skip).limit(limit)
+    ).all()
 
     result = []
     for c in communities:
@@ -290,20 +302,22 @@ async def get_communities(
         if current_user:
             is_member = check_is_member(session, current_user.id, c.id)
 
-        result.append(CommunityResponse(
-            id=c.id,
-            name=c.name,
-            display_name=c.display_name,
-            description=c.description,
-            research_field=c.research_field,
-            icon_url=c.icon_url,
-            banner_url=c.banner_url,
-            member_count=c.member_count,
-            color=c.color,
-            created_at=c.created_at.isoformat(),
-            tags=eval(c.tags) if c.tags and c.tags != "[]" else [],
-            is_member=is_member
-        ))
+        result.append(
+            CommunityResponse(
+                id=c.id,
+                name=c.name,
+                display_name=c.display_name,
+                description=c.description,
+                research_field=c.research_field,
+                icon_url=c.icon_url,
+                banner_url=c.banner_url,
+                member_count=c.member_count,
+                color=c.color,
+                created_at=c.created_at.isoformat(),
+                tags=eval(c.tags) if c.tags and c.tags != "[]" else [],
+                is_member=is_member,
+            )
+        )
 
     return result
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect, ChangeEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Loader2,
@@ -33,6 +33,24 @@ interface Lab {
   code: string;
   name: string;
   description: string | null;
+}
+
+interface Podcast {
+  id: number;
+  title: string;
+  description: string;
+  paper_url: string | null;
+  created_at: string;
+  duration: number | null;
+}
+
+interface Community {
+  id: number;
+  name: string;
+  display_name: string;
+  description: string;
+  member_count: number;
+  research_field: string | null;
 }
 
 interface Stats {
@@ -72,6 +90,16 @@ export default function AdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  const [searchQuery, setSearchQuery] = useState("");
+  const [page, setPage] = useState(0);
+  const pageSize = 50;
+
+  // Reset search and page on tab change
+  useEffect(() => {
+    setSearchQuery("");
+    setPage(0);
+  }, [activeTab]);
+
   // Fetch stats
   const { data: stats, isLoading: statsLoading } = useQuery<Stats>({
     queryKey: ["admin-stats"],
@@ -80,8 +108,8 @@ export default function AdminPage() {
 
   // Fetch papers
   const { data: papers, isLoading: papersLoading } = useQuery<Paper[]>({
-    queryKey: ["admin-papers"],
-    queryFn: () => api.admin.getPapers(),
+    queryKey: ["admin-papers", page, searchQuery],
+    queryFn: () => api.admin.getPapers(page * pageSize, pageSize, searchQuery),
     enabled: activeTab === "papers",
   });
 
@@ -94,8 +122,8 @@ export default function AdminPage() {
 
   // Fetch users (only when in users tab)
   const { data: users, isLoading: usersLoading } = useQuery<User[]>({
-    queryKey: ["admin-users"],
-    queryFn: () => api.admin.getUsers(),
+    queryKey: ["admin-users", page, searchQuery],
+    queryFn: () => api.admin.getUsers(page * pageSize, pageSize, searchQuery),
     enabled: activeTab === "users",
   });
 
@@ -121,7 +149,7 @@ export default function AdminPage() {
   const addPaperMutation = useMutation({
     mutationFn: ({ arxivId, labCode }: { arxivId: string; labCode: string }) =>
       api.admin.addPaperByArxiv(arxivId, labCode),
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["admin-papers"] });
       queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
       setSuccess(`Paper added successfully!`);
@@ -221,15 +249,22 @@ export default function AdminPage() {
 
   // Fetch podcasts
   const { data: podcasts, isLoading: podcastsLoading } = useQuery<any[]>({
-    queryKey: ["admin-podcasts"],
-    queryFn: () => api.podcasts.getAll(),
+    queryKey: ["admin-podcasts", page, searchQuery],
+    queryFn: () =>
+      api.podcasts.getAll(searchQuery, pageSize, page * pageSize),
     enabled: activeTab === "podcasts",
   });
 
   // Fetch communities
   const { data: communities, isLoading: communitiesLoading } = useQuery<any[]>({
-    queryKey: ["admin-communities"],
-    queryFn: () => api.communities.getAll(),
+    queryKey: ["admin-communities", page, searchQuery],
+    queryFn: () =>
+      api.communities.getAll(
+        false,
+        searchQuery,
+        pageSize,
+        page * pageSize,
+      ),
     enabled: activeTab === "communities",
   });
 
@@ -660,9 +695,43 @@ export default function AdminPage() {
 
               {/* Papers List */}
               <div className="p-4">
-                <h2 className="text-lg font-semibold mb-3">
-                  Papers ({papers?.length || 0})
-                </h2>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-lg font-semibold">
+                    Papers ({papers?.length || 0})
+                  </h2>
+
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Search papers..."
+                      value={searchQuery}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                        setSearchQuery(e.target.value);
+                        setPage(0); // Reset page on search
+                      }}
+                      className="px-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <div className="flex gap-1">
+                      <button
+                        onClick={() => setPage(Math.max(0, page - 1))}
+                        disabled={page === 0}
+                        className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                      >
+                        Prev
+                      </button>
+                      <span className="px-2 py-1.5 text-sm text-gray-400">
+                        Pg {page + 1}
+                      </span>
+                      <button
+                        onClick={() => setPage(page + 1)}
+                        disabled={!papers || papers.length < pageSize}
+                        className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                </div>
                 <div className="space-y-3">
                   {papers?.map((paper) => (
                     <div
@@ -760,9 +829,42 @@ export default function AdminPage() {
             <div className="space-y-6">
               {/* User Management Section */}
               <div className="p-4">
-                <h2 className="text-lg font-semibold mb-3">Manage Users</h2>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-lg font-semibold">Manage Users</h2>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Search users..."
+                      value={searchQuery}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                        setSearchQuery(e.target.value);
+                        setPage(0);
+                      }}
+                      className="px-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <div className="flex gap-1">
+                      <button
+                        onClick={() => setPage(Math.max(0, page - 1))}
+                        disabled={page === 0}
+                        className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                      >
+                        Prev
+                      </button>
+                      <span className="px-2 py-1.5 text-sm text-gray-400">
+                        Pg {page + 1}
+                      </span>
+                      <button
+                        onClick={() => setPage(page + 1)}
+                        disabled={!users || users.length < pageSize}
+                        className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                </div>
                 <div className="space-y-3">
-                  {users?.map((user) => (
+                  {users?.map((user: User) => (
                     <div
                       key={user.id}
                       className="bg-gray-900 rounded-lg p-4 space-y-3"
@@ -907,11 +1009,44 @@ export default function AdminPage() {
 
               {/* Podcasts List */}
               <div className="p-4">
-                <h2 className="text-lg font-semibold mb-3">
-                  Podcasts ({podcasts?.length || 0})
-                </h2>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-lg font-semibold">
+                    Podcasts ({podcasts?.length || 0})
+                  </h2>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Search podcasts..."
+                      value={searchQuery}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                        setSearchQuery(e.target.value);
+                        setPage(0);
+                      }}
+                      className="px-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <div className="flex gap-1">
+                      <button
+                        onClick={() => setPage(Math.max(0, page - 1))}
+                        disabled={page === 0}
+                        className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                      >
+                        Prev
+                      </button>
+                      <span className="px-2 py-1.5 text-sm text-gray-400">
+                        Pg {page + 1}
+                      </span>
+                      <button
+                        onClick={() => setPage(page + 1)}
+                        disabled={!podcasts || podcasts.length < pageSize}
+                        className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                </div>
                 <div className="space-y-3">
-                  {podcasts?.map((podcast) => (
+                  {podcasts?.map((podcast: Podcast) => (
                     <div
                       key={podcast.id}
                       className="bg-gray-900 rounded-lg p-4 space-y-3"
@@ -1096,11 +1231,44 @@ export default function AdminPage() {
 
               {/* Communities List */}
               <div className="p-4">
-                <h2 className="text-lg font-semibold mb-3">
-                  Communities ({communities?.length || 0})
-                </h2>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-lg font-semibold">
+                    Communities ({communities?.length || 0})
+                  </h2>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Search communities..."
+                      value={searchQuery}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                        setSearchQuery(e.target.value);
+                        setPage(0);
+                      }}
+                      className="px-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <div className="flex gap-1">
+                      <button
+                        onClick={() => setPage(Math.max(0, page - 1))}
+                        disabled={page === 0}
+                        className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                      >
+                        Prev
+                      </button>
+                      <span className="px-2 py-1.5 text-sm text-gray-400">
+                        Pg {page + 1}
+                      </span>
+                      <button
+                        onClick={() => setPage(page + 1)}
+                        disabled={!communities || communities.length < pageSize}
+                        className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                </div>
                 <div className="space-y-3">
-                  {communities?.map((community) => (
+                  {communities?.map((community: Community) => (
                     <div
                       key={community.id}
                       className="bg-gray-900 rounded-lg p-4 space-y-3"

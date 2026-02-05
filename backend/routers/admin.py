@@ -96,11 +96,22 @@ class AdminUserResponse(BaseModel):
 def get_all_papers(
     skip: int = 0,
     limit: int = 50,
+    search: Optional[str] = None,
     session: Session = Depends(get_session),
     current_user: User = Depends(require_super_admin),
 ):
-    """Get all papers with pagination (super_admin only)"""
-    papers = session.exec(select(Paper).offset(skip).limit(limit)).all()
+    """Get all papers with pagination and search (super_admin only)"""
+    query = select(Paper)
+
+    if search:
+        search_term = f"%{search}%"
+        query = query.where(
+            (Paper.title.ilike(search_term))
+            | (Paper.arxiv_id.ilike(search_term))
+            | (Paper.authors.ilike(search_term))
+        )
+
+    papers = session.exec(query.offset(skip).limit(limit)).all()
 
     result = []
     for paper in papers:
@@ -134,11 +145,20 @@ def get_all_labs(
 def get_all_users(
     skip: int = 0,
     limit: int = 50,
+    search: Optional[str] = None,
     session: Session = Depends(get_session),
     current_user: User = Depends(require_super_admin),
 ):
     """Get all users (super_admin only)"""
-    users = session.exec(select(User).offset(skip).limit(limit)).all()
+    query = select(User)
+
+    if search:
+        search_term = f"%{search}%"
+        query = query.where(
+            (User.username.ilike(search_term)) | (User.email.ilike(search_term))
+        )
+
+    users = session.exec(query.offset(skip).limit(limit)).all()
     return users
 
 

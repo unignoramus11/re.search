@@ -389,7 +389,10 @@ class ApiClient {
 
   // Podcast endpoints
   podcasts = {
-    getAll: () => this.request<any[]>("/api/podcast/episodes"),
+    getAll: (search?: string, limit: number = 50, offset: number = 0) =>
+      this.request<any[]>(
+        `/api/podcast/episodes?limit=${limit}&offset=${offset}${search ? `&search=${encodeURIComponent(search)}` : ""}`,
+      ),
     getById: (podcastId: number) =>
       this.request<any>(`/api/podcast/${podcastId}`),
     generate: (arxivId: string) =>
@@ -414,9 +417,14 @@ class ApiClient {
 
   // Community endpoints
   communities = {
-    getAll: (joinedOnly?: boolean) =>
+    getAll: (
+      joinedOnly?: boolean,
+      search?: string,
+      limit: number = 50,
+      skip: number = 0,
+    ) =>
       this.request<any[]>(
-        `/api/community/communities${joinedOnly ? "?joined_only=true" : ""}`,
+        `/api/community/communities?limit=${limit}&skip=${skip}${joinedOnly ? "&joined_only=true" : ""}${search ? `&search=${encodeURIComponent(search)}` : ""}`,
       ),
     getMy: () => this.request<any[]>("/api/community/my-communities"),
     getById: (id: string | number) =>
@@ -566,8 +574,14 @@ class ApiClient {
   // Admin endpoints (super_admin only)
   admin = {
     getStats: () => this.request<any>("/api/admin/stats"),
-    getPapers: (skip: number = 0, limit: number = 50) =>
-      this.request<any[]>(`/api/admin/papers?skip=${skip}&limit=${limit}`),
+    getPapers: (
+      skip: number = 0,
+      limit: number = 50,
+      search?: string,
+    ) =>
+      this.request<any[]>(
+        `/api/admin/papers?skip=${skip}&limit=${limit}${search ? `&search=${encodeURIComponent(search)}` : ""}`,
+      ),
     getLabs: () => this.request<any[]>("/api/admin/labs"),
     updatePaperLab: (paperId: number, labId: number) =>
       this.request(`/api/admin/papers/${paperId}/lab?lab_id=${labId}`, {
@@ -595,8 +609,10 @@ class ApiClient {
       this.request(`/api/admin/papers/${paperId}`, {
         method: "DELETE",
       }),
-    getUsers: (skip: number = 0, limit: number = 50) =>
-      this.request<any[]>(`/api/admin/users?skip=${skip}&limit=${limit}`),
+    getUsers: (skip: number = 0, limit: number = 50, search?: string) =>
+      this.request<any[]>(
+        `/api/admin/users?skip=${skip}&limit=${limit}${search ? `&search=${encodeURIComponent(search)}` : ""}`,
+      ),
     updateUserRole: (userId: number, role: string) =>
       this.request(`/api/admin/users/${userId}/role`, {
         method: "PUT",

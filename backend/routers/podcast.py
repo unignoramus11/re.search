@@ -391,10 +391,24 @@ def notify_error(session, user_id, message):
 
 
 @router.get("/episodes", response_model=List[PodcastEpisode])
-async def list_podcast_episodes(session: Session = Depends(get_session)):
+async def list_podcast_episodes(
+    search: Optional[str] = None,
+    limit: int = 50,
+    offset: int = 0,
+    session: Session = Depends(get_session),
+):
     """Get all generated podcast episodes"""
     try:
-        podcasts = session.exec(select(Podcast)).all()
+        query = select(Podcast)
+
+        if search:
+            search_term = f"%{search}%"
+            query = query.where(
+                (Podcast.title.ilike(search_term))
+                | (Podcast.description.ilike(search_term))
+            )
+
+        podcasts = session.exec(query.offset(offset).limit(limit)).all()
 
         result = []
         for p in podcasts:

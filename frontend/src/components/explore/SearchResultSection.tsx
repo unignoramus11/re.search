@@ -42,9 +42,6 @@ export function SearchResultSection({
         <div className="flex items-center gap-2">
           <Icon className={cn("w-5 h-5", accentColor)} />
           <h2 className="text-base font-bold text-white">{title}</h2>
-          <span className="text-xs text-neutral-400 bg-neutral-800 px-2 py-0.5 rounded-full">
-            {count}
-          </span>
         </div>
         
         {onSeeAll && count > 3 && (

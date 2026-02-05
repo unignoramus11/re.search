@@ -607,16 +607,7 @@ export default function ExplorePage() {
                     >
                       <Icon className="w-4 h-4" />
                       {filter.label}
-                      {activeFilter === "all" && count > 0 && (
-                        <span
-                          className={cn(
-                            "text-xs px-1.5 py-0.5 rounded-full",
-                            isActive ? "bg-black/20" : "bg-neutral-600",
-                          )}
-                        >
-                          {count}
-                        </span>
-                      )}
+                      {activeFilter === "all" && count > 0 && null}
                     </button>
                   );
                 })}

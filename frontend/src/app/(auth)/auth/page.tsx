@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
-import { Sparkles, Loader2 } from "lucide-react";
-import Link from "next/link";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import Image from "next/image";
 import { PasswordInput } from "@/components/ui/PasswordInput";

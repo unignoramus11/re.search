@@ -26,7 +26,6 @@ export function SearchResultSection({
   layout = "list",
   gridCols = 3,
   onSeeAll,
-  isExpanded = true,
 }: SearchResultSectionProps) {
   if (count === 0) return null;
 
@@ -43,9 +42,9 @@ export function SearchResultSection({
           <Icon className={cn("w-5 h-5", accentColor)} />
           <h2 className="text-base font-bold text-white">{title}</h2>
         </div>
-        
+
         {onSeeAll && count > 3 && (
-          <button 
+          <button
             onClick={onSeeAll}
             className="flex items-center gap-1 text-sm text-blue-400 hover:text-blue-300 transition-colors"
           >
@@ -56,15 +55,17 @@ export function SearchResultSection({
       </div>
 
       {/* Content */}
-      <div className={cn(
-        layout === "grid" 
-          ? `grid gap-3 ${gridCols === 2 ? "grid-cols-2" : "grid-cols-3"}` 
-          : layout === "horizontal-single"
-          ? "grid grid-rows-1 grid-flow-col auto-cols-[40%] sm:auto-cols-[25%] md:auto-cols-[18%] gap-3 overflow-x-auto pb-4 px-4 scrollbar-hide snap-x"
-          : layout === "horizontal-double"
-          ? "grid grid-rows-2 grid-flow-col auto-cols-[45%] sm:auto-cols-[25%] md:auto-cols-[18%] gap-3 overflow-x-auto pb-4 px-4 scrollbar-hide snap-x"
-          : "flex flex-col gap-2 px-4"
-      )}>
+      <div
+        className={cn(
+          layout === "grid"
+            ? `grid gap-3 ${gridCols === 2 ? "grid-cols-2" : "grid-cols-3"}`
+            : layout === "horizontal-single"
+              ? "grid grid-rows-1 grid-flow-col auto-cols-[40%] sm:auto-cols-[25%] md:auto-cols-[18%] gap-3 overflow-x-auto pb-4 px-4 scrollbar-hide snap-x"
+              : layout === "horizontal-double"
+                ? "grid grid-rows-2 grid-flow-col auto-cols-[45%] sm:auto-cols-[25%] md:auto-cols-[18%] gap-3 overflow-x-auto pb-4 px-4 scrollbar-hide snap-x"
+                : "flex flex-col gap-2 px-4",
+        )}
+      >
         {children}
       </div>
     </motion.div>

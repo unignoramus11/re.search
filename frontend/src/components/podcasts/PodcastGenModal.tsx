@@ -52,9 +52,10 @@ export function PodcastGenModal({
       setArxivId("");
       onSuccess();
       onOpenChange(false);
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const err = error as { message?: string };
       console.error(error);
-      toast.error(error.message || "Failed to generate podcast");
+      toast.error(err.message || "Failed to generate podcast");
     } finally {
       setLoading(false);
     }

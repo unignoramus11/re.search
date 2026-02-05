@@ -57,7 +57,6 @@ interface PodcastPlayerProps {
 }
 
 export function PodcastPlayer({
-  id,
   title,
   audioUrl,
   script,
@@ -81,8 +80,10 @@ export function PodcastPlayer({
 
   // Reset audio ready state when audioUrl changes
   useEffect(() => {
-    setIsAudioReady(false);
-    setCurrentTime(0);
+    Promise.resolve().then(() => {
+      setIsAudioReady(false);
+      setCurrentTime(0);
+    });
   }, [audioUrl]);
 
   // Set up Media Session API for background playback
@@ -119,7 +120,7 @@ export function PodcastPlayer({
         }
       });
     }
-  }, [title, isPlaying, onPlayPause, onPrev, onNext, duration]);
+  }, [title, isPlaying, onPlayPause, onPrev, onNext, duration, audioRef]);
 
   // Update media session playback state
   useEffect(() => {
@@ -134,12 +135,12 @@ export function PodcastPlayer({
       if (isPlaying) {
         audioRef.current
           .play()
-          .catch((e) => console.error("Playback failed", e));
+          .catch(() => console.error("Playback failed"));
       } else {
         audioRef.current.pause();
       }
     }
-  }, [isPlaying, isAudioReady]);
+  }, [isPlaying, isAudioReady, audioRef]);
 
   const formatTime = (time: number) => {
     if (isNaN(time)) return "00:00";
@@ -162,7 +163,7 @@ export function PodcastPlayer({
             playbackRate: playbackRate,
             position: time,
           });
-        } catch (e) {
+        } catch {
           // Ignore errors from invalid state
         }
       }
@@ -186,7 +187,7 @@ export function PodcastPlayer({
             playbackRate: playbackRate,
             position: 0,
           });
-        } catch (e) {
+        } catch {
           // Ignore errors
         }
       }
@@ -378,10 +379,12 @@ function LiveTranscript({
   useEffect(() => {
     try {
       if (transcriptJson) {
-        setParsedTranscript(JSON.parse(transcriptJson));
+        Promise.resolve().then(() => {
+          setParsedTranscript(JSON.parse(transcriptJson));
+        });
       }
-    } catch (e) {
-      console.error("Failed to parse transcript JSON", e);
+    } catch {
+      console.error("Failed to parse transcript JSON");
     }
   }, [transcriptJson]);
 

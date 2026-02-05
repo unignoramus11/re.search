@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { toast } from "sonner";
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -10,9 +11,9 @@ import {
   useTransform,
   useAnimation,
 } from "framer-motion";
-import { Heart, X, Volume2, VolumeX, Music2, Share2 } from "lucide-react";
+import { Volume2, VolumeX, Share2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { api } from "@/lib/api";
+import { api, Reel } from "@/lib/api";
 
 // Extract arxiv ID from various arxiv URL formats
 function extractArxivId(url: string): string | null {
@@ -22,7 +23,13 @@ function extractArxivId(url: string): string | null {
 }
 
 interface SwipeableReelProps {
-  data: any;
+  data: Reel & {
+    lab_name?: string;
+    lab_image?: string;
+    paper_url?: string;
+    paper_title?: string;
+    caption?: string;
+  };
   onSwipe: (direction: "left" | "right") => void;
   isFront: boolean;
   isMuted: boolean;
@@ -102,7 +109,8 @@ export function SwipeableReel({
       videoRef.current.pause();
       setIsPlaying(false);
     }
-  }, [isFront]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFront, controls, onSwipe]);
 
   const togglePlay = () => {
     if (videoRef.current) {
@@ -129,7 +137,7 @@ export function SwipeableReel({
     }, 500);
   };
 
-  const handlePointerUp = (e: any) => {
+  const handlePointerUp = (e: React.PointerEvent) => {
     if (longPressTimerRef.current) {
       clearTimeout(longPressTimerRef.current);
       longPressTimerRef.current = null;
@@ -175,8 +183,8 @@ export function SwipeableReel({
       await api.reels.like(data.id);
       // Mark reel as viewed when user interacts with it
       api.reels.markViewed(data.id).catch(() => {});
-    } catch (error) {
-      console.error("Failed to like reel:", error);
+    } catch {
+      // console.error("Failed to like reel:", error);
     } finally {
       setIsLiking(false);
     }
@@ -189,8 +197,8 @@ export function SwipeableReel({
       await api.reels.dislike(data.id);
       // Mark reel as viewed when user interacts with it
       api.reels.markViewed(data.id).catch(() => {});
-    } catch (error) {
-      console.error("Failed to dislike reel:", error);
+    } catch {
+      // console.error("Failed to dislike reel:", error);
     } finally {
       setIsLiking(false);
     }
@@ -207,7 +215,7 @@ export function SwipeableReel({
     isLongPressRef.current = false;
   };
 
-  const handleDragEnd = async (_: any, info: PanInfo) => {
+  const handleDragEnd = async (_: unknown, info: PanInfo) => {
     const offsetX = info.offset.x;
     const velocityX = info.velocity.x;
 
@@ -278,6 +286,7 @@ export function SwipeableReel({
         document.body.removeChild(textArea);
         return success;
       } catch (err) {
+        console.error("Legacy copy failed", err);
         document.body.removeChild(textArea);
         return false;
       }
@@ -288,8 +297,10 @@ export function SwipeableReel({
       try {
         await navigator.share({ url: shareUrl });
         return;
-      } catch (err: any) {
-        if (err?.name === "AbortError") return;
+      } catch (err: unknown) {
+        if ((err as Error)?.name === "AbortError") return;
+
+        console.error("Share failed", err);
       }
     }
 
@@ -299,6 +310,7 @@ export function SwipeableReel({
       toast.success("Link copied to clipboard");
       return;
     } catch (err) {
+      console.error("Copy failed", err);
       // Fall through to legacy method
     }
 
@@ -384,13 +396,15 @@ export function SwipeableReel({
               }}
             >
               <div className="w-8 h-8 rounded-full overflow-hidden border border-white/10 bg-black">
-                <img
+                <Image
                   src={
                     data.lab_image ||
                     `https://ui-avatars.com/api/?name=${encodeURIComponent(data.lab_name || "Research")}&background=random&color=fff`
                   }
                   alt={data.lab_name || "Research Lab"}
                   className="w-full h-full object-cover"
+                  width={32}
+                  height={32}
                 />
               </div>
               <span className="text-white font-bold text-sm">

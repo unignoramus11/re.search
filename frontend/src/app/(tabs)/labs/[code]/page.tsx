@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { use, useRef, useEffect } from "react";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import {
@@ -8,8 +9,6 @@ import {
   ExternalLink,
   ArrowLeft,
   FileText,
-  Calendar,
-  Users,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import Link from "next/link";
@@ -69,7 +68,7 @@ export default function LabPage({ params }: LabPageProps) {
           fetchNextPage();
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     );
 
     if (observerTarget.current) {
@@ -93,7 +92,7 @@ export default function LabPage({ params }: LabPageProps) {
         <FlaskConical className="w-16 h-16 mb-4 text-ig-secondary/50" />
         <h2 className="text-xl font-semibold mb-2">Lab not found</h2>
         <p className="text-sm text-ig-secondary mb-6">
-          The lab you're looking for doesn't exist.
+          The lab you&apos;re looking for doesn&apos;t exist.
         </p>
         <Link
           href="/labs"
@@ -122,10 +121,12 @@ export default function LabPage({ params }: LabPageProps) {
             {/* Lab Icon */}
             <div className="w-16 h-16 rounded-xl border border-ig-stroke bg-ig-elevated flex-shrink-0 overflow-hidden">
               {lab.image_url ? (
-                <img
+                <Image
                   src={lab.image_url}
                   alt={lab.name}
                   className="w-full h-full object-cover"
+                  width={64}
+                  height={64}
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-blue-500 to-purple-600 text-lg font-bold text-white">
@@ -196,22 +197,36 @@ export default function LabPage({ params }: LabPageProps) {
         ) : papers && papers.length > 0 ? (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {papers.map((paper: any) => (
-                <PaperGridItem
-                  key={paper.id}
-                  title={paper.title}
-                  category={paper.primary_category?.code || "Research"}
-                  authors={paper.authors}
-                  publishedDate={paper.published_date}
-                  url={paper.url}
-                  postId={paper.post_id}
-                  imageUrl={paper.post_image_url}
-                />
-              ))}
+              {papers.map(
+                (paper: {
+                  id: number;
+                  title: string;
+                  primary_category?: { code: string };
+                  authors: string;
+                  published_date?: string;
+                  url: string;
+                  post_id?: number;
+                  post_image_url?: string;
+                }) => (
+                  <PaperGridItem
+                    key={paper.id}
+                    title={paper.title}
+                    category={paper.primary_category?.code || "Research"}
+                    authors={paper.authors}
+                    publishedDate={paper.published_date}
+                    url={paper.url}
+                    postId={paper.post_id}
+                    imageUrl={paper.post_image_url}
+                  />
+                ),
+              )}
             </div>
-            
+
             {/* Sentinel element for infinite scroll */}
-            <div ref={observerTarget} className="h-4 w-full flex justify-center py-4 mt-4">
+            <div
+              ref={observerTarget}
+              className="h-4 w-full flex justify-center py-4 mt-4"
+            >
               {isFetchingNextPage && (
                 <Loader2 className="w-6 h-6 animate-spin text-ig-secondary" />
               )}
@@ -222,7 +237,7 @@ export default function LabPage({ params }: LabPageProps) {
             <FileText className="w-12 h-12 mb-4 text-ig-secondary/50" />
             <p className="text-base font-medium mb-1">No papers yet</p>
             <p className="text-sm text-ig-secondary/70">
-              This lab hasn't published any papers yet.
+              This lab hasn&apos;t published any papers yet.
             </p>
           </div>
         )}

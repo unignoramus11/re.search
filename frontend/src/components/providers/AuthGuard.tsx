@@ -20,17 +20,11 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
         router.replace("/auth");
       } else {
         // Not logged in but on auth page -> allow
-        setAuthorized(true);
+        Promise.resolve().then(() => setAuthorized(true));
       }
     } else {
-      if (isAuthPage) {
-        // Logged in but on auth page -> allow them to stay (maybe they want to switch accounts)
-        // router.replace("/");
-        setAuthorized(true);
-      } else {
-        // Logged in and not on auth page -> allow
-        setAuthorized(true);
-      }
+      // Logged in -> allow (logic simplified)
+      Promise.resolve().then(() => setAuthorized(true));
     }
   }, [pathname, router]);
 

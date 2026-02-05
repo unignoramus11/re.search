@@ -4,7 +4,6 @@ import { Drawer } from "vaul";
 import { List, GripVertical, X } from "lucide-react";
 import { Reorder, useDragControls } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
 
 interface Podcast {
   id: number;

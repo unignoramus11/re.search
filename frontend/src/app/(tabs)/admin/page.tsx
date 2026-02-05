@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, ChangeEvent } from "react";
+import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Loader2,
@@ -15,61 +15,20 @@ import {
   LayoutDashboard,
   MessageSquare,
 } from "lucide-react";
-import { api } from "@/lib/api";
+import {
+  api,
+  Paper,
+  Lab,
+  User,
+  Community,
+  Podcast,
+  Stats,
+  SystemStats,
+  TopUser,
+  CategoryLeaderboardEntry,
+} from "@/lib/api";
 
-interface Paper {
-  id: number;
-  uuid: string;
-  arxiv_id: string;
-  title: string;
-  abstract: string;
-  authors: string;
-  lab_id: number | null;
-  lab_code: string | null;
-  lab_name: string | null;
-}
-
-interface Lab {
-  id: number;
-  code: string;
-  name: string;
-  description: string | null;
-}
-
-interface Podcast {
-  id: number;
-  title: string;
-  description: string;
-  paper_url: string | null;
-  created_at: string;
-  duration: number | null;
-}
-
-interface Community {
-  id: number;
-  name: string;
-  display_name: string;
-  description: string;
-  member_count: number;
-  research_field: string | null;
-}
-
-interface Stats {
-  total_papers: number;
-  total_users: number;
-  total_posts: number;
-  total_reels: number;
-  total_podcasts: number;
-}
-
-interface User {
-  id: number;
-  username: string;
-  email: string;
-  role: string;
-  full_name: string | null;
-  created_at: string;
-}
+// Using types from api.ts
 
 export default function AdminPage() {
   const queryClient = useQueryClient();
@@ -96,12 +55,13 @@ export default function AdminPage() {
   const [page, setPage] = useState(0);
   const pageSize = 50;
 
-  // Reset search and page on tab change
-  useEffect(() => {
+  // handleTabChange helper
+  const handleTabChange = (tab: "papers" | "users" | "podcasts" | "communities" | "analytics") => {
+    setActiveTab(tab);
     setSearchQuery("");
     setTempSearchQuery("");
     setPage(0);
-  }, [activeTab]);
+  };
 
   const handleSearch = () => {
     setSearchQuery(tempSearchQuery);
@@ -154,8 +114,8 @@ export default function AdminPage() {
       setSelectedLabId(null);
       setTimeout(() => setSuccess(null), 3000);
     },
-    onError: (error: any) => {
-      setError(error.message || "Failed to update paper lab");
+    onError: (err: Error) => {
+      setError(err.message || "Failed to update paper lab");
       setSuccess(null);
     },
   });
@@ -164,7 +124,7 @@ export default function AdminPage() {
   const addPaperMutation = useMutation({
     mutationFn: ({ arxivId, labCode }: { arxivId: string; labCode: string }) =>
       api.admin.addPaperByArxiv(arxivId, labCode),
-    onSuccess: (data: any) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-papers"] });
       queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
       setSuccess(`Paper added successfully!`);
@@ -173,8 +133,8 @@ export default function AdminPage() {
       setShowAddPaper(false);
       setTimeout(() => setSuccess(null), 3000);
     },
-    onError: (error: any) => {
-      setError(error.message || "Failed to add paper");
+    onError: (err: Error) => {
+      setError(err.message || "Failed to add paper");
       setSuccess(null);
     },
   });
@@ -189,8 +149,8 @@ export default function AdminPage() {
       setError(null);
       setTimeout(() => setSuccess(null), 3000);
     },
-    onError: (error: any) => {
-      setError(error.message || "Failed to delete paper");
+    onError: (err: Error) => {
+      setError(err.message || "Failed to delete paper");
       setSuccess(null);
     },
   });
@@ -207,8 +167,8 @@ export default function AdminPage() {
       setSelectedRole("");
       setTimeout(() => setSuccess(null), 3000);
     },
-    onError: (error: any) => {
-      setError(error.message || "Failed to update user role");
+    onError: (err: Error) => {
+      setError(err.message || "Failed to update user role");
       setSuccess(null);
     },
   });
@@ -263,7 +223,7 @@ export default function AdminPage() {
   const [communityResearchField, setCommunityResearchField] = useState("");
 
   // Fetch podcasts
-  const { data: podcasts, isLoading: podcastsLoading } = useQuery<any[]>({
+  const { data: podcasts, isLoading: podcastsLoading } = useQuery<Podcast[]>({
     queryKey: ["admin-podcasts", page, searchQuery],
     queryFn: () =>
       api.podcasts.getAll(searchQuery, pageSize, page * pageSize),
@@ -271,7 +231,7 @@ export default function AdminPage() {
   });
 
   // Fetch communities
-  const { data: communities, isLoading: communitiesLoading } = useQuery<any[]>({
+  const { data: communities, isLoading: communitiesLoading } = useQuery<Community[]>({
     queryKey: ["admin-communities", page, searchQuery],
     queryFn: () =>
       api.communities.getAll(
@@ -279,14 +239,15 @@ export default function AdminPage() {
         searchQuery,
         pageSize,
         page * pageSize,
-      ),
+      ) as Promise<Community[]>,
     enabled: activeTab === "communities",
   });
 
   // Generate podcast mutation
   const generatePodcastMutation = useMutation({
-    mutationFn: (arxivId: string) => api.podcasts.generate(arxivId),
-    onSuccess: (data: any) => {
+    mutationFn: (arxivId: string) =>
+      api.podcasts.generate(arxivId) as Promise<{ message?: string }>,
+    onSuccess: (data: { message?: string }) => {
       setSuccess(
         data.message ||
           "Podcast generation started. You will be notified when complete.",
@@ -296,8 +257,8 @@ export default function AdminPage() {
       setShowGeneratePodcast(false);
       setTimeout(() => setSuccess(null), 5000);
     },
-    onError: (error: any) => {
-      setError(error.message || "Failed to start generation");
+    onError: (err: Error) => {
+      setError(err.message || "Failed to start generation");
       setSuccess(null);
     },
   });
@@ -312,8 +273,8 @@ export default function AdminPage() {
       setError(null);
       setTimeout(() => setSuccess(null), 3000);
     },
-    onError: (error: any) => {
-      setError(error.message || "Failed to delete podcast");
+    onError: (err: Error) => {
+      setError(err.message || "Failed to delete podcast");
       setSuccess(null);
     },
   });
@@ -351,8 +312,8 @@ export default function AdminPage() {
       setShowCreateCommunity(false);
       setTimeout(() => setSuccess(null), 3000);
     },
-    onError: (error: any) => {
-      setError(error.message || "Failed to create community");
+    onError: (err: Error) => {
+      setError(err.message || "Failed to create community");
       setSuccess(null);
     },
   });
@@ -367,8 +328,8 @@ export default function AdminPage() {
       setError(null);
       setTimeout(() => setSuccess(null), 3000);
     },
-    onError: (error: any) => {
-      setError(error.message || "Failed to delete community");
+    onError: (err: Error) => {
+      setError(err.message || "Failed to delete community");
       setSuccess(null);
     },
   });
@@ -404,51 +365,32 @@ export default function AdminPage() {
     number | null
   >(null);
 
-  // Fetch analytics data
   const {
     data: systemStats,
     isLoading: systemStatsLoading,
-    error: systemStatsError,
-  } = useQuery({
+    error: _systemStatsError,
+  } = useQuery<SystemStats>({
     queryKey: ["analytics-system"],
-    queryFn: async () => {
-      console.log("Fetching system stats");
-      const result = await api.analytics.getSystemStats();
-      console.log("System stats result:", result);
-      return result;
-    },
+    queryFn: async () => api.analytics.getSystemStats() as Promise<SystemStats>,
     enabled: activeTab === "analytics",
     retry: 1,
   });
 
-  const {
-    data: categoryLeaderboard,
-    isLoading: leaderboardLoading,
-    error: leaderboardError,
-  } = useQuery({
+  const { data: categoryLeaderboard, isLoading: leaderboardLoading } = useQuery<
+    CategoryLeaderboardEntry[]
+  >({
     queryKey: ["analytics-leaderboard"],
-    queryFn: async () => {
-      console.log("Fetching leaderboard");
-      const result = await api.analytics.getCategoryLeaderboard(10);
-      console.log("Leaderboard result:", result);
-      return result;
-    },
+    queryFn: async () =>
+      api.analytics.getCategoryLeaderboard(10) as Promise<
+        CategoryLeaderboardEntry[]
+      >,
     enabled: activeTab === "analytics",
     retry: 1,
   });
 
-  const {
-    data: topUsers,
-    isLoading: topUsersLoading,
-    error: topUsersError,
-  } = useQuery({
+  const { data: topUsers, isLoading: topUsersLoading } = useQuery<TopUser[]>({
     queryKey: ["analytics-top-users"],
-    queryFn: async () => {
-      console.log("Fetching top users");
-      const result = await api.analytics.getTopUsers(10);
-      console.log("Top users result:", result);
-      return result;
-    },
+    queryFn: async () => api.analytics.getTopUsers(10) as Promise<TopUser[]>,
     enabled: activeTab === "analytics",
     retry: 1,
   });
@@ -456,7 +398,6 @@ export default function AdminPage() {
   const {
     data: recentActivity,
     isLoading: recentActivityLoading,
-    error: recentActivityError,
   } = useQuery({
     queryKey: ["analytics-recent-activity"],
     queryFn: async () => {
@@ -472,7 +413,6 @@ export default function AdminPage() {
   const {
     data: userStats,
     isLoading: userStatsLoading,
-    error: userStatsError,
   } = useQuery({
     queryKey: ["analytics-user-stats", selectedAnalyticsUserId],
     queryFn: async () => {
@@ -547,7 +487,7 @@ export default function AdminPage() {
       <div className="sticky top-[89px] z-10 bg-black border-y border-gray-800">
         <div className="flex px-4 overflow-x-auto">
           <button
-            onClick={() => setActiveTab("papers")}
+            onClick={() => handleTabChange("papers")}
             className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors flex-shrink-0 ${
               activeTab === "papers"
                 ? "border-blue-500 text-blue-500"
@@ -558,7 +498,7 @@ export default function AdminPage() {
             Papers
           </button>
           <button
-            onClick={() => setActiveTab("users")}
+            onClick={() => handleTabChange("users")}
             className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors flex-shrink-0 ${
               activeTab === "users"
                 ? "border-blue-500 text-blue-500"
@@ -569,7 +509,7 @@ export default function AdminPage() {
             Users
           </button>
           <button
-            onClick={() => setActiveTab("podcasts")}
+            onClick={() => handleTabChange("podcasts")}
             className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors flex-shrink-0 ${
               activeTab === "podcasts"
                 ? "border-blue-500 text-blue-500"
@@ -580,7 +520,7 @@ export default function AdminPage() {
             Podcasts
           </button>
           <button
-            onClick={() => setActiveTab("communities")}
+            onClick={() => handleTabChange("communities")}
             className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors flex-shrink-0 ${
               activeTab === "communities"
                 ? "border-blue-500 text-blue-500"
@@ -591,7 +531,7 @@ export default function AdminPage() {
             Communities
           </button>
           <button
-            onClick={() => setActiveTab("analytics")}
+            onClick={() => handleTabChange("analytics")}
             className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors flex-shrink-0 ${
               activeTab === "analytics"
                 ? "border-blue-500 text-blue-500"
@@ -1001,8 +941,8 @@ export default function AdminPage() {
                         required
                       />
                       <p className="text-xs text-gray-400 mt-1">
-                        Generation happens in the background. You'll be notified
-                        when it's done.
+                        Generation happens in the background. You&apos;ll be notified
+                        when it&apos;s done.
                       </p>
                     </div>
                     <div className="flex gap-2">
@@ -1378,11 +1318,11 @@ export default function AdminPage() {
           {activeTab === "analytics" && (
             <div className="pb-24">
               {/* API Errors */}
-              {systemStatsError && (
+              {_systemStatsError && (
                 <div className="mx-4 mt-4 p-4 bg-red-900/20 border border-red-500 rounded-lg">
                   <p className="text-sm text-red-200">
                     ❌ Error loading analytics:{" "}
-                    {(systemStatsError as any)?.message || "Unknown error"}
+                    {(_systemStatsError as Error)?.message || "Unknown error"}
                   </p>
                   <p className="text-xs text-red-300 mt-1">
                     Check browser console for details
@@ -1442,7 +1382,7 @@ export default function AdminPage() {
                         <div className="space-y-2">
                           {systemStats.top_categories
                             .slice(0, 5)
-                            .map((cat, idx) => (
+                            .map((cat: { category_code: string; total_interactions: number; unique_users: number }, idx: number) => (
                               <div
                                 key={cat.category_code}
                                 className="flex items-center justify-between"
@@ -1503,7 +1443,7 @@ export default function AdminPage() {
                   </div>
                 ) : categoryLeaderboard && categoryLeaderboard.length > 0 ? (
                   <div className="space-y-2">
-                    {categoryLeaderboard.map((cat, idx) => (
+                    {categoryLeaderboard.map((cat: CategoryLeaderboardEntry, idx: number) => (
                       <div
                         key={cat.category_code}
                         className="bg-gray-900 rounded-lg p-3"
@@ -1555,7 +1495,7 @@ export default function AdminPage() {
                   </div>
                 ) : topUsers && topUsers.length > 0 ? (
                   <div className="space-y-2">
-                    {topUsers.map((user) => (
+                    {topUsers.map((user: TopUser) => (
                       <div
                         key={user.user_id}
                         className="bg-gray-900 rounded-lg p-3"

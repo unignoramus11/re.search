@@ -1,8 +1,10 @@
 "use client";
 
 import { toast } from "sonner";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import {
+  useQuery,
+} from "@tanstack/react-query";
+import { api, Discussion, Reply, MyCommunity } from "@/lib/api";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import ReactMarkdown from 'react-markdown';
@@ -15,41 +17,15 @@ import {
   Send,
   MessageSquare,
   Share2,
-  Bookmark,
-  MoreHorizontal,
   Lock,
   Reply as ReplyIcon,
   Trash2,
   Shield,
 } from "lucide-react";
 import { VoteControl } from "@/components/community/VoteControl";
-import { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
 
-interface Discussion {
-  id: number;
-  title: string;
-  content: string;
-  author_username: string;
-  community_id: number;
-  community_name: string;
-  community_color?: string;
-  upvotes: number;
-  downvotes: number;
-  user_vote?: "up" | "down" | null;
-  reply_count: number;
-  is_pinned?: boolean;
-  is_locked?: boolean;
-  created_at: string;
-}
-
-interface Reply {
-  id: number;
-  content: string;
-  author_username: string;
-  created_at: string;
-  parent_reply_id?: number | null;
-  replies?: Reply[]; // Nested replies
-}
+// Using types from api.ts
 
 function getTimeAgo(dateString: string): string {
   const now = new Date();
@@ -66,7 +42,7 @@ function getTimeAgo(dateString: string): string {
   return date.toLocaleDateString();
 }
 
-async function handleShare(discussion: Discussion) {
+async function handleShare() {
   const shareUrl = window.location.href;
 
   // Helper function to copy using legacy method
@@ -83,7 +59,7 @@ async function handleShare(discussion: Discussion) {
       const success = document.execCommand("copy");
       document.body.removeChild(textArea);
       return success;
-    } catch (err) {
+    } catch {
       document.body.removeChild(textArea);
       return false;
     }
@@ -94,8 +70,8 @@ async function handleShare(discussion: Discussion) {
     try {
       await navigator.share({ url: shareUrl });
       return;
-    } catch (err: any) {
-      if (err?.name === "AbortError") return;
+    } catch (error: unknown) {
+      if ((error as Error)?.name === "AbortError") return;
     }
   }
 
@@ -104,7 +80,7 @@ async function handleShare(discussion: Discussion) {
     await navigator.clipboard.writeText(shareUrl);
     toast.success("Link copied to clipboard");
     return;
-  } catch (err) {
+  } catch {
     // Fall through to legacy method
   }
 
@@ -134,7 +110,6 @@ function CommentThread({
   currentUsername?: string;
   getTimeAgo: (date: string) => string;
 }) {
-  const maxDepth = 4;
   const isAuthor = currentUsername === reply.author_username;
   const canDelete = canModerate || isAuthor;
 
@@ -194,7 +169,7 @@ function CommentThread({
       {/* Nested Replies */}
       {reply.replies && reply.replies.length > 0 && (
         <div className="mt-1">
-          {reply.replies.map((childReply) => (
+          {reply.replies.map((childReply: Reply) => (
             <CommentThread
               key={childReply.id}
               reply={childReply}
@@ -216,12 +191,9 @@ function CommentThread({
 export default function PostDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const queryClient = useQueryClient();
   const postId = params.id as string;
   const [commentText, setCommentText] = useState("");
   const [replyingTo, setReplyingTo] = useState<number | null>(null); // parent_reply_id
-  const [canModerate, setCanModerate] = useState(false);
-  const [currentUsername, setCurrentUsername] = useState<string | undefined>();
 
   const { data: discussion, isLoading: loadingDiscussion } =
     useQuery<Discussion>({
@@ -254,28 +226,28 @@ export default function PostDetailPage() {
   });
 
   // Check if user can moderate this community
-  useEffect(() => {
-    if (userProfile) {
-      setCurrentUsername(userProfile.username);
-    }
+  const canModerate = useMemo(() => {
     if (myCommunities && discussion) {
-      const thisCommunity = myCommunities.find(
-        (c: any) => c.id === discussion.community_id,
+      const thisCommunity = (myCommunities as MyCommunity[]).find(
+        (c: MyCommunity) => c.id === discussion.community_id,
       );
       if (
         thisCommunity &&
         (thisCommunity.user_role === "moderator" ||
           thisCommunity.user_role === "admin")
       ) {
-        setCanModerate(true);
+        return true;
       } else if (
         userProfile?.role === "super_admin" ||
         userProfile?.role === "admin"
       ) {
-        setCanModerate(true);
+        return true;
       }
     }
+    return false;
   }, [myCommunities, discussion, userProfile]);
+
+  const currentUsername = userProfile?.username;
 
   const fetchReplies = async (id: string): Promise<Reply[]> => {
     return api.replies.getForDiscussion(parseInt(id));
@@ -352,7 +324,7 @@ export default function PostDetailPage() {
         <div>
           <h1 className="font-semibold text-[#e6edf3] text-base">Thread</h1>
           <p className="text-xs text-[#6e7681]">
-            {discussion.reply_count} {discussion.reply_count === 1 ? 'comment' : 'comments'}
+            {discussion.reply_count || 0} {(discussion.reply_count || 0) === 1 ? 'comment' : 'comments'}
           </p>
         </div>
       </div>
@@ -422,7 +394,7 @@ export default function PostDetailPage() {
             </button>
 
             <button
-              onClick={() => handleShare(discussion)}
+              onClick={() => handleShare()}
               className="flex items-center gap-1.5 text-[#8b949e] hover:text-[#c9d1d9] active:text-[#e6edf3] active:bg-[#21262d] px-3 py-1.5 rounded-lg transition-all text-xs font-medium"
             >
               <Share2 className="w-4 h-4" />
@@ -461,7 +433,7 @@ export default function PostDetailPage() {
             </div>
           ) : (
             <div className="space-y-1">
-              {replies?.map((reply) => (
+              {replies?.map((reply: Reply) => (
                 <CommentThread
                   key={reply.id}
                   reply={reply}

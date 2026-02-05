@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { cn } from "@/lib/utils"; // Assuming utils exists, or I handles className manually. 
 // Wait, I don't know if "@/lib/utils" exists. I'll stick to template literals as before.
 
 interface PasswordInputProps {

@@ -1,7 +1,6 @@
 "use client";
 
 import { Play, Headphones, Clock } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 
 interface SearchPodcastCardProps {
@@ -9,29 +8,10 @@ interface SearchPodcastCardProps {
   title: string;
   description?: string;
   duration?: number;
-  audioUrl?: string;
   paper?: {
     title: string;
     authors: string;
   };
-}
-
-const gradients = [
-  "from-green-500 to-emerald-600",
-  "from-violet-500 to-purple-600",
-  "from-orange-500 to-red-500",
-  "from-cyan-500 to-blue-600",
-  "from-pink-500 to-rose-600",
-  "from-amber-500 to-yellow-600",
-];
-
-function getGradient(text: string): string {
-  let hash = 0;
-  for (let i = 0; i < text.length; i++) {
-    hash = ((hash << 5) - hash) + text.charCodeAt(i);
-    hash = hash & hash;
-  }
-  return gradients[Math.abs(hash) % gradients.length];
 }
 
 function formatDuration(seconds?: number): string {
@@ -46,11 +26,9 @@ export function SearchPodcastCard({
   title,
   description,
   duration,
-  audioUrl,
   paper,
 }: SearchPodcastCardProps) {
   const router = useRouter();
-  const gradient = getGradient(title);
 
   return (
     <div
@@ -76,7 +54,7 @@ export function SearchPodcastCard({
         <p className="text-xs text-neutral-400 line-clamp-1 mt-0.5">
           {description || paper?.title || "Research Podcast"}
         </p>
-        
+
         {/* Meta */}
         <div className="flex items-center gap-3 mt-2 text-[11px] text-neutral-500">
           <span className="flex items-center gap-1">
@@ -84,16 +62,16 @@ export function SearchPodcastCard({
             {formatDuration(duration)}
           </span>
           {paper?.authors && (
-            <span className="line-clamp-1">
-              {paper.authors.split(",")[0]}
-            </span>
+            <span className="line-clamp-1">{paper.authors.split(",")[0]}</span>
           )}
         </div>
       </div>
 
       {/* Play button */}
-      <button 
-        onClick={(e) => { e.stopPropagation(); }}
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
         className="flex-shrink-0 w-10 h-10 rounded-full bg-green-500 hover:bg-green-400 flex items-center justify-center transition-colors"
       >
         <Play className="w-5 h-5 text-black fill-black ml-0.5" />

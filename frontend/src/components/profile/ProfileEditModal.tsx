@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { X, Loader2 } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, User } from "@/lib/api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 interface ProfileEditModalProps {
-    user: any;
+    user: User | null;
     isOpen: boolean;
     onClose: () => void;
 }
@@ -27,7 +27,7 @@ export function ProfileEditModal({ user, isOpen, onClose }: ProfileEditModalProp
     });
 
     const updateMutation = useMutation({
-        mutationFn: (data: any) => api.users.updateProfile(data),
+        mutationFn: (data: Partial<User>) => api.users.updateProfile(data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["me"] });
             onClose();

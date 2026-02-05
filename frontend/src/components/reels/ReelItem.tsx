@@ -5,7 +5,6 @@ import {
   Heart,
   MessageCircle,
   Send,
-  Bookmark,
   MoreHorizontal,
   Music2,
   Volume2,
@@ -14,6 +13,7 @@ import {
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { api } from "@/lib/api";
+import Image from "next/image";
 
 interface ReelItemProps {
   id: number;
@@ -141,10 +141,13 @@ export function ReelItem({
           <div className="flex items-center gap-2.5 mb-2">
             <div className="w-8 h-8 rounded-full overflow-hidden border border-white/10 bg-black flex items-center justify-center">
                 {user.avatarUrl ? (
-                  <img
+                  <Image
                     src={user.avatarUrl}
                     alt={user.username}
+                    width={32}
+                    height={32}
                     className="w-full h-full object-cover"
+                    unoptimized
                   />
                 ) : (
                   <div className="w-full h-full bg-ig-elevated" />
@@ -202,9 +205,13 @@ export function ReelItem({
 
           <div className="w-7 h-7 rounded-sm border-2 border-white overflow-hidden mt-2">
             {user.avatarUrl ? (
-              <img
+              <Image
                 src={user.avatarUrl}
+                alt={`${user.username} avatar`}
+                width={28}
+                height={28}
                 className="w-full h-full object-cover"
+                unoptimized
               />
             ) : (
               <div className="bg-gray-500 w-full h-full" />

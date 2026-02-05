@@ -1,13 +1,25 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { StoryViewer } from "./StoryViewer";
 
 // Removed hardcoded STORIES array
 
+interface Story {
+  id: number;
+  lab_name: string;
+  lab_image: string;
+  story_image: string;
+  title: string;
+  paper_url: string;
+  result?: string;
+  insight?: string;
+}
+
 export function Stories() {
-  const [stories, setStories] = useState<any[]>([]);
+  const [stories, setStories] = useState<Story[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedStoryIndex, setSelectedStoryIndex] = useState<number | null>(
     null,
@@ -59,10 +71,12 @@ export function Stories() {
             >
               <div className="w-[72px] h-[72px] rounded-full p-[3px] bg-[linear-gradient(45deg,#540863,#92487A,#E49BA6,#FFD3D5)]">
                 <div className="w-full h-full rounded-full border-[3px] border-black bg-black flex items-center justify-center overflow-hidden relative">
-                  <img
+                  <Image
                     src={story.lab_image || story.story_image}
                     alt={story.lab_name}
                     className="w-full h-full object-cover"
+                    width={72}
+                    height={72}
                   />
                 </div>
               </div>

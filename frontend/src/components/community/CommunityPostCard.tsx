@@ -101,7 +101,7 @@ async function handleShare(e: React.MouseEvent, id: number) {
       const success = document.execCommand("copy");
       document.body.removeChild(textArea);
       return success;
-    } catch (err) {
+    } catch {
       document.body.removeChild(textArea);
       return false;
     }
@@ -112,8 +112,8 @@ async function handleShare(e: React.MouseEvent, id: number) {
     try {
       await navigator.share({ url: shareUrl });
       return;
-    } catch (err: any) {
-      if (err?.name === "AbortError") return;
+    } catch (error: unknown) {
+      if ((error as Error)?.name === "AbortError") return;
     }
   }
 
@@ -122,7 +122,7 @@ async function handleShare(e: React.MouseEvent, id: number) {
     await navigator.clipboard.writeText(shareUrl);
     toast.success("Link copied to clipboard");
     return;
-  } catch (err) {
+  } catch {
     // Fall through to legacy method
   }
 
@@ -148,7 +148,6 @@ export function CommunityPostCard({
 }: CommunityPostCardProps) {
   const router = useRouter();
   const communityColor = explicitColor || getCommunityColor(communityName);
-  const score = upvotes - downvotes;
   const sanitizedContent = sanitizeContent(content);
 
   return (

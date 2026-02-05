@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Heart, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
@@ -34,7 +35,7 @@ const gradients = [
 function getGradient(text: string): string {
   let hash = 0;
   for (let i = 0; i < text.length; i++) {
-    hash = ((hash << 5) - hash) + text.charCodeAt(i);
+    hash = (hash << 5) - hash + text.charCodeAt(i);
     hash = hash & hash;
   }
   return gradients[Math.abs(hash) % gradients.length];
@@ -59,15 +60,22 @@ export function SearchPostCard({
       className="group relative aspect-square bg-neutral-900 overflow-hidden cursor-pointer border border-neutral-800 hover:border-neutral-600 transition-all duration-200"
     >
       {/* Background Gradient */}
-      <div className={cn(
-        "absolute inset-0 bg-gradient-to-br opacity-30 group-hover:opacity-40 transition-opacity",
-        gradient
-      )} />
+      <div
+        className={cn(
+          "absolute inset-0 bg-gradient-to-br opacity-30 group-hover:opacity-40 transition-opacity",
+          gradient,
+        )}
+      />
 
       {/* Image overlay if available */}
       {imageUrl && (
         <div className="absolute inset-0">
-          <img src={imageUrl} alt="" className="w-full h-full object-cover opacity-40" />
+          <Image
+            src={imageUrl}
+            alt=""
+            className="w-full h-full object-cover opacity-40"
+            fill
+          />
           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
         </div>
       )}
@@ -89,7 +97,10 @@ export function SearchPostCard({
           </h3>
           <div className="flex items-center justify-between text-[10px] text-white/60">
             <span className="line-clamp-1">
-              {author?.full_name || author?.username || paper?.authors?.split(",")[0] || "Anonymous"}
+              {author?.full_name ||
+                author?.username ||
+                paper?.authors?.split(",")[0] ||
+                "Anonymous"}
             </span>
             <span className="flex items-center gap-1">
               <Heart className="w-3 h-3" />

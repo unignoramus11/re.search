@@ -14,17 +14,18 @@ interface VoteControlProps {
   communityColor?: string;
 }
 
-export function VoteControl({ 
-  initialUpvotes, 
-  initialDownvotes, 
-  targetId, 
+export function VoteControl({
+  initialUpvotes,
+  initialDownvotes,
+  targetId,
   initialUserVote = null,
   orientation = "horizontal",
-  communityColor = "#f97316"
 }: VoteControlProps) {
   const [upvotes, setUpvotes] = useState(initialUpvotes);
   const [downvotes, setDownvotes] = useState(initialDownvotes);
-  const [userVote, setUserVote] = useState<"up" | "down" | null>(initialUserVote);
+  const [userVote, setUserVote] = useState<"up" | "down" | null>(
+    initialUserVote,
+  );
   const [isVoting, setIsVoting] = useState(false);
 
   // Sync with props when they change
@@ -39,7 +40,7 @@ export function VoteControl({
   const handleVote = async (type: "up" | "down", e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    
+
     if (isVoting) return;
     setIsVoting(true);
 
@@ -79,11 +80,11 @@ export function VoteControl({
         await api.discussions.vote(targetId, type);
       }
     } catch (error) {
-       console.error("Failed to vote", error);
-       // Rollback on error
-       setUpvotes(prevUpvotes);
-       setDownvotes(prevDownvotes);
-       setUserVote(prevUserVote);
+      console.error("Failed to vote", error);
+      // Rollback on error
+      setUpvotes(prevUpvotes);
+      setDownvotes(prevDownvotes);
+      setUserVote(prevUserVote);
     } finally {
       setIsVoting(false);
     }
@@ -92,59 +93,63 @@ export function VoteControl({
   const isVertical = orientation === "vertical";
 
   return (
-    <div 
+    <div
       className={cn(
         "flex items-center rounded-lg transition-colors",
-        isVertical ? "flex-col gap-0.5 p-1" : "flex-row gap-0.5 bg-[#21262d] px-1 py-0.5"
+        isVertical
+          ? "flex-col gap-0.5 p-1"
+          : "flex-row gap-0.5 bg-[#21262d] px-1 py-0.5",
       )}
       onClick={(e) => e.stopPropagation()}
     >
-      <button 
+      <button
         onClick={(e) => handleVote("up", e)}
         disabled={isVoting}
         className={cn(
           "p-1.5 rounded-md transition-all duration-150 disabled:opacity-50",
           "hover:text-emerald-300 active:bg-[#30363d] active:scale-90",
-          userVote === "up" 
-            ? "text-emerald-400" 
-            : "text-[#8b949e]"
+          userVote === "up" ? "text-emerald-400" : "text-[#8b949e]",
         )}
         aria-label="Upvote"
       >
-        <ArrowBigUp className={cn(
-          "w-5 h-5 transition-transform", 
-          userVote === "up" && "fill-emerald-400 scale-110"
-        )} />
+        <ArrowBigUp
+          className={cn(
+            "w-5 h-5 transition-transform",
+            userVote === "up" && "fill-emerald-400 scale-110",
+          )}
+        />
       </button>
-      
-      <div 
+
+      <div
         className={cn(
           "font-semibold text-center tabular-nums min-w-[2ch] transition-colors",
           isVertical ? "text-xs py-0.5" : "text-xs px-1",
-          userVote === "up" ? "text-emerald-400" : 
-          userVote === "down" ? "text-rose-400" : 
-          "text-[#e6edf3]"
+          userVote === "up"
+            ? "text-emerald-400"
+            : userVote === "down"
+              ? "text-rose-400"
+              : "text-[#e6edf3]",
         )}
       >
         {score}
       </div>
-      
-      <button 
+
+      <button
         onClick={(e) => handleVote("down", e)}
         disabled={isVoting}
         className={cn(
           "p-1.5 rounded-md transition-all duration-150 disabled:opacity-50",
           "hover:text-rose-300 active:bg-[#30363d] active:scale-90",
-          userVote === "down" 
-            ? "text-rose-400" 
-            : "text-[#8b949e]"
+          userVote === "down" ? "text-rose-400" : "text-[#8b949e]",
         )}
         aria-label="Downvote"
       >
-        <ArrowBigDown className={cn(
-          "w-5 h-5 transition-transform", 
-          userVote === "down" && "fill-rose-400 scale-110"
-        )} />
+        <ArrowBigDown
+          className={cn(
+            "w-5 h-5 transition-transform",
+            userVote === "down" && "fill-rose-400 scale-110",
+          )}
+        />
       </button>
     </div>
   );

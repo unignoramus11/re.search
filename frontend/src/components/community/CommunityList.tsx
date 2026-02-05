@@ -1,10 +1,10 @@
 "use client";
 
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { api, Community, MyCommunity } from "@/lib/api";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { useState, useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { Pin } from "lucide-react";
 import { Loader2 } from "lucide-react";
 
@@ -68,8 +68,8 @@ export function CommunityList({ showJoined, setShowJoined }: CommunityListProps)
     return <div className="h-10 w-full animate-pulse bg-[#21262d] rounded-lg" />;
 
   const displayCommunities = communitiesData?.pages.flat() || [];
-  const joinedIds = new Set(myCommunities?.map((c: any) => c.id) || []);
-  const pinnedIds = new Set(pinnedCommunities?.map((c: any) => c.id) || []);
+  const joinedIds = new Set(myCommunities?.map((c: MyCommunity) => c.id) || []);
+  const pinnedIds = new Set(pinnedCommunities?.map((c: Community) => c.id) || []);
 
   return (
     <div className="flex flex-col gap-2">
@@ -100,7 +100,7 @@ export function CommunityList({ showJoined, setShowJoined }: CommunityListProps)
 
         <div className="w-px h-5 bg-[#30363d] mx-1" />
 
-        {displayCommunities?.map((community: any) => (
+        {(displayCommunities as (Community & { user_role?: string })[]).map((community) => (
           <Link
             key={community.id}
             href={`/community/h/${community.name}`}

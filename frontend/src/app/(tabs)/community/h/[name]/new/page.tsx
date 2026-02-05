@@ -54,10 +54,10 @@ export default function NewPostPage() {
       content: string;
       discussion_type: string;
     }) => api.discussions.create(community!.id, data),
-    onSuccess: (data: any) => {
+    onSuccess: (data: { id: number }) => {
       router.push(`/community/post/${data.id}`);
     },
-    onError: (err: any) => {
+    onError: (err: { message?: string }) => {
       if (err.message?.includes("401")) {
         router.push("/auth");
       } else {
@@ -97,10 +97,12 @@ export default function NewPostPage() {
   return (
     <div className="min-h-full bg-black pb-24">
       {/* Header */}
-      <div 
+      <div
         className="sticky top-0 z-20 bg-black/95 backdrop-blur-xl border-b"
         style={{
-          borderBottomColor: community?.color ? `${community.color}80` : '#21262d',
+          borderBottomColor: community?.color
+            ? `${community.color}80`
+            : "#21262d",
         }}
       >
         <div className="px-4 py-3 flex items-center gap-3">
@@ -111,7 +113,9 @@ export default function NewPostPage() {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="flex-1">
-            <h1 className="font-semibold text-[#e6edf3] text-base">Create Post</h1>
+            <h1 className="font-semibold text-[#e6edf3] text-base">
+              Create Post
+            </h1>
             <p className="text-xs text-[#6e7681]">
               in h/{community?.name || communityName}
             </p>
@@ -146,10 +150,12 @@ export default function NewPostPage() {
                     : "bg-black border-[#30363d] text-[#8b949e] hover:border-[#3d444d] hover:text-[#c9d1d9] active:border-[#484f58] active:text-[#e6edf3]",
                 )}
                 style={{
-                  ...(discussionType === type.value && community?.color ? {
-                    backgroundColor: `${community.color}10`,
-                    borderColor: `${community.color}40`,
-                  } : {}),
+                  ...(discussionType === type.value && community?.color
+                    ? {
+                        backgroundColor: `${community.color}10`,
+                        borderColor: `${community.color}40`,
+                      }
+                    : {}),
                 }}
               >
                 <div className="font-medium text-sm">{type.label}</div>
@@ -174,13 +180,14 @@ export default function NewPostPage() {
             maxLength={300}
             className="w-full px-4 py-3 bg-black border rounded-xl text-[#e6edf3] placeholder:text-[#6e7681] focus:outline-none transition-colors"
             style={{
-              borderColor: '#30363d',
+              borderColor: "#30363d",
             }}
             onFocus={(e) => {
-              if (community?.color) e.currentTarget.style.borderColor = `${community.color}80`;
+              if (community?.color)
+                e.currentTarget.style.borderColor = `${community.color}80`;
             }}
             onBlur={(e) => {
-              e.currentTarget.style.borderColor = '#30363d';
+              e.currentTarget.style.borderColor = "#30363d";
             }}
           />
           <p className="text-xs text-[#6e7681] mt-1.5 text-right">
@@ -200,13 +207,14 @@ export default function NewPostPage() {
             rows={8}
             className="w-full px-4 py-3 bg-black border rounded-xl text-[#e6edf3] placeholder:text-[#6e7681] focus:outline-none transition-colors resize-none leading-relaxed"
             style={{
-              borderColor: '#30363d',
+              borderColor: "#30363d",
             }}
             onFocus={(e) => {
-              if (community?.color) e.currentTarget.style.borderColor = `${community.color}80`;
+              if (community?.color)
+                e.currentTarget.style.borderColor = `${community.color}80`;
             }}
             onBlur={(e) => {
-              e.currentTarget.style.borderColor = '#30363d';
+              e.currentTarget.style.borderColor = "#30363d";
             }}
           />
         </div>
@@ -220,17 +228,20 @@ export default function NewPostPage() {
             }
             className="w-full disabled:bg-[#21262d] disabled:text-[#484f58] disabled:cursor-not-allowed text-white font-medium py-3 px-4 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 active:scale-[0.98]"
             style={{
-              backgroundColor: community?.color || '#10b981',
-              opacity: (createMutation.isPending || !title.trim() || !content.trim()) ? 0.4 : 0.9,
+              backgroundColor: community?.color || "#10b981",
+              opacity:
+                createMutation.isPending || !title.trim() || !content.trim()
+                  ? 0.4
+                  : 0.9,
             }}
             onMouseEnter={(e) => {
               if (!createMutation.isPending && title.trim() && content.trim()) {
-                e.currentTarget.style.opacity = '1';
+                e.currentTarget.style.opacity = "1";
               }
             }}
             onMouseLeave={(e) => {
               if (!createMutation.isPending && title.trim() && content.trim()) {
-                e.currentTarget.style.opacity = '0.9';
+                e.currentTarget.style.opacity = "0.9";
               }
             }}
           >

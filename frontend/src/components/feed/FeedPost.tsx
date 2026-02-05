@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useState, useCallback, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { Heart, Send, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
@@ -48,7 +49,6 @@ interface FeedPostProps {
 export function FeedPost({
   postId,
   author,
-  title,
   description,
   images = [],
   slides,
@@ -61,10 +61,9 @@ export function FeedPost({
   const [likesCount, setLikesCount] = useState(initialLikes);
   const [isLiked, setIsLiked] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
-  const [isLoadingLikeStatus, setIsLoadingLikeStatus] = useState(true);
 
   // Track visibility for lazy loading high resolution images
-  const [isInView, setIsInView] = useState(false);
+  const [isInView, setIsInView] = useState(isDetailView);
   const postRef = useRef<HTMLElement>(null);
 
   // Double-tap like animation state
@@ -80,7 +79,6 @@ export function FeedPost({
   useEffect(() => {
     // If detail view, always prioritize
     if (isDetailView) {
-      setIsInView(true);
       return;
     }
 
@@ -112,18 +110,15 @@ export function FeedPost({
         const token = localStorage.getItem("token");
         if (!token) {
           // Not authenticated, default to not liked
-          setIsLoadingLikeStatus(false);
           return;
         }
 
         // Check if current user has liked this post
         const { liked } = await api.checkPostLiked(postId);
         setIsLiked(liked);
-        setIsLoadingLikeStatus(false);
-      } catch (error) {
+      } catch {
         // If unauthorized or any error, assume not liked
         console.log("Like status check skipped (not authenticated)");
-        setIsLoadingLikeStatus(false);
       }
     };
 
@@ -183,7 +178,8 @@ export function FeedPost({
         setLikesCount(response.like_count);
         setIsLiked(response.user_liked);
       }
-    } catch (error: any) {
+    } catch (err: unknown) {
+      const error = err as Error;
       // Revert on error
       console.error("Like action failed:", error);
       setIsLiked(oldLiked);
@@ -197,7 +193,7 @@ export function FeedPost({
         }
       }
     }
-  }, [isLiked, postId, likesCount]);
+  }, [isLiked, postId, likesCount, onViewMarked, router]);
 
   const handleDoubleTap = useCallback(() => {
     if (!isLiked) handleLike();
@@ -276,7 +272,7 @@ export function FeedPost({
         const success = document.execCommand("copy");
         document.body.removeChild(textArea);
         return success;
-      } catch (err) {
+      } catch {
         document.body.removeChild(textArea);
         return false;
       }
@@ -287,8 +283,8 @@ export function FeedPost({
       try {
         await navigator.share({ url: shareUrl });
         return;
-      } catch (err: any) {
-        if (err?.name === "AbortError") return; // User cancelled
+      } catch (error: unknown) {
+        if ((error as Error)?.name === "AbortError") return; // User cancelled
         // Fall through to clipboard
       }
     }
@@ -298,7 +294,7 @@ export function FeedPost({
       await navigator.clipboard.writeText(shareUrl);
       toast.success("Link copied to clipboard");
       return;
-    } catch (err) {
+    } catch {
       // Fall through to legacy method
     }
 
@@ -306,7 +302,7 @@ export function FeedPost({
     if (copyToClipboardLegacy(shareUrl)) {
       toast.success("Link copied to clipboard");
     }
-  }, [postId]);
+  }, [postId, onViewMarked]);
 
   const handleOpenPaper = useCallback(() => {
     // Mark post as viewed when user opens the paper
@@ -321,7 +317,7 @@ export function FeedPost({
         window.open(paperUrl, "_blank", "noopener,noreferrer");
       }
     }
-  }, [paperUrl, router]);
+  }, [paperUrl, router, postId, onViewMarked]);
 
   return (
     <article
@@ -337,13 +333,16 @@ export function FeedPost({
           {/* Avatar with gradient ring */}
           <div className="relative">
             <div className="w-9 h-9 rounded-full overflow-hidden border border-white/10 bg-black">
-              <img
+              <Image
                 src={
                   author.labLogo ||
                   `https://ui-avatars.com/api/?name=${encodeURIComponent(author.lab)}&background=random&color=fff`
                 }
                 alt={author.lab}
+                width={36}
+                height={36}
                 className="w-full h-full object-cover"
+                unoptimized
               />
             </div>
           </div>
@@ -377,10 +376,12 @@ export function FeedPost({
         ) : hasImages ? (
           <div className="relative w-full aspect-square bg-neutral-900">
             {isInView && (
-              <img
+              <Image
                 src={images[0]}
                 alt="Post Content"
-                className="w-full h-full object-cover"
+                fill
+                className="object-cover"
+                unoptimized
               />
             )}
           </div>

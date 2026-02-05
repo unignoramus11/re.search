@@ -1,14 +1,24 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo } from "react";
-import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { Headphones, ExternalLink, Loader2, List, Hand, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
-import { api } from "@/lib/api";
+import {
+  Headphones,
+  ExternalLink,
+  Loader2,
+  List,
+  Hand,
+  ArrowUp,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+} from "lucide-react";
+import { api, Podcast } from "@/lib/api";
 import { PodcastPlayer } from "@/components/podcasts/PodcastPlayer";
 import { PodcastInfoSlide } from "@/components/podcasts/PodcastInfoSlide";
 import { PodcastQueue } from "@/components/podcasts/PodcastQueue";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, PanInfo } from "framer-motion";
 import { ShootingStars } from "@/components/ui/shooting-stars";
 import { StarsBackground } from "@/components/ui/stars-background";
 
@@ -16,14 +26,14 @@ import { StarsBackground } from "@/components/ui/stars-background";
 function extractArxivId(url: string): string | null {
   if (!url) return null;
   const match = url.match(/arxiv\.org\/(?:abs|pdf)\/([\.\w]+)/);
-  return match ? match[1].replace('.pdf', '') : null;
+  return match ? match[1].replace(".pdf", "") : null;
 }
 
 export default function PodcastsPage() {
   const router = useRouter();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [queue, setQueue] = useState<any[]>([]);
+  const [queue, setQueue] = useState<Podcast[]>([]);
   const [isQueueOpen, setIsQueueOpen] = useState(false);
   const [isTranscriptOpen, setIsTranscriptOpen] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
@@ -34,9 +44,8 @@ export default function PodcastsPage() {
   const {
     data: podcastsData,
     isLoading,
-    error,
-    fetchNextPage,
     hasNextPage,
+    fetchNextPage,
     isFetchingNextPage,
   } = useInfiniteQuery({
     queryKey: ["podcasts"],
@@ -52,11 +61,15 @@ export default function PodcastsPage() {
     },
   });
 
-  const podcasts = useMemo(() => podcastsData?.pages.flat() || [], [podcastsData]);
+  const podcasts = useMemo(
+    () => podcastsData?.pages.flat() || [],
+    [podcastsData],
+  );
 
   // Initialize queue when podcasts load
   useEffect(() => {
     if (podcasts && podcasts.length > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setQueue((prev) => {
         // Only update if the length has changed to avoid infinite loops
         if (prev.length !== podcasts.length) {
@@ -71,6 +84,7 @@ export default function PodcastsPage() {
   useEffect(() => {
     const hasSeenTutorial = localStorage.getItem("has_seen_podcasts_tutorial");
     if (!hasSeenTutorial && !isLoading && podcasts && podcasts.length > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setShowTutorial(true);
     }
   }, [isLoading, podcasts]);
@@ -84,10 +98,14 @@ export default function PodcastsPage() {
 
   const handleNext = () => {
     if (currentIndex < queue.length - 1) {
-      setCurrentIndex(prev => prev + 1);
-      
+      setCurrentIndex((prev) => prev + 1);
+
       // Pre-fetch next page when nearing the end
-      if (currentIndex >= queue.length - 5 && hasNextPage && !isFetchingNextPage) {
+      if (
+        currentIndex >= queue.length - 5 &&
+        hasNextPage &&
+        !isFetchingNextPage
+      ) {
         fetchNextPage();
       }
     } else {
@@ -98,14 +116,17 @@ export default function PodcastsPage() {
 
   const handlePrev = () => {
     if (currentIndex > 0) {
-      setCurrentIndex(prev => prev - 1);
+      setCurrentIndex((prev) => prev - 1);
     } else {
       // Cycle to end
       setCurrentIndex(queue.length - 1);
     }
   };
 
-  const handleDragEnd = (event: any, info: any) => {
+  const handleDragEnd = (
+    event: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo,
+  ) => {
     if (showTutorial) {
       dismissTutorial();
     }
@@ -136,12 +157,12 @@ export default function PodcastsPage() {
     }
   };
 
-  const handleQueueReorder = (newQueue: any[]) => {
+  const handleQueueReorder = (newQueue: Podcast[]) => {
     setQueue(newQueue);
     // Adjust currentIndex if necessary to keep playing the same song, or just let it stay at index
     // Simpler approach: If playing, keep playing current ID
     const currentId = currentPodcast?.id;
-    const newIndex = newQueue.findIndex(p => p.id === currentId);
+    const newIndex = newQueue.findIndex((p) => p.id === currentId);
     if (newIndex !== -1) {
       setCurrentIndex(newIndex);
     } else {
@@ -182,7 +203,9 @@ export default function PodcastsPage() {
           <List className="w-6 h-6" />
         </button>
 
-        <span className="text-xs font-bold tracking-widest text-white/50 uppercase">Podcast</span>
+        <span className="text-xs font-bold tracking-widest text-white/50 uppercase">
+          Podcast
+        </span>
 
         {currentPodcast?.paper_url ? (
           <button
@@ -191,7 +214,11 @@ export default function PodcastsPage() {
               if (arxivId) {
                 router.push(`/paper/${arxivId}`);
               } else {
-                window.open(currentPodcast.paper_url, "_blank", "noopener,noreferrer");
+                window.open(
+                  currentPodcast.paper_url,
+                  "_blank",
+                  "noopener,noreferrer",
+                );
               }
             }}
             className="p-2 -mr-2 text-white/70 hover:text-white"
@@ -226,15 +253,15 @@ export default function PodcastsPage() {
               <Hand className="w-16 h-16 text-white rotate-12" />
             </motion.div>
 
-            <h2 className="text-2xl font-bold text-white mb-8">
-              Gestures
-            </h2>
+            <h2 className="text-2xl font-bold text-white mb-8">Gestures</h2>
 
             <div className="relative w-64 h-64 mb-12">
               {/* Up */}
               <div className="absolute top-0 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
                 <ArrowUp className="w-8 h-8 text-ig-primary" />
-                <span className="text-xs font-bold text-white/90">TRANSCRIPT</span>
+                <span className="text-xs font-bold text-white/90">
+                  TRANSCRIPT
+                </span>
               </div>
 
               {/* Left */}
@@ -295,13 +322,19 @@ export default function PodcastsPage() {
           <PodcastPlayer
             id={currentPodcast.id}
             title={currentPodcast.title}
-            audioUrl={currentPodcast.audio_url ? (currentPodcast.audio_url.startsWith('http') ? currentPodcast.audio_url : `${process.env.NEXT_PUBLIC_BASE_PATH || ""}${currentPodcast.audio_url}`) : undefined}
+            audioUrl={
+              currentPodcast.audio_url
+                ? currentPodcast.audio_url.startsWith("http")
+                  ? currentPodcast.audio_url
+                  : `${process.env.NEXT_PUBLIC_BASE_PATH || ""}${currentPodcast.audio_url}`
+                : undefined
+            }
             script={currentPodcast.script}
             transcript={currentPodcast.transcript_json}
             duration={currentPodcast.duration}
             isPlaying={isPlaying}
             onPlayPause={() => setIsPlaying(!isPlaying)}
-            onTimeUpdate={() => { }}
+            onTimeUpdate={() => {}}
             onEnded={handleNext}
             onNext={handleNext}
             onPrev={handlePrev}
@@ -320,11 +353,10 @@ export default function PodcastsPage() {
         currentPodcastId={currentPodcast.id}
         onReorder={handleQueueReorder}
         onSelect={(podcast) => {
-          const index = queue.findIndex(p => p.id === podcast.id);
+          const index = queue.findIndex((p) => p.id === podcast.id);
           if (index !== -1) setCurrentIndex(index);
         }}
       />
     </div>
   );
 }
-

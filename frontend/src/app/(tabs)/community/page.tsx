@@ -1,8 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, Plus, Filter, X } from "lucide-react";
-import { api } from "@/lib/api";
+import { Loader2, Filter, X } from "lucide-react";
+import { api, Discussion } from "@/lib/api";
 import { CommunityPostCard } from "@/components/community/CommunityPostCard";
 import { CommunityList } from "@/components/community/CommunityList";
 import { DISCUSSION_TYPES } from "@/lib/constants";
@@ -36,7 +36,7 @@ export default function CommunityPage() {
     queryFn: () => api.discussions.getAll(undefined, "new", showJoined),
   });
 
-  const filteredDiscussions = discussions?.filter((post: any) =>
+  const filteredDiscussions = discussions?.filter((post: Discussion) =>
     !selectedTag || post.discussion_type === selectedTag
   );
 
@@ -105,19 +105,19 @@ export default function CommunityPage() {
           </div>
         ) : (
           <div className="space-y-3">
-            {filteredDiscussions?.map((post: any) => (
+            {filteredDiscussions?.map((post: Discussion) => (
               <CommunityPostCard
                 id={post.id}
                 key={post.id}
                 title={post.title}
                 content={post.content}
                 author={post.author_username}
-                communityName={post.community_name}
+                communityName={post.community_name || ""}
                 upvotes={post.upvotes}
                 downvotes={post.downvotes}
                 userVote={post.user_vote}
-                discussionType={post.discussion_type}
-                commentsCount={post.reply_count}
+                discussionType={post.discussion_type || ""}
+                commentsCount={post.reply_count || 0}
                 createdAt={post.created_at}
                 communityColor={post.community_color}
               />

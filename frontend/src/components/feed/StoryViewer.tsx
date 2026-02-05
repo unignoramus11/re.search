@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Image from "next/image";
+import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { motion, useAnimation, PanInfo } from "framer-motion";
+import { motion, PanInfo } from "framer-motion";
 import { X, ChevronUp, FileText } from "lucide-react";
 
 // Extract arxiv ID from various arxiv URL formats
 function extractArxivId(url: string): string | null {
   if (!url) return null;
   const match = url.match(/arxiv\.org\/(?:abs|pdf)\/([\.\w]+)/);
-  return match ? match[1].replace('.pdf', '') : null;
+  return match ? match[1].replace(".pdf", "") : null;
 }
 
 interface Story {
@@ -39,17 +40,42 @@ export function StoryViewer({
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [progress, setProgress] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const controls = useAnimation();
   const router = useRouter();
 
   const goToLabPage = () => {
     router.push(`/labs/${encodeURIComponent(currentStory.lab_name)}`);
   };
 
-  useEffect(() => {
-    // Reset progress when index changes
-    setProgress(0);
+  const handleNext = useCallback(() => {
+    if (currentIndex < stories.length - 1) {
+      setCurrentIndex(currentIndex + 1);
+      setProgress(0);
+    } else {
+      onClose();
+    }
+  }, [currentIndex, stories.length, onClose]);
+
+  const handlePrev = useCallback(() => {
+    if (currentIndex > 0) {
+      setCurrentIndex(currentIndex - 1);
+      setProgress(0);
+    } else {
+      setProgress(0);
+    }
   }, [currentIndex]);
+
+  const openPaper = useCallback(() => {
+    setIsPaused(true); // Keep paused
+    const paperUrl = stories[currentIndex].paper_url;
+    const arxivId = extractArxivId(paperUrl);
+    if (arxivId) {
+      router.push(`/paper/${arxivId}`);
+    } else {
+      window.open(paperUrl, "_blank");
+    }
+  }, [stories, currentIndex, router]);
+
+  // setProgress(0) moved to handleNext/handlePrev to avoid cascading renders
 
   useEffect(() => {
     if (isPaused) return;
@@ -68,34 +94,7 @@ export function StoryViewer({
     }, interval);
 
     return () => clearInterval(timer);
-  }, [currentIndex, isPaused]);
-
-  const handleNext = () => {
-    if (currentIndex < stories.length - 1) {
-      setCurrentIndex(currentIndex + 1);
-    } else {
-      onClose();
-    }
-  };
-
-  const handlePrev = () => {
-    if (currentIndex > 0) {
-      setCurrentIndex(currentIndex - 1);
-    } else {
-      setProgress(0);
-    }
-  };
-
-  const openPaper = () => {
-    setIsPaused(true); // Keep paused
-    const paperUrl = stories[currentIndex].paper_url;
-    const arxivId = extractArxivId(paperUrl);
-    if (arxivId) {
-      router.push(`/paper/${arxivId}`);
-    } else {
-      window.open(paperUrl, "_blank");
-    }
-  };
+  }, [currentIndex, isPaused, handleNext]);
 
   const handlePanEnd = (
     event: MouseEvent | TouchEvent | PointerEvent,
@@ -131,7 +130,10 @@ export function StoryViewer({
   };
 
   /* Existing handleTap function remains the same */
-  const handleTap = (event: any, info: any) => {
+  const handleTap = (
+    _event: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo,
+  ) => {
     setIsPaused(false);
     const width = window.innerWidth;
     const x = info.point.x;
@@ -164,8 +166,7 @@ export function StoryViewer({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [currentIndex]); // Re-bind when index changes to capture correct closure state if needed, though mostly using stable refs/functions
-
+  }, [handlePrev, handleNext, openPaper, onClose]);
 
   const currentStory = stories[currentIndex];
 
@@ -221,10 +222,12 @@ export function StoryViewer({
             }}
             className="flex items-center gap-2 hover:opacity-80 transition-opacity"
           >
-            <img
+            <Image
               src={currentStory.lab_image}
               alt={currentStory.lab_name}
               className="w-8 h-8 rounded-full border border-white/50"
+              width={32}
+              height={32}
             />
             <span className="font-semibold text-sm">
               {currentStory.lab_name}
@@ -247,10 +250,12 @@ export function StoryViewer({
         <div className="flex flex-col h-full">
           {/* Square Slide Image at Top */}
           <div className="w-full flex-shrink-0" style={{ aspectRatio: "1/1" }}>
-            <img
+            <Image
               src={currentStory.story_image}
               alt={currentStory.title}
               className="w-full h-full object-cover"
+              width={400}
+              height={400}
             />
           </div>
 

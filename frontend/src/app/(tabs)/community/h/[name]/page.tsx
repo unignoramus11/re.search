@@ -7,7 +7,7 @@ import {
   useQueryClient,
   useInfiniteQuery,
 } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { api, Community, User, MyCommunity } from "@/lib/api";
 import { useParams, useRouter } from "next/navigation";
 import {
   Loader2,
@@ -30,38 +30,8 @@ import { DISCUSSION_TYPES } from "@/lib/constants";
 // Special communities with custom UIs
 const SPECIAL_COMMUNITIES = ["BeginnerTooltips", "beginnertooltips"];
 
-interface Community {
-  id: number;
-  name: string;
-  display_name: string;
-  description: string;
-  member_count: number;
-  research_field: string;
-  color?: string;
-}
-
-interface Discussion {
-  id: number;
-  title: string;
-  content: string;
-  author_username: string;
-  community_name: string;
-  upvotes: number;
-  downvotes: number;
-  user_vote?: "up" | "down" | null;
-  discussion_type: string;
-  reply_count: number;
-  created_at: string;
-}
-
-interface Member {
-  id: number;
-  username: string;
-  full_name?: string;
-  profile_pic?: string;
-  role: string;
-  joined_at: string;
-}
+// Member is compatible with User joined_at
+type Member = User & { joined_at: string };
 
 export default function CommunityDetailPage() {
   const params = useParams();
@@ -72,11 +42,13 @@ export default function CommunityDetailPage() {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
-  const [isMember, setIsMember] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isLoggedIn] = useState(() => {
+    if (typeof window !== "undefined") {
+      return !!localStorage.getItem("token");
+    }
+    return false;
+  });
   const [showMembers, setShowMembers] = useState(false);
-  const [userRole, setUserRole] = useState<string | null>(null);
-  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -96,11 +68,7 @@ export default function CommunityDetailPage() {
     };
   }, [showFilters]);
 
-  // Check if user is logged in
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    setIsLoggedIn(!!token);
-  }, []);
+  // Check if user is logged in (handled by initState now)
 
   // Get current user profile to check if super_admin
   const { data: userProfile } = useQuery({
@@ -109,13 +77,8 @@ export default function CommunityDetailPage() {
     enabled: isLoggedIn,
   });
 
-  useEffect(() => {
-    if (userProfile) {
-      setIsSuperAdmin(
-        userProfile.role === "super_admin" || userProfile.role === "admin",
-      );
-    }
-  }, [userProfile]);
+  const isSuperAdmin =
+    userProfile?.role === "super_admin" || userProfile?.role === "admin";
 
   // Fetch community by name
   const { data: community, isLoading: loadingCommunity } = useQuery<Community>({
@@ -190,33 +153,22 @@ export default function CommunityDetailPage() {
   // Get members for admin panel
   const { data: members, refetch: refetchMembers } = useQuery<Member[]>({
     queryKey: ["community-members", community?.id],
-    queryFn: () => api.communities.getMembers(community!.id),
+    queryFn: () => api.communities.getMembers(community!.id) as Promise<Member[]>,
     enabled: !!community?.id && showMembers,
   });
 
   // Get user's role in my-communities
-  const { data: myCommunities } = useQuery({
+  const { data: myCommunities } = useQuery<MyCommunity[]>({
     queryKey: ["my-communities"],
     queryFn: () => api.communities.getMy(),
     enabled: isLoggedIn,
   });
 
-  useEffect(() => {
-    if (myCommunities && community) {
-      const thisCommunity = myCommunities.find(
-        (c: any) => c.id === community.id,
-      );
-      if (thisCommunity) {
-        setUserRole(thisCommunity.user_role);
-      }
-    }
-  }, [myCommunities, community]);
+  const userRole = (myCommunities as MyCommunity[])?.find(
+    (c: MyCommunity) => c.id === community?.id,
+  )?.user_role || null;
 
-  useEffect(() => {
-    if (membershipData) {
-      setIsMember(membershipData.is_member);
-    }
-  }, [membershipData]);
+  const isMember = membershipData?.is_member || false;
 
   // Role update mutation
   const updateRoleMutation = useMutation({
@@ -226,7 +178,7 @@ export default function CommunityDetailPage() {
       refetchMembers();
       queryClient.invalidateQueries({ queryKey: ["my-communities"] });
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       console.error("Failed to update role:", error);
       alert(error.message || "Failed to update role");
     },
@@ -236,13 +188,12 @@ export default function CommunityDetailPage() {
   const joinMutation = useMutation({
     mutationFn: () => api.communities.join(community!.id),
     onSuccess: () => {
-      setIsMember(true);
       queryClient.invalidateQueries({ queryKey: ["community", communityName] });
       queryClient.invalidateQueries({
         queryKey: ["membership", community?.id],
       });
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       console.error("Failed to join:", error);
       if (error.message?.includes("401")) {
         router.push("/auth");
@@ -254,13 +205,12 @@ export default function CommunityDetailPage() {
   const leaveMutation = useMutation({
     mutationFn: () => api.communities.leave(community!.id),
     onSuccess: () => {
-      setIsMember(false);
       queryClient.invalidateQueries({ queryKey: ["community", communityName] });
       queryClient.invalidateQueries({
         queryKey: ["membership", community?.id],
       });
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       console.error("Failed to leave:", error);
     },
   });
@@ -285,7 +235,7 @@ export default function CommunityDetailPage() {
         const success = document.execCommand("copy");
         document.body.removeChild(textArea);
         return success;
-      } catch (err) {
+      } catch {
         document.body.removeChild(textArea);
         return false;
       }
@@ -300,8 +250,9 @@ export default function CommunityDetailPage() {
           url: shareUrl,
         });
         return;
-      } catch (err: any) {
-        if (err?.name === "AbortError") return;
+      } catch (err: unknown) {
+        const error = err as Error;
+        if (error?.name === "AbortError") return;
       }
     }
 
@@ -310,7 +261,7 @@ export default function CommunityDetailPage() {
       await navigator.clipboard.writeText(shareUrl);
       toast.success("Link copied to clipboard");
       return;
-    } catch (err) {
+    } catch {
       // Fall through to legacy method
     }
 
@@ -604,7 +555,7 @@ export default function CommunityDetailPage() {
             >
               All Posts
             </button>
-            {DISCUSSION_TYPES.map((type: any) => (
+            {DISCUSSION_TYPES.map((type: { value: string; label: string }) => (
               <button
                 key={type.value}
                 onClick={() => {
@@ -660,12 +611,12 @@ export default function CommunityDetailPage() {
                     title={post.title}
                     content={post.content}
                     author={post.author_username}
-                    communityName={post.community_name}
+                    communityName={post.community_name || ""}
                     upvotes={post.upvotes}
                     downvotes={post.downvotes}
                     userVote={post.user_vote}
-                    discussionType={post.discussion_type}
-                    commentsCount={post.reply_count}
+                    discussionType={post.discussion_type || ""}
+                    commentsCount={post.reply_count || 0}
                     createdAt={post.created_at}
                     communityColor={community.color}
                   />
@@ -678,7 +629,7 @@ export default function CommunityDetailPage() {
                 <p className="text-base">
                   No discussions found
                   {selectedTag
-                    ? ` for ${DISCUSSION_TYPES.find((t) => t.value === selectedTag)?.label}`
+                    ? ` for ${DISCUSSION_TYPES.find((t: { value: string; label: string }) => t.value === selectedTag)?.label || ""}`
                     : ""}
                 </p>
                 <button

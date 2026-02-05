@@ -1,6 +1,6 @@
 "use client";
 
-import { Play, Heart, ThumbsDown } from "lucide-react";
+import { Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -30,7 +30,7 @@ const gradients = [
 function getGradient(text: string): string {
   let hash = 0;
   for (let i = 0; i < text.length; i++) {
-    hash = ((hash << 5) - hash) + text.charCodeAt(i);
+    hash = (hash << 5) - hash + text.charCodeAt(i);
     hash = hash & hash;
   }
   return gradients[Math.abs(hash) % gradients.length];
@@ -41,10 +41,7 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 export function SearchReelCard({
   id,
   caption,
-  videoUrl,
   thumbnailUrl,
-  likeCount,
-  dislikeCount,
   paper,
 }: SearchReelCardProps) {
   const router = useRouter();
@@ -53,7 +50,9 @@ export function SearchReelCard({
 
   // Manually prefix basePath for API URLs (Image component only auto-prefixes static assets)
   const fullThumbnailUrl = thumbnailUrl
-    ? (thumbnailUrl.startsWith('http') ? thumbnailUrl : `${basePath}${thumbnailUrl}`)
+    ? thumbnailUrl.startsWith("http")
+      ? thumbnailUrl
+      : `${basePath}${thumbnailUrl}`
     : undefined;
 
   return (
@@ -63,18 +62,20 @@ export function SearchReelCard({
     >
       {/* Background */}
       {fullThumbnailUrl ? (
-        <Image 
-          src={fullThumbnailUrl} 
-          alt="" 
+        <Image
+          src={fullThumbnailUrl}
+          alt=""
           fill
           className="object-cover"
           unoptimized
         />
       ) : (
-        <div className={cn(
-          "absolute inset-0 bg-gradient-to-br opacity-50",
-          gradient
-        )} />
+        <div
+          className={cn(
+            "absolute inset-0 bg-gradient-to-br opacity-50",
+            gradient,
+          )}
+        />
       )}
 
       {/* Dark overlay */}
@@ -92,7 +93,7 @@ export function SearchReelCard({
         <h3 className="text-xs font-medium text-white line-clamp-2 leading-relaxed">
           {paper?.title || caption || "Research Reel"}
         </h3>
-        
+
         {/* <div className="flex items-center gap-3 text-[10px] text-white/70">
           <span className="flex items-center gap-1">
             <Heart className="w-3 h-3" />

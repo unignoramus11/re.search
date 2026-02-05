@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import {
   Search,
   Loader2,
@@ -29,6 +28,7 @@ import { SearchCommunityCard } from "@/components/explore/SearchCommunityCard";
 import { SearchDiscussionCard } from "@/components/explore/SearchDiscussionCard";
 import { SearchResultSection } from "@/components/explore/SearchResultSection";
 import { LabListItem } from "@/components/explore/LabListItem";
+import type { LucideIcon } from "lucide-react";
 
 type FilterType =
   | "all"
@@ -39,7 +39,7 @@ type FilterType =
   | "communities"
   | "discussions";
 
-const filters: { id: FilterType; label: string; icon: any }[] = [
+const filters: { id: FilterType; label: string; icon: LucideIcon }[] = [
   { id: "all", label: "All", icon: Sparkles },
   { id: "posts", label: "Posts", icon: FileText },
   { id: "reels", label: "Reels", icon: Video },
@@ -72,28 +72,25 @@ function CategorySearchResults({
   query: string;
   category: FilterType;
 }) {
-  const {
-    data,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isLoading,
-    status,
-  } = useInfiniteQuery({
-    queryKey: ["search-category", query, category],
-    queryFn: async ({ pageParam = 0 }) => {
-      // Use the specific category filter
-      return api.search.all(query, 20, pageParam, category);
-    },
-    initialPageParam: 0,
-    getNextPageParam: (lastPage, allPages) => {
-      // Determine if we should load more based on results count
-      // We check the specific category array in the response
-      const items = (lastPage as any)[category];
-      return items && items.length === 20 ? allPages.length * 20 : undefined;
-    },
-    enabled: !!query && category !== "all",
-  });
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
+    useInfiniteQuery({
+      queryKey: ["search-category", query, category],
+      queryFn: async ({ pageParam = 0 }) => {
+        // Use the specific category filter
+        return api.search.all(query, 20, pageParam, category);
+      },
+      initialPageParam: 0,
+      getNextPageParam: (lastPage: unknown, allPages) => {
+        // Determine if we should load more based on results count
+        // We check the specific category array in the response
+        const items = (lastPage as { [key: string]: unknown[] })[category];
+        const itemsList = items as unknown as { length: number } | undefined;
+        return itemsList && itemsList.length === 20
+          ? allPages.length * 20
+          : undefined;
+      },
+      enabled: !!query && category !== "all",
+    });
 
   const loadMoreRef = useRef(null);
   const isInView = useInView(loadMoreRef);
@@ -114,7 +111,11 @@ function CategorySearchResults({
   }
 
   // Flatten data based on category
-  const allItems = data?.pages.flatMap((page: any) => page[category] || []) || [];
+  const allItems =
+    data?.pages.flatMap((page) => {
+      const results = page as unknown as { [key: string]: unknown[] };
+      return results[category] || [];
+    }) || [];
 
   if (allItems.length === 0) {
     return (
@@ -127,91 +128,95 @@ function CategorySearchResults({
 
   return (
     <div className="pb-4">
-      <div className={cn(
-        category === "posts" ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 px-4" :
-        category === "reels" ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 px-4" :
-        "flex flex-col gap-2 px-4"
-      )}>
-        {allItems.map((item: any) => {
+      <div
+        className={cn(
+          category === "posts"
+            ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 px-4"
+            : category === "reels"
+              ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 px-4"
+              : "flex flex-col gap-2 px-4",
+        )}
+      >
+        {allItems.map((item: unknown) => {
+          const itemObj = item as {
+            id: number | string;
+            [key: string]: unknown;
+          };
           switch (category) {
             case "posts":
               return (
                 <SearchPostCard
-                  key={item.id}
-                  id={item.id}
-                  content={item.content}
-                  likeCount={item.like_count}
-                  imageUrl={item.image_url}
-                  paper={item.paper}
-                  author={item.author}
+                  key={itemObj.id}
+                  id={itemObj.id as number}
+                  content={itemObj.content as string}
+                  likeCount={itemObj.like_count as number}
+                  imageUrl={itemObj.image_url as string | undefined}
+                  paper={itemObj.paper}
+                  author={itemObj.author}
                 />
               );
             case "reels":
               return (
                 <SearchReelCard
-                  key={item.id}
-                  id={item.id}
-                  caption={item.caption}
-                videoUrl={item.video_url}
-                thumbnailUrl={item.thumbnail_url}
-                likeCount={item.like_count}
-                dislikeCount={item.dislike_count}
-                paper={item.paper}
+                  key={itemObj.id}
+                  id={itemObj.id as number}
+                  caption={itemObj.caption as string | undefined}
+                  thumbnailUrl={itemObj.thumbnail_url as string | undefined}
+                  likeCount={itemObj.like_count as number}
+                  dislikeCount={itemObj.dislike_count as number}
+                  paper={itemObj.paper}
                 />
               );
             case "podcasts":
               return (
                 <SearchPodcastCard
-                  key={item.id}
-                  id={item.id}
-                  title={item.title}
-                  description={item.description}
-                  duration={item.duration}
-                  audioUrl={item.audio_url}
-                  paper={item.paper}
+                  key={itemObj.id}
+                  id={itemObj.id as number}
+                  title={itemObj.title as string}
+                  description={itemObj.description as string | undefined}
+                  duration={itemObj.duration as number | undefined}
+                  paper={itemObj.paper}
                 />
               );
             case "users":
               return (
                 <SearchUserCard
-                  key={item.id}
-                  id={item.id}
-                  username={item.username}
-                  fullName={item.full_name}
-                  bio={item.bio}
-                  profilePic={item.profile_pic}
-                  affiliation={item.affiliation}
-                  researchInterests={item.research_interests}
-                  followersCount={item.followers_count}
+                  key={itemObj.id}
+                  username={itemObj.username as string}
+                  fullName={itemObj.full_name as string | undefined}
+                  bio={itemObj.bio as string | undefined}
+                  profilePic={itemObj.profile_pic as string | undefined}
+                  affiliation={itemObj.affiliation as string | undefined}
+                  researchInterests={itemObj.research_interests}
+                  followersCount={itemObj.followers_count as number}
                 />
               );
             case "communities":
               return (
                 <SearchCommunityCard
-                  key={item.id}
-                  id={item.id}
-                  name={item.name}
-                  displayName={item.display_name}
-                  description={item.description}
-                  iconUrl={item.icon_url}
-                  memberCount={item.member_count}
-                  researchField={item.research_field}
+                  key={itemObj.id}
+                  name={itemObj.name as string}
+                  displayName={itemObj.display_name as string}
+                  description={itemObj.description as string}
+                  iconUrl={itemObj.icon_url as string | undefined}
+                  memberCount={itemObj.member_count as number}
+                  researchField={itemObj.research_field as string | undefined}
                 />
               );
             case "discussions":
               return (
                 <SearchDiscussionCard
-                  key={item.id}
-                  id={item.id}
-                  title={item.title}
-                  content={item.content}
-                  upvotes={item.upvotes}
-                  downvotes={item.downvotes}
-                  views={item.views}
-                  discussionType={item.discussion_type}
-                  createdAt={item.created_at}
-                  communityId={item.community_id}
-                  authorId={item.author_id}
+                  key={itemObj.id}
+                  id={itemObj.id as number}
+                  title={itemObj.title as string}
+                  content={itemObj.content as string}
+                  upvotes={itemObj.upvotes as number}
+                  downvotes={itemObj.downvotes as number}
+                  views={itemObj.views as number}
+                  discussionType={itemObj.discussion_type as string}
+                  createdAt={itemObj.created_at as string}
+                  communityId={itemObj.community_id as number}
+                  authorId={itemObj.author_id as number}
                 />
               );
             default:
@@ -231,7 +236,6 @@ function CategorySearchResults({
 }
 
 export default function ExplorePage() {
-  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<FilterType>("all");
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -317,7 +321,7 @@ export default function ExplorePage() {
             layout="horizontal-double"
             onSeeAll={() => setActiveFilter("posts")}
           >
-            {filteredResults.posts.map((post: any) => (
+            {filteredResults.posts.map((post) => (
               <SearchPostCard
                 key={post.id}
                 id={post.id}
@@ -340,7 +344,7 @@ export default function ExplorePage() {
             layout="horizontal-single"
             onSeeAll={() => setActiveFilter("reels")}
           >
-            {filteredResults.reels.map((reel: any) => (
+            {filteredResults.reels.map((reel) => (
               <SearchReelCard
                 key={reel.id}
                 id={reel.id}
@@ -364,7 +368,7 @@ export default function ExplorePage() {
             layout="list"
             onSeeAll={() => setActiveFilter("podcasts")}
           >
-            {filteredResults.podcasts.slice(0, 5).map((podcast: any) => (
+            {filteredResults.podcasts.slice(0, 5).map((podcast) => (
               <SearchPodcastCard
                 key={podcast.id}
                 id={podcast.id}
@@ -387,7 +391,7 @@ export default function ExplorePage() {
             layout="list"
             onSeeAll={() => setActiveFilter("users")}
           >
-            {filteredResults.users.slice(0, 5).map((user: any) => (
+            {filteredResults.users.slice(0, 5).map((user) => (
               <SearchUserCard
                 key={user.id}
                 id={user.id}
@@ -412,7 +416,7 @@ export default function ExplorePage() {
             layout="list"
             onSeeAll={() => setActiveFilter("communities")}
           >
-            {filteredResults.communities.slice(0, 5).map((community: any) => (
+            {filteredResults.communities.slice(0, 5).map((community) => (
               <SearchCommunityCard
                 key={community.id}
                 id={community.id}
@@ -436,7 +440,7 @@ export default function ExplorePage() {
             layout="list"
             onSeeAll={() => setActiveFilter("discussions")}
           >
-            {filteredResults.discussions.slice(0, 5).map((discussion: any) => (
+            {filteredResults.discussions.slice(0, 5).map((discussion) => (
               <SearchDiscussionCard
                 key={discussion.id}
                 id={discussion.id}
@@ -472,8 +476,12 @@ export default function ExplorePage() {
       <div className="pb-2">
         {/* Page Heading */}
         <div className="px-4 pt-2 pb-4">
-          <h1 className="text-2xl font-bold text-white">Search or Explore by Lab</h1>
-          <p className="text-sm text-neutral-400 mt-1">Discover research from leading labs</p>
+          <h1 className="text-2xl font-bold text-white">
+            Search or Explore by Lab
+          </h1>
+          <p className="text-sm text-neutral-400 mt-1">
+            Discover research from leading labs
+          </p>
         </div>
 
         {/* Labs Section */}
@@ -484,7 +492,7 @@ export default function ExplorePage() {
             count={labs.length}
             layout="list"
           >
-            {labs.map((lab: any) => (
+            {labs.map((lab) => (
               <LabListItem
                 key={lab.id}
                 name={lab.name}
@@ -572,27 +580,27 @@ export default function ExplorePage() {
                   // Count for this filter (only for "All" view preview counts)
                   let count = 0;
                   if (activeFilter === "all" && searchResults) {
-                     if (filter.id === "all") {
-                       count =
-                         searchResults.posts.length +
-                         searchResults.reels.length +
-                         searchResults.podcasts.length +
-                         searchResults.users.length +
-                         searchResults.communities.length +
-                         searchResults.discussions.length;
-                     } else if (filter.id === "posts")
-                       count = searchResults.posts.length;
-                     else if (filter.id === "reels")
-                       count = searchResults.reels.length;
-                     else if (filter.id === "podcasts")
-                       count = searchResults.podcasts.length;
-                     else if (filter.id === "users")
-                       count = searchResults.users.length;
-                     else if (filter.id === "communities")
-                       count = searchResults.communities.length;
-                     else if (filter.id === "discussions")
-                       count = searchResults.discussions.length;
-                   }
+                    if (filter.id === "all") {
+                      count =
+                        searchResults.posts.length +
+                        searchResults.reels.length +
+                        searchResults.podcasts.length +
+                        searchResults.users.length +
+                        searchResults.communities.length +
+                        searchResults.discussions.length;
+                    } else if (filter.id === "posts")
+                      count = searchResults.posts.length;
+                    else if (filter.id === "reels")
+                      count = searchResults.reels.length;
+                    else if (filter.id === "podcasts")
+                      count = searchResults.podcasts.length;
+                    else if (filter.id === "users")
+                      count = searchResults.users.length;
+                    else if (filter.id === "communities")
+                      count = searchResults.communities.length;
+                    else if (filter.id === "discussions")
+                      count = searchResults.discussions.length;
+                  }
 
                   return (
                     <button
@@ -622,7 +630,11 @@ export default function ExplorePage() {
         <AnimatePresence mode="wait">
           {isSearching ? (
             <motion.div
-              key={activeFilter === "all" ? "search-results" : `category-${activeFilter}`}
+              key={
+                activeFilter === "all"
+                  ? "search-results"
+                  : `category-${activeFilter}`
+              }
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -631,9 +643,9 @@ export default function ExplorePage() {
               {activeFilter === "all" ? (
                 renderAllResults()
               ) : (
-                <CategorySearchResults 
-                  query={debouncedQuery} 
-                  category={activeFilter} 
+                <CategorySearchResults
+                  query={debouncedQuery}
+                  category={activeFilter}
                 />
               )}
             </motion.div>

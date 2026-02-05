@@ -1,10 +1,12 @@
 "use client";
 
-import { Settings, Edit2, LogOut, Grid3X3, Bookmark, Video, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { User } from "@/lib/api";
+import Image from "next/image";
 
 interface ProfileHeaderProps {
-  user: any;
+  user: User | null;
   postCount: number;
   onEditProfile?: () => void;
 }
@@ -19,7 +21,7 @@ export function ProfileHeader({ user, postCount, onEditProfile }: ProfileHeaderP
       researchInterests = typeof user.research_interests === 'string'
         ? JSON.parse(user.research_interests)
         : user.research_interests;
-    } catch (e) {
+    } catch {
       researchInterests = [];
     }
   }
@@ -41,11 +43,13 @@ export function ProfileHeader({ user, postCount, onEditProfile }: ProfileHeaderP
         {/* Avatar */}
         <div className="relative">
 
-          <div className="w-20 h-20 rounded-full overflow-hidden border border-white/10">
-            <img
+          <div className="w-20 h-20 rounded-full overflow-hidden border border-white/10 relative">
+            <Image
               src={user.profile_pic || "https://github.com/shadcn.png"}
               alt="Profile"
-              className="w-full h-full object-cover"
+              fill
+              className="object-cover"
+              unoptimized
             />
           </div>
           <button className="absolute bottom-0 right-0 bg-ig-blue text-white rounded-full p-1 border-2 border-black">

@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { cn } from "@/lib/utils";
+import Image from "next/image";
 
 interface CarouselSlide {
   type: string;
@@ -20,6 +21,7 @@ export function Carousel({ slides, showIndicators = true, priority = false }: Ca
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+  const [containerWidth, setContainerWidth] = useState(0);
   
   // Track which images have been loaded
   const [loadedIndices, setLoadedIndices] = useState<Set<number>>(() => {
@@ -33,7 +35,8 @@ export function Carousel({ slides, showIndicators = true, priority = false }: Ca
 
   // Lazy loading logic
   useEffect(() => {
-    setLoadedIndices((prev) => {
+    Promise.resolve().then(() => {
+      setLoadedIndices((prev) => {
       const next = new Set(prev);
       
       // Always load the first slide (cover)
@@ -56,11 +59,20 @@ export function Carousel({ slides, showIndicators = true, priority = false }: Ca
       if (next.size === prev.size) return prev;
       return next;
     });
+    });
   }, [currentIndex, priority, slides.length]);
 
-  const getContainerWidth = useCallback(() => {
-    return containerRef.current?.offsetWidth || window.innerWidth;
+  const updateWidth = useCallback(() => {
+    if (containerRef.current) {
+      setContainerWidth(containerRef.current.offsetWidth);
+    }
   }, []);
+
+  useEffect(() => {
+    updateWidth();
+    window.addEventListener("resize", updateWidth);
+    return () => window.removeEventListener("resize", updateWidth);
+  }, [updateWidth]);
 
   const goToSlide = useCallback(
     (index: number) => {
@@ -91,7 +103,7 @@ export function Carousel({ slides, showIndicators = true, priority = false }: Ca
     if (!isDragging) return;
     setIsDragging(false);
 
-    const width = getContainerWidth();
+    const width = containerWidth || window.innerWidth;
     const threshold = width * 0.15;
     const diff = currentXRef.current - startXRef.current;
 
@@ -104,7 +116,7 @@ export function Carousel({ slides, showIndicators = true, priority = false }: Ca
     }
 
     setDragOffset(0);
-  }, [isDragging, currentIndex, slides.length, getContainerWidth]);
+  }, [isDragging, currentIndex, slides.length, containerWidth]);
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     setIsDragging(true);
@@ -126,7 +138,7 @@ export function Carousel({ slides, showIndicators = true, priority = false }: Ca
     if (!isDragging) return;
     setIsDragging(false);
 
-    const width = getContainerWidth();
+    const width = containerWidth || window.innerWidth;
     const threshold = width * 0.15;
     const diff = currentXRef.current - startXRef.current;
 
@@ -137,7 +149,7 @@ export function Carousel({ slides, showIndicators = true, priority = false }: Ca
     }
 
     setDragOffset(0);
-  }, [isDragging, currentIndex, slides.length, getContainerWidth]);
+  }, [isDragging, currentIndex, slides.length, containerWidth]);
 
   const handleMouseEnter = useCallback(() => {
     setIsHovered(true);
@@ -209,7 +221,7 @@ export function Carousel({ slides, showIndicators = true, priority = false }: Ca
   }
 
   const translateX =
-    -currentIndex * 100 + (dragOffset / getContainerWidth()) * 100;
+    -currentIndex * 100 + (dragOffset / (containerWidth || 375)) * 100;
 
   return (
     <div className="w-full select-none">
@@ -246,11 +258,13 @@ export function Carousel({ slides, showIndicators = true, priority = false }: Ca
             >
               {/* Background Image - Lazy Loaded */}
               {loadedIndices.has(index) && (
-                <img
+                <Image
                   src={slide.image_url}
                   alt={slide.text}
-                  className="absolute inset-0 w-full h-full object-cover"
+                  fill
+                  className="object-cover"
                   draggable={false}
+                  unoptimized
                 />
               )}
 

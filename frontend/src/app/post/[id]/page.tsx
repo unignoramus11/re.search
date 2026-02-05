@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
-import { api } from "@/lib/api";
+import { api, Post } from "@/lib/api";
 import { FeedPost } from "@/components/feed/FeedPost";
 import { ArrowLeft } from "lucide-react";
 import { motion } from "framer-motion";
@@ -23,11 +23,14 @@ export default function PostPage() {
   });
 
   // Adapter function to prepare images
-  const getImages = (post: any) => {
+  const getImages = (post: Post | undefined) => {
+    if (!post) return [];
     try {
       if (post.slides && typeof post.slides === "string") {
         const slidesData = JSON.parse(post.slides);
-        return slidesData.map((slide: any) => slide.image_url);
+        return slidesData.map(
+          (slide: { image_url?: string }) => slide.image_url || "",
+        );
       } else if (post.image_url) {
         return [post.image_url];
       }
@@ -40,7 +43,8 @@ export default function PostPage() {
   };
 
   // Adapter function to get tags
-  const getTags = (post: any) => {
+  const getTags = (post: Post | undefined) => {
+    if (!post) return ["Research"];
     try {
       if (post.paper?.categories && typeof post.paper.categories === "string") {
         const cats = JSON.parse(post.paper.categories);
@@ -91,7 +95,8 @@ export default function PostPage() {
               Post not found
             </p>
             <p className="text-white/50 text-sm">
-              The post you're looking for doesn't exist or has been removed.
+              The post you&apos;re looking for doesn&apos;t exist or has been
+              removed.
             </p>
             <button
               onClick={() => router.push("/")}

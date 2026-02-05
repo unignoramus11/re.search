@@ -1,10 +1,10 @@
 "use client";
 
-import { Home, Compass, Film, Users, User, Search, Headphones } from "lucide-react";
+import { Home, Film, Users, Search, Headphones } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 
 const NAV_ITEMS = [
   { href: "/", icon: Home, label: "Home" },
@@ -20,7 +20,7 @@ export function BottomNav() {
   return (
     <nav className="fixed bottom-0 w-full z-50 bg-black/90 backdrop-blur-xl border-t border-white/5 px-6 pb-3 pt-2 md:absolute md:bottom-0 rounded-t-xl">
       <div className="flex items-center justify-between relative">
-        {NAV_ITEMS.map(({ href, icon: Icon, label }) => {
+        {NAV_ITEMS.map(({ href, icon: Icon }) => {
           // Use startsWith for routes with sub-pages, exact match for home
           const isActive = href === "/"
             ? pathname === "/"

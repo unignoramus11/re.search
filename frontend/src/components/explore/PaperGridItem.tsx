@@ -1,6 +1,7 @@
 "use client";
 
-import { FileText, ExternalLink, Bookmark } from "lucide-react";
+import Image from "next/image";
+import { FileText } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 
@@ -8,7 +9,7 @@ interface PaperGridItemProps {
   title: string;
   category: string;
   authors: string;
-  publishedDate: string;
+  publishedDate?: string;
   url: string;
   postId?: number | null;
   imageUrl?: string | null;
@@ -18,14 +19,13 @@ interface PaperGridItemProps {
 function extractArxivId(url: string): string | null {
   if (!url) return null;
   const match = url.match(/arxiv\.org\/(?:abs|pdf)\/([\.\w]+)/);
-  return match ? match[1].replace('.pdf', '') : null;
+  return match ? match[1].replace(".pdf", "") : null;
 }
 
 export function PaperGridItem({
   title,
   category,
   authors,
-  publishedDate,
   url,
   postId,
   imageUrl,
@@ -69,10 +69,11 @@ export function PaperGridItem({
       {/* Background Gradient / Visual */}
       {imageUrl ? (
         <div className="absolute inset-0">
-          <img
+          <Image
             src={imageUrl}
             alt={title}
             className="w-full h-full object-cover opacity-60 group-hover:opacity-70 transition-opacity"
+            fill
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
         </div>

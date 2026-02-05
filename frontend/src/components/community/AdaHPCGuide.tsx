@@ -16,13 +16,51 @@ import {
   ChevronRight,
   Zap,
   BookOpen,
-  Command
+  Command,
+  LucideIcon
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+// ============= TYPES =============
+
+interface Command {
+  cmd: string;
+  desc?: string;
+}
+
+interface Step {
+  step: number;
+  cmd: string;
+  desc: string;
+}
+
+interface Note {
+  label: string;
+  desc: string;
+  color: string;
+}
+
+interface Section {
+  title: string;
+  content?: string;
+  commands?: Command[];
+  steps?: Step[];
+  notes?: Note[];
+  tip?: string;
+}
+
+interface Lesson {
+  id: number;
+  title: string;
+  icon: LucideIcon;
+  color: string;
+  goal: string;
+  sections: Section[];
+}
+
 // ============= DATA =============
 
-const LESSONS = [
+const LESSONS: Lesson[] = [
   {
     id: 1,
     title: "Onboarding & Access",
@@ -215,12 +253,12 @@ const BATCH_TEMPLATE = `#!/bin/bash
 echo "Job Started on $(hostname)"
 
 # 1. Setup Scratch Directory (Fast Temporary Storage)
-export SCRATCH_DIR="/scratch/$USER/$SLURM_JOB_ID"
-mkdir -p $SCRATCH_DIR
+export SCRATCH_DIR="/scratch/\$USER/\$SLURM_JOB_ID"
+mkdir -p \$SCRATCH_DIR
 
 # 2. Copy Code/Data to Scratch
-cp -r ~/MyProject/* $SCRATCH_DIR/
-cd $SCRATCH_DIR
+cp -r ~/MyProject/* \$SCRATCH_DIR/
+cd \$SCRATCH_DIR
 
 # 3. Environment Setup
 source ~/miniconda3/etc/profile.d/conda.sh
@@ -232,57 +270,47 @@ python main.py
 echo "Script Finished."
 
 # 5. Copy Results Back to Home
-cp -r $SCRATCH_DIR/checkpoints ~/MyProject/
+cp -r \$SCRATCH_DIR/checkpoints ~/MyProject/
 # Clean up scratch
-rm -rf $SCRATCH_DIR`;
+rm -rf \$SCRATCH_DIR`;
 
 // ============= COMPONENTS =============
 
 // Helper to parse markdown-like content (bold and code)
-function parseContent(text: string) {
+function parseContent(text: string): React.ReactNode[] {
   const parts: React.ReactNode[] = [];
-  let remaining = text;
+  const regex = /(\*\*.+?\*\*|`[^`]+`)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
   let keyIndex = 0;
 
-  while (remaining.length > 0) {
-    // Find the next special marker
-    const boldMatch = remaining.match(/\*\*(.+?)\*\*/);
-    const codeMatch = remaining.match(/`([^`]+)`/);
-
-    let nextMatch: { index: number; length: number; type: 'bold' | 'code'; content: string } | null = null;
-
-    if (boldMatch && boldMatch.index !== undefined) {
-      if (!nextMatch || boldMatch.index < nextMatch.index) {
-        nextMatch = { index: boldMatch.index, length: boldMatch[0].length, type: 'bold', content: boldMatch[1] };
-      }
-    }
-    if (codeMatch && codeMatch.index !== undefined) {
-      if (!nextMatch || codeMatch.index < nextMatch.index) {
-        nextMatch = { index: codeMatch.index, length: codeMatch[0].length, type: 'code', content: codeMatch[1] };
-      }
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
     }
 
-    if (nextMatch) {
-      // Add text before the match
-      if (nextMatch.index > 0) {
-        parts.push(remaining.slice(0, nextMatch.index));
-      }
-      // Add the formatted element
-      if (nextMatch.type === 'bold') {
-        parts.push(<strong key={keyIndex++} className="text-[#e6edf3] font-semibold">{nextMatch.content}</strong>);
-      } else {
-        parts.push(
-          <code key={keyIndex++} className="px-1.5 py-0.5 bg-[#21262d] rounded text-[#e6edf3] font-mono text-xs">
-            {nextMatch.content}
-          </code>
-        );
-      }
-      remaining = remaining.slice(nextMatch.index + nextMatch.length);
-    } else {
-      // No more matches, add the rest
-      parts.push(remaining);
-      break;
+    const matchedText = match[0];
+    if (matchedText.startsWith("**")) {
+      parts.push(
+        <strong key={keyIndex++} className="text-[#e6edf3] font-semibold">
+          {matchedText.slice(2, -2)}
+        </strong>,
+      );
+    } else if (matchedText.startsWith("`")) {
+      parts.push(
+        <code
+          key={keyIndex++}
+          className="px-1.5 py-0.5 bg-[#21262d] rounded text-[#e6edf3] font-mono text-xs"
+        >
+          {matchedText.slice(1, -1)}
+        </code>,
+      );
     }
+    lastIndex = regex.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
   }
 
   return parts;
@@ -313,7 +341,7 @@ function CopyButton({ text, className }: { text: string; className?: string }) {
   );
 }
 
-function CommandBlock({ cmd, desc }: { cmd: string; desc?: string }) {
+function CommandBlock({ cmd }: { cmd: string; desc?: string }) {
   return (
     <div className="group flex items-center gap-2 bg-[#0d1117] border border-[#21262d] rounded-lg px-3 py-2 font-mono text-sm">
       <code className="flex-1 text-[#e6edf3] overflow-x-auto">{cmd}</code>
@@ -322,8 +350,12 @@ function CommandBlock({ cmd, desc }: { cmd: string; desc?: string }) {
   );
 }
 
-function LessonCard({ lesson, isExpanded, onToggle }: { 
-  lesson: typeof LESSONS[0]; 
+function LessonCard({
+  lesson,
+  isExpanded,
+  onToggle,
+}: {
+  lesson: Lesson;
   isExpanded: boolean;
   onToggle: () => void;
 }) {
@@ -372,7 +404,7 @@ function LessonCard({ lesson, isExpanded, onToggle }: {
               
               {section.commands && (
                 <div className="space-y-2">
-                  {section.commands.map((c, i) => (
+                  {section.commands.map((c: Command, i: number) => (
                     <div key={i}>
                       <CommandBlock cmd={c.cmd} />
                       {c.desc && (
@@ -385,7 +417,7 @@ function LessonCard({ lesson, isExpanded, onToggle }: {
               
               {section.steps && (
                 <div className="space-y-3">
-                  {section.steps.map((s) => (
+                  {section.steps.map((s: Step) => (
                     <div key={s.step} className="flex gap-3">
                       <div className="w-6 h-6 rounded-full bg-[#21262d] flex items-center justify-center flex-shrink-0 mt-1">
                         <span className="text-xs font-bold text-[#8b949e]">{s.step}</span>
@@ -401,7 +433,7 @@ function LessonCard({ lesson, isExpanded, onToggle }: {
               
               {section.notes && (
                 <div className="bg-[#0d1117] border border-[#21262d] rounded-lg p-3 space-y-1.5">
-                  {section.notes.map((n, i) => (
+                  {section.notes.map((n: Note, i: number) => (
                     <div key={i} className="flex items-center gap-2 text-sm">
                       <code className={cn("font-mono font-medium", n.color)}>{n.label}</code>
                       <span className="text-[#6e7681]">→</span>
@@ -456,8 +488,8 @@ export function AdaHPCGuide() {
       lesson.goal.toLowerCase().includes(q) ||
       lesson.sections.some(s => 
         s.title.toLowerCase().includes(q) ||
-        s.commands?.some(c => c.cmd.toLowerCase().includes(q) || c.desc?.toLowerCase().includes(q)) ||
-        s.steps?.some(st => st.cmd.toLowerCase().includes(q) || st.desc.toLowerCase().includes(q))
+        s.commands?.some((c: Command) => c.cmd.toLowerCase().includes(q) || c.desc?.toLowerCase().includes(q)) ||
+        s.steps?.some((st: Step) => st.cmd.toLowerCase().includes(q) || st.desc.toLowerCase().includes(q))
       )
     );
   }, [searchQuery]);
@@ -535,7 +567,7 @@ export function AdaHPCGuide() {
             {filteredLessons.length === 0 ? (
               <div className="text-center py-12 text-[#6e7681]">
                 <Search className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                <p>No lessons match "{searchQuery}"</p>
+                <p>No lessons match &quot;{searchQuery}&quot;</p>
               </div>
             ) : (
               filteredLessons.map((lesson) => (
@@ -570,7 +602,7 @@ export function AdaHPCGuide() {
               <div className="divide-y divide-[#21262d]">
                 {filteredQuickRef.length === 0 ? (
                   <div className="px-4 py-8 text-center text-[#6e7681]">
-                    No commands match "{searchQuery}"
+                    No commands match &quot;{searchQuery}&quot;
                   </div>
                 ) : (
                   filteredQuickRef.map((item, idx) => (

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
@@ -41,7 +42,6 @@ function formatMemberCount(count: number): string {
 }
 
 export function SearchCommunityCard({
-  id,
   name,
   displayName,
   description,
@@ -65,10 +65,12 @@ export function SearchCommunityCard({
         )}
       >
         {iconUrl ? (
-          <img
+          <Image
             src={iconUrl}
             alt={name}
             className="w-full h-full object-cover"
+            width={48}
+            height={48}
           />
         ) : (
           <span className="text-sm font-bold text-white">

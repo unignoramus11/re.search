@@ -228,6 +228,7 @@ export function StoryViewer({
               className="w-8 h-8 rounded-full border border-white/50"
               width={32}
               height={32}
+              unoptimized
             />
             <span className="font-semibold text-sm">
               {currentStory.lab_name}

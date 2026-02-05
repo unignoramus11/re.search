@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, SlidersHorizontal, X } from "lucide-react";
+import { Filter, Loader2, X } from "lucide-react";
 import { api, Discussion } from "@/lib/api";
 import { CommunityPostCard } from "@/components/community/CommunityPostCard";
 import { CommunityList } from "@/components/community/CommunityList";
@@ -109,7 +109,7 @@ export default function CommunityPage() {
           {showFilters ? (
             <X className="w-5 h-5" />
           ) : (
-            <SlidersHorizontal className="w-5 h-5" />
+            <Filter className="w-5 h-5" />
           )}
         </button>
       </div>
@@ -144,7 +144,7 @@ export default function CommunityPage() {
             {!filteredDiscussions?.length && (
               <div className="text-center py-20">
                 <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#21262d] flex items-center justify-center">
-                  <SlidersHorizontal className="w-8 h-8 text-[#484f58]" />
+                  <Filter className="w-8 h-8 text-[#484f58]" />
                 </div>
                 <p className="text-[#7d8590] text-sm">
                   No discussions found

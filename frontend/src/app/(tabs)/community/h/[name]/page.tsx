@@ -19,8 +19,8 @@ import {
   UserCog,
   X,
   Share2,
-  SlidersHorizontal,
   Bookmark,
+  Filter,
 } from "lucide-react";
 import { CommunityPostCard } from "@/components/community/CommunityPostCard";
 import { AdaHPCGuide } from "@/components/community/AdaHPCGuide";
@@ -106,7 +106,10 @@ export default function CommunityDetailPage() {
     getNextPageParam: (lastPage, allPages) => {
       const isFirstPage = allPages.length === 1;
       const expectedLimit = isFirstPage ? 1 : 5;
-      const nextOffset = allPages.reduce((total, page) => total + page.length, 0);
+      const nextOffset = allPages.reduce(
+        (total, page) => total + page.length,
+        0,
+      );
 
       if (lastPage.length < expectedLimit) {
         return undefined;
@@ -159,7 +162,7 @@ export default function CommunityDetailPage() {
           fetchNextPage();
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     );
 
     observer.observe(currentElement);
@@ -322,7 +325,9 @@ export default function CommunityDetailPage() {
       <div className="text-[#e6edf3] p-10 bg-[#010409] min-h-full">
         <div className="max-w-3xl mx-auto text-center py-20">
           <h1 className="text-xl font-semibold mb-2">Community not found</h1>
-          <p className="text-[#7d8590]">The community you&apos;re looking for doesn&apos;t exist.</p>
+          <p className="text-[#7d8590]">
+            The community you&apos;re looking for doesn&apos;t exist.
+          </p>
         </div>
       </div>
     );
@@ -418,7 +423,9 @@ export default function CommunityDetailPage() {
                 )}
               >
                 <Shield className="w-3 h-3" />
-                {(userRole || (isSuperAdmin ? "SUPER ADMIN" : "")).toUpperCase()}
+                {(
+                  userRole || (isSuperAdmin ? "SUPER ADMIN" : "")
+                ).toUpperCase()}
               </span>
             </div>
           )}
@@ -565,7 +572,9 @@ export default function CommunityDetailPage() {
         {showFilters && (
           <div className="bg-[#161b22] border border-[#30363d] rounded-lg shadow-xl flex flex-col w-40 overflow-hidden animate-in slide-in-from-bottom-2 fade-in duration-200">
             <div className="px-3 py-2 border-b border-[#21262d]">
-              <span className="text-xs font-semibold text-[#7d8590]">Filter by type</span>
+              <span className="text-xs font-semibold text-[#7d8590]">
+                Filter by type
+              </span>
             </div>
             <div className="p-1">
               <button
@@ -582,25 +591,27 @@ export default function CommunityDetailPage() {
               >
                 All discussions
               </button>
-              {DISCUSSION_TYPES.map((type: { value: string; label: string }) => (
-                <button
-                  key={type.value}
-                  onClick={() => {
-                    setSelectedTag(
-                      type.value === selectedTag ? null : type.value,
-                    );
-                    setShowFilters(false);
-                  }}
-                  className={cn(
-                    "w-full px-3 py-2 rounded-md text-sm text-left transition-colors",
-                    selectedTag === type.value
-                      ? "bg-[#21262d] text-[#f0f6fc]"
-                      : "text-[#7d8590] hover:bg-[#21262d]/50 hover:text-[#e6edf3]",
-                  )}
-                >
-                  {type.label}
-                </button>
-              ))}
+              {DISCUSSION_TYPES.map(
+                (type: { value: string; label: string }) => (
+                  <button
+                    key={type.value}
+                    onClick={() => {
+                      setSelectedTag(
+                        type.value === selectedTag ? null : type.value,
+                      );
+                      setShowFilters(false);
+                    }}
+                    className={cn(
+                      "w-full px-3 py-2 rounded-md text-sm text-left transition-colors",
+                      selectedTag === type.value
+                        ? "bg-[#21262d] text-[#f0f6fc]"
+                        : "text-[#7d8590] hover:bg-[#21262d]/50 hover:text-[#e6edf3]",
+                    )}
+                  >
+                    {type.label}
+                  </button>
+                ),
+              )}
             </div>
           </div>
         )}
@@ -616,7 +627,7 @@ export default function CommunityDetailPage() {
           {showFilters ? (
             <X className="w-5 h-5" />
           ) : (
-            <SlidersHorizontal className="w-5 h-5" />
+            <Filter className="w-5 h-5" />
           )}
         </button>
       </div>
@@ -670,9 +681,12 @@ export default function CommunityDetailPage() {
             )}
 
             {/* Sentinel element for infinite scroll - only render when there are more pages */}
-            {!loadingDiscussions && hasNextPage && filteredDiscussions && filteredDiscussions.length > 0 && (
-              <div ref={lastPostElementRef} className="h-px" />
-            )}
+            {!loadingDiscussions &&
+              hasNextPage &&
+              filteredDiscussions &&
+              filteredDiscussions.length > 0 && (
+                <div ref={lastPostElementRef} className="h-px" />
+              )}
 
             {/* Loading Spinner for next page */}
             {isFetchingNextPage && (

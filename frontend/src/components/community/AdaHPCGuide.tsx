@@ -462,7 +462,7 @@ function LessonCard({
       >
         <div
           className={cn(
-            "w-10 h-10 rounded-md bg-gradient-to-br flex items-center justify-center",
+            "w-10 h-10 rounded-md bg-linear-to-br flex items-center justify-center",
             lesson.color,
           )}
         >
@@ -647,7 +647,7 @@ export function AdaHPCGuide() {
       <div className="bg-[#0d1117] border-b border-[#21262d] px-4 py-6">
         <div className="max-w-3xl mx-auto">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-[#3fb950] to-[#58a6ff] flex items-center justify-center">
+            <div className="w-12 h-12 rounded-lg bg-linear-to-br from-[#3fb950] to-[#58a6ff] flex items-center justify-center">
               <Terminal className="w-6 h-6 text-white" />
             </div>
             <div>

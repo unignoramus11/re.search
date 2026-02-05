@@ -480,7 +480,7 @@ export default function CommunityDetailPage() {
                     className="flex items-center justify-between bg-[#0d1117] rounded-md px-3 py-2.5 border border-[#21262d]"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#3fb950] to-[#58a6ff] flex items-center justify-center text-white text-xs font-bold">
+                      <div className="w-8 h-8 rounded-full bg-linear-to-br from-[#3fb950] to-[#58a6ff] flex items-center justify-center text-white text-xs font-bold">
                         {member.username[0].toUpperCase()}
                       </div>
                       <div>
@@ -531,7 +531,7 @@ export default function CommunityDetailPage() {
         )}
 
       {/* Sort Controls + Create Post - GitHub style */}
-      <div className="sticky top-[57px] z-10 bg-[#010409]/95 backdrop-blur-sm border-b border-[#21262d]">
+      <div className="sticky top-14.25 z-10 bg-[#010409]/95 backdrop-blur-sm border-b border-[#21262d]">
         <div className="px-4 py-2.5 flex items-center gap-2 max-w-3xl mx-auto">
           <div className="flex rounded-md border border-[#30363d] overflow-hidden">
             {["new", "top"].map((sort) => (

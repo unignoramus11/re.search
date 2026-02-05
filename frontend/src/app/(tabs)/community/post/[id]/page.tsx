@@ -366,7 +366,7 @@ export default function PostDetailPage() {
             </h1>
 
             {/* Post content with GitHub prose styling */}
-            <div className="prose prose-invert prose-sm max-w-none break-words overflow-x-hidden prose-headings:text-[#e6edf3] prose-p:text-[#7d8590] prose-p:leading-relaxed prose-strong:text-[#e6edf3] prose-code:text-[#79c0ff] prose-code:bg-[#161b22] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-pre:bg-[#161b22] prose-pre:border prose-pre:border-[#30363d] prose-a:text-[#58a6ff] prose-li:text-[#7d8590] [&_*]:break-words [&_*]:whitespace-normal">
+            <div className="prose prose-invert prose-sm max-w-none wrap-break-word overflow-x-hidden prose-headings:text-[#e6edf3] prose-p:text-[#7d8590] prose-p:leading-relaxed prose-strong:text-[#e6edf3] prose-code:text-[#79c0ff] prose-code:bg-[#161b22] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-pre:bg-[#161b22] prose-pre:border prose-pre:border-[#30363d] prose-a:text-[#58a6ff] prose-li:text-[#7d8590] **:wrap-break-word **:whitespace-normal">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 rehypePlugins={[rehypeRaw, rehypeHighlight]}

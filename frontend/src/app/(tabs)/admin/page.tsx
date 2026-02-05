@@ -11,6 +11,7 @@ import {
   FileText,
   Users,
   BarChart3,
+  Search,
   LayoutDashboard,
   MessageSquare,
 } from "lucide-react";
@@ -91,14 +92,27 @@ export default function AdminPage() {
   const [success, setSuccess] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [tempSearchQuery, setTempSearchQuery] = useState("");
   const [page, setPage] = useState(0);
   const pageSize = 50;
 
   // Reset search and page on tab change
   useEffect(() => {
     setSearchQuery("");
+    setTempSearchQuery("");
     setPage(0);
   }, [activeTab]);
+
+  const handleSearch = () => {
+    setSearchQuery(tempSearchQuery);
+    setPage(0);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      handleSearch();
+    }
+  };
 
   // Fetch stats
   const { data: stats, isLoading: statsLoading } = useQuery<Stats>({
@@ -695,39 +709,23 @@ export default function AdminPage() {
 
               {/* Papers List */}
               <div className="p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-lg font-semibold">
-                    Papers ({papers?.length || 0})
-                  </h2>
-
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="Search papers..."
-                      value={searchQuery}
-                      onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                        setSearchQuery(e.target.value);
-                        setPage(0); // Reset page on search
-                      }}
-                      className="px-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                    <div className="flex gap-1">
+                <div className="flex items-center mb-3">
+                  <div className="flex-1 flex gap-2">
+                    <div className="flex-1 flex items-center gap-2">
+                      <input
+                        type="text"
+                        placeholder="Search papers..."
+                        value={tempSearchQuery}
+                        onChange={(e) => setTempSearchQuery(e.target.value)}
+                        onKeyDown={handleKeyDown}
+                        className="w-full px-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
                       <button
-                        onClick={() => setPage(Math.max(0, page - 1))}
-                        disabled={page === 0}
-                        className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                        onClick={handleSearch}
+                        className="p-1.5 bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+                        title="Search"
                       >
-                        Prev
-                      </button>
-                      <span className="px-2 py-1.5 text-sm text-gray-400">
-                        Pg {page + 1}
-                      </span>
-                      <button
-                        onClick={() => setPage(page + 1)}
-                        disabled={!papers || papers.length < pageSize}
-                        className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
-                      >
-                        Next
+                        <Search className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -819,6 +817,27 @@ export default function AdminPage() {
                       No papers found. Add papers using arXiv ID above.
                     </div>
                   )}
+
+                  {/* Pagination Controls */}
+                  <div className="flex justify-center gap-2 mt-4 pt-4 border-t border-gray-800">
+                    <button
+                      onClick={() => setPage(Math.max(0, page - 1))}
+                      disabled={page === 0}
+                      className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                    >
+                      Prev
+                    </button>
+                    <span className="px-2 py-1.5 text-sm text-gray-400">
+                      Page {page + 1}
+                    </span>
+                    <button
+                      onClick={() => setPage(page + 1)}
+                      disabled={!papers || papers.length < pageSize}
+                      className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                    >
+                      Next
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -829,36 +848,23 @@ export default function AdminPage() {
             <div className="space-y-6">
               {/* User Management Section */}
               <div className="p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-lg font-semibold">Manage Users</h2>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="Search users..."
-                      value={searchQuery}
-                      onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                        setSearchQuery(e.target.value);
-                        setPage(0);
-                      }}
-                      className="px-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                    <div className="flex gap-1">
+                <div className="flex items-center mb-3">
+                  <div className="flex-1 flex gap-2">
+                    <div className="flex-1 flex items-center gap-2">
+                      <input
+                        type="text"
+                        placeholder="Search users..."
+                        value={tempSearchQuery}
+                        onChange={(e) => setTempSearchQuery(e.target.value)}
+                        onKeyDown={handleKeyDown}
+                        className="w-full px-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
                       <button
-                        onClick={() => setPage(Math.max(0, page - 1))}
-                        disabled={page === 0}
-                        className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                        onClick={handleSearch}
+                        className="p-1.5 bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+                        title="Search"
                       >
-                        Prev
-                      </button>
-                      <span className="px-2 py-1.5 text-sm text-gray-400">
-                        Pg {page + 1}
-                      </span>
-                      <button
-                        onClick={() => setPage(page + 1)}
-                        disabled={!users || users.length < pageSize}
-                        className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
-                      >
-                        Next
+                        <Search className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -931,6 +937,27 @@ export default function AdminPage() {
                       No users found.
                     </div>
                   )}
+
+                  {/* Pagination Controls */}
+                  <div className="flex justify-center gap-2 mt-4 pt-4 border-t border-gray-800">
+                    <button
+                      onClick={() => setPage(Math.max(0, page - 1))}
+                      disabled={page === 0}
+                      className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                    >
+                      Prev
+                    </button>
+                    <span className="px-2 py-1.5 text-sm text-gray-400">
+                      Page {page + 1}
+                    </span>
+                    <button
+                      onClick={() => setPage(page + 1)}
+                      disabled={!users || users.length < pageSize}
+                      className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                    >
+                      Next
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1009,38 +1036,23 @@ export default function AdminPage() {
 
               {/* Podcasts List */}
               <div className="p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-lg font-semibold">
-                    Podcasts ({podcasts?.length || 0})
-                  </h2>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="Search podcasts..."
-                      value={searchQuery}
-                      onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                        setSearchQuery(e.target.value);
-                        setPage(0);
-                      }}
-                      className="px-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                    <div className="flex gap-1">
+                <div className="flex items-center mb-3">
+                  <div className="flex-1 flex gap-2">
+                    <div className="flex-1 flex items-center gap-2">
+                      <input
+                        type="text"
+                        placeholder="Search podcasts..."
+                        value={tempSearchQuery}
+                        onChange={(e) => setTempSearchQuery(e.target.value)}
+                        onKeyDown={handleKeyDown}
+                        className="w-full px-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
                       <button
-                        onClick={() => setPage(Math.max(0, page - 1))}
-                        disabled={page === 0}
-                        className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                        onClick={handleSearch}
+                        className="p-1.5 bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+                        title="Search"
                       >
-                        Prev
-                      </button>
-                      <span className="px-2 py-1.5 text-sm text-gray-400">
-                        Pg {page + 1}
-                      </span>
-                      <button
-                        onClick={() => setPage(page + 1)}
-                        disabled={!podcasts || podcasts.length < pageSize}
-                        className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
-                      >
-                        Next
+                        <Search className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -1108,6 +1120,27 @@ export default function AdminPage() {
                       No podcasts found.
                     </div>
                   )}
+
+                  {/* Pagination Controls */}
+                  <div className="flex justify-center gap-2 mt-4 pt-4 border-t border-gray-800">
+                    <button
+                      onClick={() => setPage(Math.max(0, page - 1))}
+                      disabled={page === 0}
+                      className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                    >
+                      Prev
+                    </button>
+                    <span className="px-2 py-1.5 text-sm text-gray-400">
+                      Page {page + 1}
+                    </span>
+                    <button
+                      onClick={() => setPage(page + 1)}
+                      disabled={!podcasts || podcasts.length < pageSize}
+                      className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                    >
+                      Next
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1231,38 +1264,23 @@ export default function AdminPage() {
 
               {/* Communities List */}
               <div className="p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-lg font-semibold">
-                    Communities ({communities?.length || 0})
-                  </h2>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="Search communities..."
-                      value={searchQuery}
-                      onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                        setSearchQuery(e.target.value);
-                        setPage(0);
-                      }}
-                      className="px-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                    <div className="flex gap-1">
+                <div className="flex items-center mb-3">
+                  <div className="flex-1 flex gap-2">
+                    <div className="flex-1 flex items-center gap-2">
+                      <input
+                        type="text"
+                        placeholder="Search communities..."
+                        value={tempSearchQuery}
+                        onChange={(e) => setTempSearchQuery(e.target.value)}
+                        onKeyDown={handleKeyDown}
+                        className="w-full px-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
                       <button
-                        onClick={() => setPage(Math.max(0, page - 1))}
-                        disabled={page === 0}
-                        className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                        onClick={handleSearch}
+                        className="p-1.5 bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+                        title="Search"
                       >
-                        Prev
-                      </button>
-                      <span className="px-2 py-1.5 text-sm text-gray-400">
-                        Pg {page + 1}
-                      </span>
-                      <button
-                        onClick={() => setPage(page + 1)}
-                        disabled={!communities || communities.length < pageSize}
-                        className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
-                      >
-                        Next
+                        <Search className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -1326,6 +1344,27 @@ export default function AdminPage() {
                       No communities found. Create one above!
                     </div>
                   )}
+
+                  {/* Pagination Controls */}
+                  <div className="flex justify-center gap-2 mt-4 pt-4 border-t border-gray-800">
+                    <button
+                      onClick={() => setPage(Math.max(0, page - 1))}
+                      disabled={page === 0}
+                      className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                    >
+                      Prev
+                    </button>
+                    <span className="px-2 py-1.5 text-sm text-gray-400">
+                      Page {page + 1}
+                    </span>
+                    <button
+                      onClick={() => setPage(page + 1)}
+                      disabled={!communities || communities.length < pageSize}
+                      className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-lg text-sm transition-colors"
+                    >
+                      Next
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

@@ -63,9 +63,9 @@ export function SearchResultSection({
         layout === "grid" 
           ? `grid gap-3 ${gridCols === 2 ? "grid-cols-2" : "grid-cols-3"}` 
           : layout === "horizontal-single"
-          ? "flex gap-3 overflow-x-auto pb-4 px-4 scrollbar-hide snap-x"
+          ? "grid grid-rows-1 grid-flow-col auto-cols-[40%] sm:auto-cols-[25%] md:auto-cols-[18%] gap-3 overflow-x-auto pb-4 px-4 scrollbar-hide snap-x"
           : layout === "horizontal-double"
-          ? "grid grid-rows-2 grid-flow-col auto-cols-[85%] sm:auto-cols-[45%] md:auto-cols-[30%] gap-3 overflow-x-auto pb-4 px-4 scrollbar-hide snap-x"
+          ? "grid grid-rows-2 grid-flow-col auto-cols-[45%] sm:auto-cols-[25%] md:auto-cols-[18%] gap-3 overflow-x-auto pb-4 px-4 scrollbar-hide snap-x"
           : "flex flex-col gap-2 px-4"
       )}>
         {children}

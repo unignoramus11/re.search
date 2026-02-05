@@ -171,10 +171,11 @@ export const metadata: Metadata = {
     locale: "en_US",
     images: [
       {
-        url: "/android-icon-192x192.png",
-        width: 192,
-        height: 192,
+        url: "/logo.png",
+        width: "1024",
+        height: "1024",
         alt: "re.search Logo",
+        type: "image/png",
       },
     ],
   },
@@ -187,7 +188,7 @@ export const metadata: Metadata = {
       template: APP_TITLE_TEMPLATE,
     },
     description: APP_DESCRIPTION,
-    images: ["/android-icon-192x192.png"],
+    images: ["/logo.png"],
   },
 
   // Robots & Indexing

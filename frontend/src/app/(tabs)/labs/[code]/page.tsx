@@ -203,10 +203,10 @@ export default function LabPage({ params }: LabPageProps) {
                   title={paper.title}
                   category={paper.primary_category?.code || "Research"}
                   authors={paper.authors}
-                  publishedDate={paper.published_date}
+                  publishedDate={paper.published_date || undefined}
                   url={paper.url || ""}
                   postId={paper.post_id}
-                  imageUrl={paper.post_image_url}
+                  imageUrl={paper.post_image_url || undefined}
                 />
               ))}
             </div>

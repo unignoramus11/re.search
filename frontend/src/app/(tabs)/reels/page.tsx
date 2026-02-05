@@ -244,7 +244,10 @@ export default function ReelsPage() {
               {reels && currentIndex + 1 < reels.length && (
                 <SwipeableReel
                   key={reels[currentIndex + 1].id}
-                  data={reels[currentIndex + 1]}
+                  data={{
+                    ...reels[currentIndex + 1],
+                    caption: reels[currentIndex + 1].caption || undefined,
+                  }}
                   onSwipe={() => {}}
                   isFront={false}
                   isMuted={isMuted}
@@ -256,7 +259,10 @@ export default function ReelsPage() {
               {reels && currentIndex < reels.length && (
                 <SwipeableReel
                   key={reels[currentIndex].id}
-                  data={reels[currentIndex]}
+                  data={{
+                    ...reels[currentIndex],
+                    caption: reels[currentIndex].caption || undefined,
+                  }}
                   onSwipe={handleSwipe}
                   isFront={true}
                   isMuted={isMuted}

@@ -330,7 +330,7 @@ export default function PodcastsPage() {
                   : `${process.env.NEXT_PUBLIC_BASE_PATH || ""}${currentPodcast.audio_url}`
                 : undefined
             }
-            transcript={currentPodcast.transcript_json}
+            transcript={currentPodcast.transcript_json || undefined}
             duration={currentPodcast.duration ?? undefined}
             isPlaying={isPlaying}
             onPlayPause={() => setIsPlaying(!isPlaying)}

@@ -123,7 +123,7 @@ export default function CommunityPage() {
                 key={post.id}
                 title={post.title}
                 content={post.content}
-                author={post.author_username}
+                author={post.author_username || "Unknown"}
                 communityName={post.community_name || ""}
                 upvotes={post.upvotes}
                 downvotes={post.downvotes}

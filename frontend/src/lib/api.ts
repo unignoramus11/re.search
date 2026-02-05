@@ -14,6 +14,63 @@ export function getShareBaseUrl(): string {
 }
 
 // Types for API responses
+// Types for API responses
+
+export interface Category {
+  id?: number;
+  code: string;
+  name: string;
+}
+
+export interface User {
+  id: number;
+  uuid: string;
+  username: string;
+  email: string;
+  hashed_password?: string;
+  full_name?: string | null;
+  role: string;
+  bio?: string | null;
+  profile_pic?: string | null;
+  created_at: string;
+  
+  // Academic profile
+  affiliation?: string | null;
+  research_interests?: string | string[] | null;
+  academic_title?: string | null;
+  
+  // Social links
+  orcid_id?: string | null;
+  google_scholar?: string | null;
+  linkedin?: string | null;
+  twitter?: string | null;
+  github?: string | null;
+  personal_website?: string | null;
+  
+  // Computed/Social counts
+  followers_count?: number;
+  following_count?: number;
+  
+  // Activity tracking
+  posts_liked?: string | string[]; 
+  reels_interaction?: string | Record<string, string>;
+  category_interests?: string | Record<string, number>;
+  papers_viewed?: string | string[];
+  followed_labs?: string | number[];
+  pinned_communities?: string | number[];
+}
+
+export interface Lab {
+  id: number;
+  code: string;
+  name: string;
+  description: string | null;
+  field_of_study: string;
+  website: string | null;
+  image_url: string | null;
+  image_mime_type?: string | null;
+}
+
 export interface Paper {
   id: number;
   uuid: string;
@@ -21,15 +78,68 @@ export interface Paper {
   title: string;
   abstract: string;
   authors: string;
+  url?: string | null;
+  pdf_url?: string | null;
+  published_date?: string | null;
+  
+  // Category info
+  category_code?: string | null;
+  primary_category?: Category;
+  categories?: string | Category[];
+
+  // Lab association
   lab_id: number | null;
-  lab_code: string | null;
-  lab_name: string | null;
-  url?: string;
-  published_date?: string;
-  primary_category?: { code: string; name: string };
-  categories?: { code: string; name: string }[];
+  lab?: Lab;
+  lab_code?: string | null; 
+  lab_name?: string | null; 
+
+  // Content
+  content_tokens?: string | null;
+  created_at?: string;
+
+  // Relations (optional/partial)
   post_id?: number;
   post_image_url?: string;
+  posts?: Post[];
+  podcasts?: Podcast[];
+  reels?: Reel[];
+}
+
+export interface Post {
+  id: number;
+  uuid: string;
+  content: string;
+  image_url: string | null;
+  type: string; 
+  created_at: string;
+  
+  // Slide support
+  slides: CarouselSlide[] | string | null;
+  
+  // Enhanced content
+  attractive_abstract: string | null;
+  
+  // Engagement
+  like_count: number;
+  
+  // Relations
+  user_id?: number | null;
+  author?: User; 
+  
+  paper_id?: number | null;
+  paper?: Paper; 
+  
+  comments?: Comment[];
+}
+
+export interface Comment {
+  id: number;
+  content: string;
+  created_at: string;
+  user_id: number;
+  user?: User;
+  post_id: number;
+  post?: Post;
 }
 
 export interface CarouselSlide {
@@ -38,108 +148,77 @@ export interface CarouselSlide {
   image_url?: string;
 }
 
-export interface Stats {
-  total_papers: number;
-  total_users: number;
-  total_posts: number;
-  total_reels: number;
-  total_podcasts: number;
-}
-
-export interface User {
+export interface Podcast {
   id: number;
-  username: string;
-  email: string;
-  full_name?: string | null;
-  role: string;
-  bio?: string | null;
-  profile_pic?: string | null;
-  joined_at?: string;
-  affiliation?: string | null;
-  academic_title?: string | null;
-  orcid_id?: string | null;
-  google_scholar?: string | null;
-  linkedin?: string | null;
-  twitter?: string | null;
-  github?: string | null;
-  personal_website?: string | null;
-  research_interests?: string | string[] | null;
-  followers_count?: number;
-  following_count?: number;
-}
-
-export interface Post {
-  id: number;
-  uuid: string;
-  content: string;
-  image_url: string | null;
-  slides: CarouselSlide[] | string | null;
-  attractive_abstract: string | null;
-  like_count: number;
-  type: string;
+  uuid?: string;
+  
+  title: string;
+  description: string;
+  script?: string;
+  audio_url: string | null;
+  transcript_json?: string | null;
+  duration: number | null;
   created_at: string;
-  paper?: {
-    id: number;
-    uuid: string;
-    arxiv_id: string;
-    title: string;
-    authors: string;
-    abstract: string;
-    url: string | null;
-    pdf_url: string | null;
-    category_code: string | null;
-    categories?: string;
-    lab?: {
-      id: number;
-      code: string;
-      name: string;
-      image_url?: string;
-      field_of_study?: string;
-    };
-  };
-  author?: {
-    id: number;
-    username: string;
-    full_name: string | null;
-    profile_pic: string | null;
-  };
-  comments?: any[];
+  
+  // Relations
+  paper_id?: number | null;
+  paper?: Paper;
+  
+  // Legacy/Frontend fields
+  arxiv_id?: string; 
+  paper_url?: string | null;
+  lab_name?: string;
 }
 
 export interface Reel {
   id: number;
-  arxiv_id: string;
-  title: string;
-  abstract: string;
-  video_url: string;
-  thumbnail_url: string;
-  status: string;
+  uuid: string;
+  
+  video_url: string | null;
+  thumbnail_url: string | null;
+  caption?: string | null;
+  script?: string | null;
+  created_at: string;
+  
+  // Generation tracking
+  status: string; 
+  generation_mode?: string; 
+  error_message?: string | null;
+  duration?: number | null;
+  
+  // Engagement
   like_count: number;
   dislike_count: number;
-  created_at: string;
+  
+  // Relations
+  paper_id?: number | null;
+  paper?: Paper;
+  user_id?: number | null;
+  
+  // Frontend/Legacy
+  arxiv_id?: string | null;
 }
 
-export interface Podcast {
-  id: number;
-  arxiv_id: string;
-  title: string;
-  description: string;
-  audio_url: string;
-  paper_url: string | null;
-  duration: number | null;
-  transcript_json?: string;
-  created_at: string;
-  lab_name?: string;
-}
+// Community Models
 
 export interface Community {
   id: number;
   name: string;
   display_name: string;
   description: string;
-  research_field: string;
+  icon_url?: string | null;
+  color?: string | null;
+  banner_url?: string | null;
   member_count: number;
-  color?: string;
+  created_at?: string;
+  
+  research_field?: string;
+  tags?: string | string[]; 
+  rules?: string | string[]; 
+  
+  creator_id?: number | null;
+  
+  // Frontend props
   user_role?: string;
   joined_at?: string;
 }
@@ -148,41 +227,142 @@ export interface MyCommunity extends Community {
   user_role: string;
 }
 
+export interface Topic {
+  id: number;
+  name: string;
+  description: string;
+  color: string;
+  icon?: string | null;
+  community_id: number;
+}
+
 export interface Discussion {
   id: number;
   title: string;
   content: string;
-  community_id: number;
-  author_id: number;
-  author_username: string;
-  type: string;
+  created_at: string;
+  updated_at?: string;
+  
+  // Engagement
   upvotes: number;
   downvotes: number;
-  comment_count: number;
-  reply_count?: number;
-  discussion_type?: string;
-  community_name?: string;
-  community_color?: string;
+  views?: number;
   is_pinned?: boolean;
   is_locked?: boolean;
-  created_at: string;
+  
+  // Meta
+  discussion_type?: string; 
+  
+  // Relations
+  author_id: number;
+  author_username?: string; 
+  
+  community_id: number;
+  community_name?: string; 
+  community_color?: string; 
+  
+  topic_id?: number | null;
+  paper_id?: number | null;
+  
+  // Activity/Frontend
+  comment_count?: number; 
+  reply_count?: number; 
   user_vote?: "up" | "down" | null;
 }
 
-export interface Reply {
+export type DiscussionReply = {
   id: number;
   content: string;
-  discussion_id: number;
+  created_at: string;
+  updated_at?: string;
+  
+  upvotes: number;
+  downvotes: number;
+  
   author_id: number;
-  author_username: string;
+  author_username?: string;
+  
+  discussion_id: number;
+  
   parent_reply_id: number | null;
-  replies?: Reply[];
+  replies?: DiscussionReply[];
+}
+
+// Alias for compatibility
+export type Reply = DiscussionReply; 
+
+export interface Vote {
+  id: number;
+  user_id: number;
+  target_id: number;
+  target_type: string; 
+  value: number;
   created_at: string;
 }
 
-export interface Category {
-  code: string;
-  name: string;
+export interface CollaborationRequest {
+  id: number;
+  title: string;
+  description: string;
+  research_field: string;
+  required_skills?: string | string[];
+  project_type: string;
+  duration?: string | null;
+  status: string;
+  created_at: string;
+  
+  creator_id: number;
+  community_id?: number | null;
+  
+  contact_method?: string | null;
+  contact_value?: string | null;
+}
+
+export interface CommunityMembership {
+  id: number;
+  user_id: number;
+  community_id: number;
+  joined_at: string;
+  role: string;
+}
+
+export interface UserFollowing {
+  id: number;
+  follower_id: number;
+  followed_id: number;
+  followed_at: string;
+  relationship_type: string;
+}
+
+export interface UserActivity {
+  id: number;
+  user_id: number;
+  activity_type: string;
+  activity_data: string | Record<string, unknown>;
+  created_at: string;
+  reference_id?: number | null;
+  community_id?: number | null;
+}
+
+export interface Notification {
+  id: number;
+  user_id: number;
+  sender_id: number;
+  notification_type: string;
+  title: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+  reference_id?: number | null;
+  reference_type?: string | null;
+}
+
+export interface Stats {
+  total_papers: number;
+  total_users: number;
+  total_posts: number;
+  total_reels: number;
+  total_podcasts: number;
 }
 
 export interface SystemStats {
@@ -209,16 +389,6 @@ export interface TopUser {
   email: string;
   total_interactions: number;
   categories_engaged: number;
-}
-
-export interface Lab {
-  id: number;
-  code: string;
-  name: string;
-  description: string | null;
-  field_of_study: string;
-  website: string | null;
-  image_url: string | null;
 }
 
 interface ScanCategoriesRequest {

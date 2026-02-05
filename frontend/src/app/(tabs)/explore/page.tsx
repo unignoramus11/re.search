@@ -14,7 +14,7 @@ import {
   Sparkles,
   FlaskConical,
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, Paper, User } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { useInView } from "framer-motion";
@@ -151,8 +151,15 @@ function CategorySearchResults({
                   content={itemObj.content as string}
                   likeCount={itemObj.like_count as number}
                   imageUrl={itemObj.image_url as string | undefined}
-                  paper={itemObj.paper}
-                  author={itemObj.author}
+                  paper={itemObj.paper as Paper | undefined}
+                  author={
+                    itemObj.author
+                      ? {
+                          ...(itemObj.author as User),
+                          full_name: (itemObj.author as User).full_name || undefined,
+                        }
+                      : undefined
+                  }
                 />
               );
             case "reels":
@@ -164,7 +171,7 @@ function CategorySearchResults({
                   thumbnailUrl={itemObj.thumbnail_url as string | undefined}
                   likeCount={itemObj.like_count as number}
                   dislikeCount={itemObj.dislike_count as number}
-                  paper={itemObj.paper}
+                  paper={itemObj.paper as Paper | undefined}
                 />
               );
             case "podcasts":
@@ -175,19 +182,26 @@ function CategorySearchResults({
                   title={itemObj.title as string}
                   description={itemObj.description as string | undefined}
                   duration={itemObj.duration as number | undefined}
-                  paper={itemObj.paper}
+                  paper={itemObj.paper as Paper | undefined}
                 />
               );
             case "users":
               return (
                 <SearchUserCard
                   key={itemObj.id}
+                  id={itemObj.id as number}
                   username={itemObj.username as string}
                   fullName={itemObj.full_name as string | undefined}
                   bio={itemObj.bio as string | undefined}
                   profilePic={itemObj.profile_pic as string | undefined}
                   affiliation={itemObj.affiliation as string | undefined}
-                  researchInterests={itemObj.research_interests}
+                  researchInterests={
+                    Array.isArray(itemObj.research_interests)
+                      ? itemObj.research_interests.join(", ")
+                      : typeof itemObj.research_interests === "string"
+                        ? itemObj.research_interests
+                        : undefined
+                  }
                   followersCount={itemObj.followers_count as number}
                 />
               );
@@ -195,6 +209,7 @@ function CategorySearchResults({
               return (
                 <SearchCommunityCard
                   key={itemObj.id}
+                  id={itemObj.id as number}
                   name={itemObj.name as string}
                   displayName={itemObj.display_name as string}
                   description={itemObj.description as string}
@@ -327,9 +342,16 @@ export default function ExplorePage() {
                 id={post.id}
                 content={post.content}
                 likeCount={post.like_count}
-                imageUrl={post.image_url}
+                imageUrl={post.image_url || undefined}
                 paper={post.paper}
-                author={post.author}
+                author={
+                  post.author
+                    ? {
+                        ...post.author,
+                        full_name: post.author.full_name || undefined,
+                      }
+                    : undefined
+                }
               />
             ))}
           </SearchResultSection>
@@ -348,9 +370,9 @@ export default function ExplorePage() {
               <SearchReelCard
                 key={reel.id}
                 id={reel.id}
-                caption={reel.caption}
-                videoUrl={reel.video_url}
-                thumbnailUrl={reel.thumbnail_url}
+                caption={reel.caption || undefined}
+                videoUrl={reel.video_url || undefined}
+                thumbnailUrl={reel.thumbnail_url || undefined}
                 likeCount={reel.like_count}
                 dislikeCount={reel.dislike_count}
                 paper={reel.paper}
@@ -374,8 +396,8 @@ export default function ExplorePage() {
                 id={podcast.id}
                 title={podcast.title}
                 description={podcast.description}
-                duration={podcast.duration}
-                audioUrl={podcast.audio_url}
+                duration={podcast.duration || undefined}
+                // audioUrl={podcast.audio_url} // Not supported by component currently
                 paper={podcast.paper}
               />
             ))}
@@ -396,11 +418,15 @@ export default function ExplorePage() {
                 key={user.id}
                 id={user.id}
                 username={user.username}
-                fullName={user.full_name}
-                bio={user.bio}
-                profilePic={user.profile_pic}
-                affiliation={user.affiliation}
-                researchInterests={user.research_interests}
+                fullName={user.full_name || undefined}
+                bio={user.bio || undefined}
+                profilePic={user.profile_pic || undefined}
+                affiliation={user.affiliation || undefined}
+                researchInterests={
+                  Array.isArray(user.research_interests)
+                    ? user.research_interests.join(", ")
+                    : user.research_interests || undefined
+                }
                 followersCount={user.followers_count}
               />
             ))}
@@ -423,9 +449,9 @@ export default function ExplorePage() {
                 name={community.name}
                 displayName={community.display_name}
                 description={community.description}
-                iconUrl={community.icon_url}
+                iconUrl={community.icon_url || undefined}
                 memberCount={community.member_count}
-                researchField={community.research_field}
+                researchField={community.research_field || undefined}
               />
             ))}
           </SearchResultSection>
@@ -448,7 +474,7 @@ export default function ExplorePage() {
                 content={discussion.content}
                 upvotes={discussion.upvotes}
                 downvotes={discussion.downvotes}
-                views={discussion.views}
+                views={discussion.views || 0}
                 discussionType={discussion.discussion_type}
                 createdAt={discussion.created_at}
                 communityId={discussion.community_id}
@@ -498,8 +524,8 @@ export default function ExplorePage() {
                 name={lab.name}
                 code={lab.code}
                 field={lab.field_of_study}
-                description={lab.description}
-                imageUrl={lab.image_url}
+                description={lab.description || ""}
+                imageUrl={lab.image_url || ""}
               />
             ))}
           </SearchResultSection>

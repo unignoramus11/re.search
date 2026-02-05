@@ -242,7 +242,7 @@ export default function NewPostPage() {
               "px-4 py-2 rounded-md text-sm font-medium transition-all duration-150 flex items-center justify-center gap-2",
               createMutation.isPending || !title.trim() || !content.trim()
                 ? "bg-[#21262d] text-[#484f58] cursor-not-allowed"
-                : "bg-[#238636] text-white hover:bg-[#2ea043] hover:scale-105 active:scale-95 hover:shadow-lg hover:shadow-[#238636]/20",
+                : "bg-white text-black hover:bg-white/90 hover:scale-105 active:scale-95 hover:shadow-lg hover:shadow-white/10",
             )}
           >
             {createMutation.isPending ? (

@@ -499,7 +499,7 @@ export default function PostDetailPage() {
                     "px-3 py-2 rounded-md transition-all duration-150 flex items-center justify-center",
                     !commentText.trim()
                       ? "bg-[#21262d] text-[#484f58] cursor-not-allowed"
-                      : "bg-[#238636] text-white hover:bg-[#2ea043] hover:scale-110 active:scale-95 hover:shadow-lg hover:shadow-[#238636]/20",
+                      : "bg-white text-black hover:bg-white/90 hover:scale-110 active:scale-95 hover:shadow-lg hover:shadow-white/10",
                   )}
                 >
                   <Send className="w-4 h-4" />

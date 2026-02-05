@@ -102,7 +102,7 @@ export default function CommunityPage() {
           className={cn(
             "p-3 rounded-lg shadow-lg transition-all duration-150 active:scale-95 border",
             selectedTag || showFilters
-              ? "bg-[#238636] text-white border-[#238636] hover:bg-[#2ea043]"
+              ? "bg-white text-black border-white hover:bg-white/90"
               : "bg-[#21262d] text-[#e6edf3] border-[#30363d] hover:bg-[#30363d] hover:border-[#484f58]",
           )}
         >

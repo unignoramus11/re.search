@@ -477,20 +477,17 @@ export default function CommunityDetailPage() {
                 {members?.map((member) => (
                   <div
                     key={member.id}
-                    className="flex items-center justify-between bg-[#0d1117] rounded-md px-3 py-2.5 border border-[#21262d]"
+                    className="flex items-center justify-between border-b border-[#21262d] last:border-0 px-1 py-3 hover:bg-[#161b22] transition-colors"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-linear-to-br from-[#3fb950] to-[#58a6ff] flex items-center justify-center text-white text-xs font-bold">
-                        {member.username[0].toUpperCase()}
-                      </div>
-                      <div>
-                        <p className="text-sm text-[#e6edf3]">
-                          {member.username}
-                        </p>
-                        <p className="text-xs text-[#7d8590]">
-                          {member.full_name || "Member"}
-                        </p>
-                      </div>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-medium text-sm text-[#e6edf3] truncate">
+                        {member.username}
+                      </span>
+                      {member.full_name && (
+                        <span className="text-xs text-[#7d8590] truncate">
+                          {member.full_name}
+                        </span>
+                      )}
                     </div>
 
                     {userRole === "admin" || isSuperAdmin ? (
@@ -503,7 +500,7 @@ export default function CommunityDetailPage() {
                           })
                         }
                         disabled={updateRoleMutation.isPending}
-                        className="bg-[#0d1117] border border-[#30363d] rounded-md px-2 py-1.5 text-xs text-[#e6edf3] focus:outline-none focus:border-[#58a6ff]"
+                        className="bg-[#0d1117] border border-[#30363d] rounded-md px-2 py-1 text-xs text-[#e6edf3] focus:outline-none focus:border-[#58a6ff] hover:bg-[#21262d] transition-colors cursor-pointer"
                       >
                         <option value="member">Member</option>
                         <option value="moderator">Moderator</option>
@@ -512,7 +509,7 @@ export default function CommunityDetailPage() {
                     ) : (
                       <span
                         className={cn(
-                          "px-2 py-1 rounded-md text-xs font-medium border",
+                          "px-2 py-0.5 rounded-full text-[10px] font-medium border uppercase tracking-wide",
                           member.role === "admin"
                             ? "bg-[#a371f7]/10 text-[#a371f7] border-[#a371f7]/30"
                             : member.role === "moderator"
@@ -552,7 +549,7 @@ export default function CommunityDetailPage() {
 
           <button
             onClick={handleCreatePost}
-            className="ml-auto text-white px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-150 flex items-center gap-1.5 bg-[#238636] hover:bg-[#2ea043] active:scale-95"
+            className="ml-auto text-black px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-150 flex items-center gap-1.5 bg-white hover:bg-white/90 active:scale-95"
           >
             <Plus className="w-3.5 h-3.5" />
             New discussion
@@ -612,7 +609,7 @@ export default function CommunityDetailPage() {
           className={cn(
             "p-3 rounded-lg shadow-lg transition-all duration-150 active:scale-95 border",
             selectedTag || showFilters
-              ? "bg-[#238636] text-white border-[#238636] hover:bg-[#2ea043]"
+              ? "bg-white text-black border-white hover:bg-white/90"
               : "bg-[#21262d] text-[#e6edf3] border-[#30363d] hover:bg-[#30363d] hover:border-[#484f58]",
           )}
         >
@@ -665,7 +662,7 @@ export default function CommunityDetailPage() {
                 </p>
                 <button
                   onClick={handleCreatePost}
-                  className="mt-4 text-white px-4 py-2 rounded-md text-sm font-medium transition-all bg-[#238636] hover:bg-[#2ea043] active:scale-95"
+                  className="mt-4 text-black px-4 py-2 rounded-md text-sm font-medium transition-all bg-white hover:bg-white/90 active:scale-95"
                 >
                   Create the first discussion
                 </button>

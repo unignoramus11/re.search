@@ -280,8 +280,10 @@ class ApiClient {
     getById: (id: number) => this.request<Lab>(`/api/labs/${id}`),
     getByCode: (code: string) => this.request<Lab>(`/api/labs/code/${code}`),
     getPapers: (id: number) => this.request<any[]>(`/api/labs/${id}/papers`),
-    getPapersByCode: (code: string) =>
-      this.request<any[]>(`/api/labs/code/${code}/papers`),
+    getPapersByCode: (code: string, limit: number = 10, offset: number = 0) =>
+      this.request<any[]>(
+        `/api/labs/code/${code}/papers?limit=${limit}&offset=${offset}`,
+      ),
   };
 
   // ArXiv endpoints (with new scan and add paper endpoints)

@@ -1,7 +1,7 @@
 "use client";
 
-import { use } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { use, useRef, useCallback } from "react";
+import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import {
   FlaskConical,
   Loader2,
@@ -36,11 +36,45 @@ export default function LabPage({ params }: LabPageProps) {
     retry: false,
   });
 
-  const { data: papers, isLoading: papersLoading } = useQuery({
+  const {
+    data: papersData,
+    isLoading: papersLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
     queryKey: ["lab-papers", code],
-    queryFn: () => api.labs.getPapersByCode(code),
+    queryFn: ({ pageParam = 0 }) => {
+      const limit = 10;
+      return api.labs.getPapersByCode(code, limit, pageParam as number);
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      const limit = 10;
+      if (lastPage.length < limit) return undefined;
+      return allPages.length * limit;
+    },
     enabled: !!lab,
   });
+
+  // Flatten pages into a single array
+  const papers = papersData?.pages.flatMap((page) => page) || [];
+
+  // Intersection Observer for infinite scrolling
+  const observer = useRef<IntersectionObserver | null>(null);
+  const lastPaperElementRef = useCallback(
+    (node: HTMLDivElement) => {
+      if (papersLoading || isFetchingNextPage) return;
+      if (observer.current) observer.current.disconnect();
+      observer.current = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting && hasNextPage) {
+          fetchNextPage();
+        }
+      });
+      if (node) observer.current.observe(node);
+    },
+    [papersLoading, isFetchingNextPage, hasNextPage, fetchNextPage],
+  );
 
   if (labLoading) {
     return (
@@ -146,7 +180,7 @@ export default function LabPage({ params }: LabPageProps) {
           </div>
           {papers && papers.length > 0 && (
             <span className="text-sm text-ig-secondary">
-              {papers.length} {papers.length === 1 ? "paper" : "papers"}
+              {papers.length}+ papers
             </span>
           )}
         </div>
@@ -157,20 +191,45 @@ export default function LabPage({ params }: LabPageProps) {
             <p className="text-sm">Loading papers...</p>
           </div>
         ) : papers && papers.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {papers.map((paper: any) => (
-              <PaperGridItem
-                key={paper.id}
-                title={paper.title}
-                category={paper.primary_category?.code || "Research"}
-                authors={paper.authors}
-                publishedDate={paper.published_date}
-                url={paper.url}
-                postId={paper.post_id}
-                imageUrl={paper.post_image_url}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {papers.map((paper: any, index: number) => {
+                if (papers.length === index + 1) {
+                  return (
+                    <div ref={lastPaperElementRef} key={paper.id}>
+                      <PaperGridItem
+                        title={paper.title}
+                        category={paper.primary_category?.code || "Research"}
+                        authors={paper.authors}
+                        publishedDate={paper.published_date}
+                        url={paper.url}
+                        postId={paper.post_id}
+                        imageUrl={paper.post_image_url}
+                      />
+                    </div>
+                  );
+                } else {
+                  return (
+                    <PaperGridItem
+                      key={paper.id}
+                      title={paper.title}
+                      category={paper.primary_category?.code || "Research"}
+                      authors={paper.authors}
+                      publishedDate={paper.published_date}
+                      url={paper.url}
+                      postId={paper.post_id}
+                      imageUrl={paper.post_image_url}
+                    />
+                  );
+                }
+              })}
+            </div>
+            {isFetchingNextPage && (
+              <div className="flex justify-center py-4">
+                <Loader2 className="w-6 h-6 animate-spin text-ig-secondary" />
+              </div>
+            )}
+          </>
         ) : (
           <div className="flex flex-col items-center justify-center py-20 text-ig-secondary bg-ig-elevated rounded-xl border border-ig-stroke">
             <FileText className="w-12 h-12 mb-4 text-ig-secondary/50" />

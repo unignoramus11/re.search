@@ -344,7 +344,7 @@ export default function CommunityDetailPage() {
   );
 
   return (
-    <div className="min-h-full bg-[#010409] pb-20">
+    <div className="min-h-full bg-[#010409] pb-20 md:pb-0">
       {/* GitHub-style Header */}
       <div className="sticky top-0 z-20 bg-[#010409]/95 backdrop-blur-sm border-b border-[#21262d]">
         <div className="px-4 py-3 flex items-center gap-3 max-w-3xl mx-auto">
@@ -535,7 +535,7 @@ export default function CommunityDetailPage() {
         )}
 
       {/* Sort Controls + Create Post - GitHub style */}
-      <div className="sticky top-14.25 z-10 bg-[#010409]/95 backdrop-blur-sm border-b border-[#21262d]">
+      <div className="sticky top-19 z-10 bg-[#010409]/95 backdrop-blur-sm border-b border-[#21262d]">
         <div className="px-4 py-2.5 flex items-center gap-2 max-w-3xl mx-auto">
           <div className="flex rounded-md border border-[#30363d] overflow-hidden">
             {["new", "top"].map((sort) => (

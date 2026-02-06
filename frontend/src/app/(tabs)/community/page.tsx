@@ -44,7 +44,7 @@ export default function CommunityPage() {
   );
 
   return (
-    <div className="min-h-full bg-[#010409] pb-20">
+    <div className="min-h-full bg-[#010409] pb-20 md:pb-0">
       {/* GitHub-style sub-header */}
       <div className="sticky top-0 z-10 bg-[#010409]/95 backdrop-blur-sm border-b border-[#21262d] px-4 py-3">
         <CommunityList showJoined={showJoined} setShowJoined={setShowJoined} />
@@ -58,7 +58,9 @@ export default function CommunityPage() {
         {showFilters && (
           <div className="bg-[#161b22] border border-[#30363d] rounded-lg shadow-xl flex flex-col w-40 overflow-hidden animate-in slide-in-from-bottom-2 fade-in duration-200">
             <div className="px-3 py-2 border-b border-[#21262d]">
-              <span className="text-xs font-semibold text-[#7d8590]">Filter by type</span>
+              <span className="text-xs font-semibold text-[#7d8590]">
+                Filter by type
+              </span>
             </div>
             <div className="p-1">
               <button

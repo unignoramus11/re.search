@@ -175,7 +175,7 @@ export default function LabPage({ params }: LabPageProps) {
       </div>
 
       {/* Papers Section */}
-      <div className="max-w-4xl mx-auto px-4 py-6">
+      <div className="max-w-4xl mx-auto p-4">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-2">
             <FileText className="w-5 h-5 text-blue-500" />
@@ -185,7 +185,7 @@ export default function LabPage({ params }: LabPageProps) {
           </div>
           {papers && papers.length > 0 && (
             <span className="text-sm text-ig-secondary">
-              {papers.length}+ papers
+              {papers.length} paper(same)
             </span>
           )}
         </div>
@@ -215,10 +215,10 @@ export default function LabPage({ params }: LabPageProps) {
             {/* Sentinel element for infinite scroll */}
             <div
               ref={observerTarget}
-              className="h-4 w-full flex justify-center py-4 mt-4"
+              className="h-4 w-full flex justify-center py-2"
             >
               {isFetchingNextPage && (
-                <Loader2 className="w-6 h-6 animate-spin text-ig-secondary" />
+                <Loader2 className="w-6 h-6 animate-spin text-ig-secondary py-2 pt-4" />
               )}
             </div>
           </>

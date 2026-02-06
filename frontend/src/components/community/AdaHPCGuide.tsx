@@ -705,7 +705,7 @@ export function AdaHPCGuide() {
       </div>
 
       {/* Content */}
-      <div className="max-w-3xl mx-auto px-4 py-4 pb-6">
+      <div className="max-w-3xl mx-auto p-4">
         {/* Lessons Tab */}
         {activeTab === "lessons" && (
           <div className="space-y-2">

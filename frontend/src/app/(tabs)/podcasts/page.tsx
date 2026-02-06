@@ -81,7 +81,9 @@ export default function PodcastsPage() {
 
       // If we have an initial ID and haven't set the index yet (or it's 0), try to find it
       if (initialPodcastId) {
-        const index = podcasts.findIndex((p) => p.id === Number(initialPodcastId));
+        const index = podcasts.findIndex(
+          (p) => p.id === Number(initialPodcastId),
+        );
         if (index !== -1) {
           setCurrentIndex(index);
         }
@@ -303,7 +305,7 @@ export default function PodcastsPage() {
       </AnimatePresence>
 
       {/* Main Content (Swiper) */}
-      <div className="flex-1 flex flex-col relative z-10">
+      <div className="flex-1 flex flex-col relative z-10 mb-4">
         <AnimatePresence mode="wait">
           <motion.div
             key={currentPodcast.id}
@@ -326,7 +328,7 @@ export default function PodcastsPage() {
       </div>
 
       {/* Bottom Controls */}
-      <div className="z-30 absolute bottom-8 left-0 right-0 px-4 flex justify-center w-full pointer-events-none">
+      <div className="z-30 absolute bottom-[calc(2rem+env(safe-area-inset-bottom))] left-0 right-0 px-4 flex justify-center w-full pointer-events-none">
         <div className="w-full max-w-2xl pointer-events-auto">
           <PodcastPlayer
             id={currentPodcast.id}

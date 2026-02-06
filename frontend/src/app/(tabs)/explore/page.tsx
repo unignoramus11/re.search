@@ -156,7 +156,8 @@ function CategorySearchResults({
                     itemObj.author
                       ? {
                           ...(itemObj.author as User),
-                          full_name: (itemObj.author as User).full_name || undefined,
+                          full_name:
+                            (itemObj.author as User).full_name || undefined,
                         }
                       : undefined
                   }
@@ -499,7 +500,7 @@ export default function ExplorePage() {
     }
 
     return (
-      <div className="pb-2">
+      <div>
         {/* Page Heading */}
         <div className="px-4 pt-2 pb-4">
           <h1 className="text-2xl font-bold text-white">

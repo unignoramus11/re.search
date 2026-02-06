@@ -3,7 +3,14 @@
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, MessageSquare, HelpCircle, Users, Megaphone } from "lucide-react";
+import {
+  ArrowLeft,
+  Loader2,
+  MessageSquare,
+  HelpCircle,
+  Users,
+  Megaphone,
+} from "lucide-react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -59,8 +66,11 @@ export default function NewPostPage() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (data: { title: string; content: string; discussion_type: string }) =>
-      api.discussions.create(community!.id, data),
+    mutationFn: (data: {
+      title: string;
+      content: string;
+      discussion_type: string;
+    }) => api.discussions.create(community!.id, data),
     onSuccess: (data: { id: number }) => {
       router.push(`/community/post/${data.id}`);
     },
@@ -104,7 +114,7 @@ export default function NewPostPage() {
   const selectedType = DISCUSSION_TYPES.find((t) => t.value === discussionType);
 
   return (
-    <div className="min-h-full bg-[#010409] pb-4">
+    <div className="min-h-full bg-[#010409]">
       {/* GitHub-style Header */}
       <div className="sticky top-0 z-20 bg-[#010409]/95 backdrop-blur-sm border-b border-[#21262d]">
         <div className="px-4 py-3 flex items-center gap-3 max-w-3xl mx-auto">
@@ -201,9 +211,7 @@ export default function NewPostPage() {
             className="w-full px-3 py-2.5 bg-[#0d1117] border border-[#30363d] rounded-md text-[#e6edf3] placeholder:text-[#484f58] focus:outline-none focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff] focus:scale-[1.01] transition-all duration-150 text-sm"
           />
           <div className="flex justify-end mt-1.5">
-            <span className="text-xs text-[#7d8590]">
-              {title.length}/300
-            </span>
+            <span className="text-xs text-[#7d8590]">{title.length}/300</span>
           </div>
         </div>
 
@@ -219,9 +227,7 @@ export default function NewPostPage() {
             rows={10}
             className="w-full px-3 py-2.5 bg-[#0d1117] border border-[#30363d] rounded-md text-[#e6edf3] placeholder:text-[#484f58] focus:outline-none focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff] focus:scale-[1.01] transition-all duration-150 resize-none leading-relaxed text-sm"
           />
-          <p className="text-xs text-[#7d8590] mt-1.5">
-            Markdown supported
-          </p>
+          <p className="text-xs text-[#7d8590] mt-1.5">Markdown supported</p>
         </div>
 
         {/* Submit Button */}

@@ -95,11 +95,7 @@ function CommentThread({
   const canDelete = canModerate || isAuthor;
 
   return (
-    <div
-      className={cn(
-        depth > 0 && "ml-4 pl-4 border-l-2 border-[#21262d]",
-      )}
-    >
+    <div className={cn(depth > 0 && "ml-4 pl-4 border-l-2 border-[#21262d]")}>
       <div className="py-3">
         {/* Comment header */}
         <div className="flex items-center gap-2 text-xs mb-2">
@@ -111,9 +107,7 @@ function CommentThread({
             {reply.author_username}
           </Link>
           <span className="text-[#484f58]">·</span>
-          <span className="text-[#7d8590]">
-            {getTimeAgo(reply.created_at)}
-          </span>
+          <span className="text-[#7d8590]">{getTimeAgo(reply.created_at)}</span>
         </div>
 
         {/* Comment content */}
@@ -284,7 +278,9 @@ export default function PostDetailPage() {
       <div className="text-[#e6edf3] p-10 bg-[#010409] min-h-full">
         <div className="max-w-3xl mx-auto text-center py-20">
           <h1 className="text-xl font-semibold mb-2">Discussion not found</h1>
-          <p className="text-[#7d8590]">The discussion you&apos;re looking for doesn&apos;t exist.</p>
+          <p className="text-[#7d8590]">
+            The discussion you&apos;re looking for doesn&apos;t exist.
+          </p>
         </div>
       </div>
     );
@@ -310,7 +306,7 @@ export default function PostDetailPage() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto pb-4">
+      <div className="flex-1 overflow-y-auto">
         {/* Main Post */}
         <div className="border-b border-[#21262d] bg-[#0d1117]">
           <div className="px-4 py-5 max-w-3xl mx-auto">
@@ -372,7 +368,12 @@ export default function PostDetailPage() {
                 rehypePlugins={[rehypeRaw, rehypeHighlight]}
                 components={{
                   a: ({ href, ...props }) => (
-                    <a href={href} target="_blank" rel="noopener noreferrer" {...props} />
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      {...props}
+                    />
                   ),
                 }}
               >
@@ -410,9 +411,7 @@ export default function PostDetailPage() {
         {/* Comments Section */}
         <div className="px-4 py-5 max-w-3xl mx-auto">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-[#e6edf3]">
-              Comments
-            </h2>
+            <h2 className="text-sm font-semibold text-[#e6edf3]">Comments</h2>
             {canModerate && (
               <div className="flex items-center gap-1.5 text-[#3fb950] text-xs">
                 <Shield className="w-3.5 h-3.5" />
@@ -455,7 +454,7 @@ export default function PostDetailPage() {
       </div>
 
       {/* Comment Input - Floating at bottom */}
-      <div className="sticky bottom-3 left-0 right-0 z-40 bg-[#010409] border-t border-[#21262d] px-4 py-3">
+      <div className="sticky bottom-0 left-0 right-0 z-40 bg-[#010409] border-t border-[#21262d] px-4 py-3">
         <div className="max-w-3xl mx-auto">
           {discussion.is_locked ? (
             <div className="flex items-center justify-center gap-2 text-[#7d8590] py-2">

@@ -18,13 +18,12 @@ export function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-0 w-full z-50 bg-black/90 backdrop-blur-xl border-t border-white/5 px-6 pb-3 pt-2 md:absolute md:bottom-0 rounded-t-xl">
+    <nav className="fixed bottom-0 w-full z-50 bg-black/90 backdrop-blur-xl border-t border-white/5 px-6 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:absolute md:bottom-0 rounded-t-xl">
       <div className="flex items-center justify-between relative">
         {NAV_ITEMS.map(({ href, icon: Icon }) => {
           // Use startsWith for routes with sub-pages, exact match for home
-          const isActive = href === "/"
-            ? pathname === "/"
-            : pathname.startsWith(href);
+          const isActive =
+            href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (
             <Link
               key={href}
@@ -41,7 +40,7 @@ export function BottomNav() {
               <Icon
                 className={cn(
                   "w-6 h-6 transition-colors duration-200 z-20",
-                  isActive ? "text-black" : "text-neutral-400 hover:text-white"
+                  isActive ? "text-black" : "text-neutral-400 hover:text-white",
                 )}
                 strokeWidth={isActive ? 2.5 : 2} // Slightly bolder active
               />

@@ -34,7 +34,7 @@ export function SearchResultSection({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
-      className="mb-6"
+      className="mb-3"
     >
       {/* Section Header */}
       <div className="flex items-center justify-between px-4 mb-3">

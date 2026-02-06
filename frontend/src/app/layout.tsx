@@ -5,6 +5,7 @@ import { Toaster } from "sonner";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import { ServiceWorkerProvider } from "@/components/providers/ServiceWorkerProvider";
 import { AuthGuard } from "@/components/providers/AuthGuard";
+import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
 const APP_NAME = "re.search";
 const APP_DEFAULT_TITLE = "re.search";
@@ -233,6 +234,7 @@ export default function RootLayout({
                 <main className="flex-1 w-full h-full overflow-y-auto overflow-x-hidden relative scrollbar-hide bg-black">
                   {children}
                 </main>
+                <InstallPrompt />
                 <Toaster theme="dark" position="top-center" closeButton />
               </AuthGuard>
             </MobileLayoutWrapper>

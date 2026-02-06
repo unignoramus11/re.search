@@ -398,7 +398,7 @@ backup:
 			docker run --rm -u $(shell id -u):$(shell id -g) \
 			-v $(PROJECT_NAME)_sqlite_data:/source:ro \
 			-v "$$(pwd)/$$VERSION_DIR":/backup \
-			alpine sh -c "cp /source/database.db /backup/ && mkdir -p /backup/podcasts && cp -a /source/audio/. /backup/podcasts/ 2>/dev/null || true"; \
+            		alpine sh -c "cp /source/database.db /backup/ && mkdir -p /backup/podcasts && cp -r /source/audio/. /backup/podcasts/ 2>/dev/null || true"; \
 	else \
 		echo -e "$(YELLOW)$(WARN) No database volume found$(NC)"; \
 	fi; \
@@ -407,7 +407,7 @@ backup:
 			docker run --rm -u $(shell id -u):$(shell id -g) \
 			-v $(PROJECT_NAME)_generated_reels:/source:ro \
 			-v "$$(pwd)/$$VERSION_DIR/reels":/backup \
-			alpine sh -c "cp -a /source/. /backup/"; \
+			alpine sh -c "cp -r /source/. /backup/ 2>/dev/null || true"; \
 	fi; \
 	echo -e "$(GREEN)$(CHECK) Backup created: $$VERSION_DIR$(NC)"
 	@$(MAKE) -s backup-cleanup
@@ -440,7 +440,7 @@ restore:
 	docker run --rm \
 		-v "$$(pwd)/$$RESTORE_DIR":/source:ro \
 		-v $(PROJECT_NAME)_sqlite_data:/dest \
-		alpine sh -c "cp /source/database.db /dest/ && mkdir -p /dest/audio && cp -a /source/podcasts/. /dest/audio/ 2>/dev/null || true"; \
+			alpine sh -c "cp /source/database.db /dest/ && mkdir -p /dest/audio && cp -r /source/podcasts/. /dest/audio/ 2>/dev/null || true"; \
 	if [ -d "$$RESTORE_DIR/reels" ]; then \
 		docker volume create $(PROJECT_NAME)_generated_reels 2>/dev/null || true; \
 		docker run --rm \

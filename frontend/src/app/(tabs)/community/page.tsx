@@ -44,7 +44,7 @@ export default function CommunityPage() {
   );
 
   return (
-    <div className="min-h-full bg-[#010409] pb-20 md:pb-0">
+    <div className="min-h-full bg-[#010409] pb-16 md:pb-0">
       {/* GitHub-style sub-header */}
       <div className="sticky top-0 z-10 bg-[#010409]/95 backdrop-blur-sm border-b border-[#21262d] px-4 py-3">
         <CommunityList showJoined={showJoined} setShowJoined={setShowJoined} />

@@ -215,10 +215,10 @@ export default function LabPage({ params }: LabPageProps) {
             {/* Sentinel element for infinite scroll */}
             <div
               ref={observerTarget}
-              className="h-4 w-full flex justify-center py-2"
+              className="h-4 w-full flex justify-center py-4 pt-4"
             >
               {isFetchingNextPage && (
-                <Loader2 className="w-6 h-6 animate-spin text-ig-secondary py-2 pt-4" />
+                <Loader2 className="w-6 h-6 animate-spin text-ig-secondary" />
               )}
             </div>
           </>

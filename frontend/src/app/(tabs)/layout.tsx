@@ -17,8 +17,8 @@ export default function TabsLayout({
     <div className="flex flex-col h-full bg-black">
       <div
         className={cn(
-          "flex-1 overflow-y-auto scrollbar-hide pb-14",
-          !isReelsOrPodcast && "pb-18",
+          "flex-1 overflow-y-auto scrollbar-hide pb-16",
+          !isReelsOrPodcast && "pb-20",
         )}
       >
         {children}

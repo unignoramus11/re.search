@@ -344,7 +344,7 @@ export default function CommunityDetailPage() {
   );
 
   return (
-    <div className="min-h-full bg-[#010409] pb-20 md:pb-0">
+    <div className="min-h-full bg-[#010409] pb-16 md:pb-0">
       {/* GitHub-style Header */}
       <div className="sticky top-0 z-20 bg-[#010409]/95 backdrop-blur-sm border-b border-[#21262d]">
         <div className="px-4 py-3 flex items-center gap-3 max-w-3xl mx-auto">

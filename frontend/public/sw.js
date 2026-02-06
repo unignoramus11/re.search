@@ -9,7 +9,7 @@ const OFFLINE_URL = `${basePath}/offline`;
 // Assets to cache on install
 const PRECACHE_ASSETS = [
   `${basePath}/`,
-  `${basePath}/manifest.json`,
+  `${basePath}/manifest.webmanifest`,
   `${basePath}/favicon.ico`,
   `${basePath}/android-icon-192x192.png`,
   `${basePath}/apple-icon-180x180.png`,

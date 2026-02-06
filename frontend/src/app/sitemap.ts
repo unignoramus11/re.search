@@ -15,6 +15,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1,
     },
     {
+      url: `${fullBaseUrl}/home`,
+      lastModified: new Date(),
+      changeFrequency: "hourly",
+      priority: 1,
+    },
+    {
       url: `${fullBaseUrl}/explore`,
       lastModified: new Date(),
       changeFrequency: "hourly",

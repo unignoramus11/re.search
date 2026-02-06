@@ -383,7 +383,7 @@ export function SwipeableReel({
       )}
 
       {/* UI Overlay */}
-      <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 via-black/40 to-transparent px-6 pt-20 pb-[calc(2rem+env(safe-area-inset-bottom))] pointer-events-auto">
+      <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 via-black/40 to-transparent px-6 pt-20 pb-8 pointer-events-auto">
         <div className="flex items-end justify-between">
           <div className="flex-1 mr-4">
             <div

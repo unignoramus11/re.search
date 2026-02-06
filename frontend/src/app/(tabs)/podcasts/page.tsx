@@ -328,7 +328,7 @@ export default function PodcastsPage() {
       </div>
 
       {/* Bottom Controls */}
-      <div className="z-30 absolute bottom-[calc(2rem+env(safe-area-inset-bottom))] left-0 right-0 px-4 flex justify-center w-full pointer-events-none">
+      <div className="z-30 absolute bottom-8 left-0 right-0 px-4 flex justify-center w-full pointer-events-none">
         <div className="w-full max-w-2xl pointer-events-auto">
           <PodcastPlayer
             id={currentPodcast.id}

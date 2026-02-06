@@ -18,7 +18,7 @@ export function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-0 w-full z-50 bg-black/90 backdrop-blur-xl border-t border-white/5 px-6 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:absolute md:bottom-0 rounded-t-xl">
+    <nav className="fixed bottom-0 w-full z-50 bg-black/90 backdrop-blur-xl border-t border-white/5 px-6 pb-2 pt-2 md:absolute md:bottom-0 rounded-t-xl">
       <div className="flex items-center justify-between relative">
         {NAV_ITEMS.map(({ href, icon: Icon }) => {
           // Use startsWith for routes with sub-pages, exact match for home

@@ -395,7 +395,7 @@ backup:
 	mkdir -p "$$VERSION_DIR"; \
 	echo -e "$(INFO) Creating backup: $$VERSION_DIR"; \
 	if docker volume inspect $(PROJECT_NAME)_sqlite_data > /dev/null 2>&1; then \
-		docker run --rm \
+			docker run --rm -u $(shell id -u):$(shell id -g) \
 			-v $(PROJECT_NAME)_sqlite_data:/source:ro \
 			-v "$$(pwd)/$$VERSION_DIR":/backup \
 			alpine sh -c "cp /source/database.db /backup/ && mkdir -p /backup/podcasts && cp -a /source/audio/. /backup/podcasts/ 2>/dev/null || true"; \
@@ -404,7 +404,7 @@ backup:
 	fi; \
 	if docker volume inspect $(PROJECT_NAME)_generated_reels > /dev/null 2>&1; then \
 		mkdir -p "$$VERSION_DIR/reels"; \
-		docker run --rm \
+			docker run --rm -u $(shell id -u):$(shell id -g) \
 			-v $(PROJECT_NAME)_generated_reels:/source:ro \
 			-v "$$(pwd)/$$VERSION_DIR/reels":/backup \
 			alpine sh -c "cp -a /source/. /backup/"; \

@@ -17,7 +17,7 @@
 SHELL := /bin/bash
 PROJECT_NAME := project-re-search
 BACKUP_DIR := db_backups
-MAX_BACKUP_VERSIONS := 10
+MAX_BACKUP_VERSIONS := 3
 
 # -----------------------------------------------------------------------------
 # OS Detection & Ollama Configuration

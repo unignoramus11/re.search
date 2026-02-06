@@ -9,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "re.search",
     description:
       "A modern social platform for researchers featuring AI-powered content generation, podcast creation, video reels, and community discussions.",
-    start_url: `${basePath || "/"}?source=pwa`,
+    start_url: `${basePath}/home`,
     display: "standalone",
     background_color: "#000000",
     theme_color: "#000000",

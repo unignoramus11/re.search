@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 
 const NAV_ITEMS = [
-  { href: "/", icon: Home, label: "Home" },
+  { href: "/home", icon: Home, label: "Home" },
   { href: "/explore", icon: Search, label: "Explore" },
   { href: "/reels", icon: Film, label: "Reels" },
   { href: "/podcasts", icon: Headphones, label: "Podcasts" },

@@ -3,20 +3,27 @@
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, Download } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 export function InstallPrompt() {
   const { isInstallPromptAvailable, promptInstall, isAppInstalled } = useInstallPrompt();
-  const [isDismissed, setIsDismissed] = useState(false);
-  const isVisible = isInstallPromptAvailable && !isAppInstalled && !isDismissed;
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const isDismissed = localStorage.getItem("pwa_install_dismissed") === "true";
+    if (isInstallPromptAvailable && !isAppInstalled && !isDismissed) {
+      setTimeout(() => setIsVisible(true), 0);
+    }
+  }, [isInstallPromptAvailable, isAppInstalled]);
 
   const handleDismiss = () => {
-    setIsDismissed(true);
+    localStorage.setItem("pwa_install_dismissed", "true");
+    setIsVisible(false);
   };
 
   const handleInstall = () => {
     promptInstall();
-    setIsDismissed(true);
+    setIsVisible(false);
   };
 
   return (

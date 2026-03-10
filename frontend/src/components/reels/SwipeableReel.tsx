@@ -53,6 +53,7 @@ export function SwipeableReel({
   const [isPlaying, setIsPlaying] = useState(true);
   const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isLongPressRef = useRef(false);
+  const [isLongPressActive, setIsLongPressActive] = useState(false);
 
   // Motion values for drag
   const x = useMotionValue(0);
@@ -110,7 +111,7 @@ export function SwipeableReel({
       setIsPlaying(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFront, controls, onSwipe]);
+  }, [isFront, controls]);
 
   const togglePlay = () => {
     if (videoRef.current) {
@@ -126,8 +127,10 @@ export function SwipeableReel({
 
   const handlePointerDownStrict = () => {
     isLongPressRef.current = false;
+    setIsLongPressActive(false);
     longPressTimerRef.current = setTimeout(() => {
       isLongPressRef.current = true;
+      setIsLongPressActive(true);
       if (videoRef.current) {
         videoRef.current.playbackRate = 2.0;
         if (navigator.vibrate) {
@@ -142,6 +145,8 @@ export function SwipeableReel({
       clearTimeout(longPressTimerRef.current);
       longPressTimerRef.current = null;
     }
+
+    setIsLongPressActive(false);
 
     if (videoRef.current) {
       videoRef.current.playbackRate = 1.0;
@@ -171,6 +176,8 @@ export function SwipeableReel({
       clearTimeout(longPressTimerRef.current);
       longPressTimerRef.current = null;
     }
+    setIsLongPressActive(false);
+    isLongPressRef.current = false;
     if (videoRef.current) {
       videoRef.current.playbackRate = 1.0;
     }
@@ -205,6 +212,11 @@ export function SwipeableReel({
   };
 
   const handleDragStart = () => {
+    // Block drag if 2x long press is active
+    if (isLongPressRef.current) {
+      x.set(0);
+      return;
+    }
     if (longPressTimerRef.current) {
       clearTimeout(longPressTimerRef.current);
       longPressTimerRef.current = null;
@@ -216,6 +228,15 @@ export function SwipeableReel({
   };
 
   const handleDragEnd = async (_: unknown, info: PanInfo) => {
+    // Safety net: if long press was active, reject the swipe
+    if (isLongPressRef.current) {
+      controls.start({
+        x: 0,
+        rotate: 0,
+        transition: { type: "spring", stiffness: 300, damping: 20 },
+      });
+      return;
+    }
     const offsetX = info.offset.x;
     const velocityX = info.velocity.x;
 
@@ -322,7 +343,7 @@ export function SwipeableReel({
 
   return (
     <motion.div
-      drag={isFront ? "x" : false}
+      drag={isFront && !isLongPressActive ? "x" : false}
       dragConstraints={{ left: 0, right: 0 }}
       dragElastic={0.6}
       style={{ x, rotate }}
